@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {
+  applyMemberUniformCheck, confirmationStatus, holdingSignature, memberHoldings,
+  planMemberUniformCheck
+} from "../member-uniform-check.mjs";
+
+const a = {id:"a", name:"団員 A", grade:"3年"};
+const b = {id:"b", name:"団員 B", grade:"6年"};
+const roster = {a, b};
+const fixtures = () => [
+  {id:"red", num:"9", size:"140", cname:"赤", player:a.name, memberId:a.id, memo:"既存備考"},
+  {id:"white", num:"9", size:"150", cname:"白", lentTo:b.name, memberId:b.id, plannedMemberId:a.id},
+  {id:"blue", num:"8", cname:"青", player:"", plannedMemberId:b.id}
+];
+const update = (items, member, selected, returned = [], date = "2026-11-29T03:00:00.000Z") =>
+  applyMemberUniformCheck(items, member, roster, planMemberUniformCheck(items, member, roster, selected, returned), date);
+
+test("同じ番号の別色を選び、別学年からの付け替えで履歴と貸出予定を扱う", () => {
+  const items = fixtures();
+  const result = update(items, a, ["red", "white", "blue"]);
+  assert.deepEqual(memberHoldings(result.items, a, roster).map(item => item.id), ["red", "white", "blue"]);
+  assert.equal(result.items[0].memo, "既存備考");
+  assert.equal(result.items[1].plannedMemberId, undefined);
+  assert.equal(result.items[2].plannedMemberId, b.id);
+  assert.equal(result.history[0].player, b.name);
+  assert.equal(result.history[0].name, a.name);
+  assert.equal(items[1].memberId, b.id);
+});
+
+test("交換はどちらが先でも成立し、手元にない現物を倉庫に戻さない", () => {
+  for (const [first, second, firstId, secondId] of [[a,b,"white","red"], [b,a,"red","white"]]) {
+    const items = fixtures();
+    const next = update(items, first, [firstId]).items;
+    assert.equal(next.find(item => item.id === secondId).whereaboutsUnconfirmed, true);
+    const final = update(next, second, [secondId], [], "2026-11-29T03:05:00.000Z").items;
+    assert.equal(final[0].memberId, b.id);
+    assert.equal(final[1].memberId, a.id);
+    assert.ok(final.every(item => !item.whereaboutsUnconfirmed));
+  }
+});
+
+test("明示した返却だけ倉庫に戻し、予定は維持する", () => {
+  const items = fixtures();
+  const missing = update(items, b, []).items;
+  assert.equal(missing[1].memberId, b.id);
+  assert.equal(confirmationStatus([missing[1]], {}), "review");
+  const returned = update(missing, b, [], ["white"]).items[1];
+  assert.equal(returned.memberId, undefined);
+  assert.equal(returned.storageLocation, "warehouse");
+  assert.equal(returned.plannedMemberId, a.id);
+  assert.equal(returned.whereaboutsUnconfirmed, undefined);
+});
+
+test("確認後に貸出内容が変わると未確認になり、空の手元も確認できる", () => {
+  const items = fixtures(), existing = memberHoldings(items, b, roster);
+  const check = {signature:holdingSignature(existing)};
+  assert.equal(confirmationStatus(existing, check), "confirmed");
+  assert.equal(confirmationStatus([], {signature:holdingSignature([])}), "confirmed");
+  assert.equal(confirmationStatus([], {unlistedItem:"未特定"}), "review");
+  assert.equal(confirmationStatus(memberHoldings(update(items, a, ["white"]).items, b, roster), check), "unconfirmed");
+});
+
+test("変更対象の競合は全件中止し、関係のない在庫の更新は保持する", () => {
+  const items = fixtures();
+  const plan = planMemberUniformCheck(items, a, roster, ["white"], []);
+  const conflicted = fixtures();
+  conflicted[1].plannedMemberId = "c";
+  assert.equal(applyMemberUniformCheck(conflicted, a, roster, plan, "2026-11-29"), undefined);
+  const unrelated = fixtures();
+  unrelated[2].memo = "同時更新";
+  assert.equal(applyMemberUniformCheck(unrelated, a, roster, plan, "2026-11-29").items[2].memo, "同時更新");
+});
+
+test("氏名だけの旧データは同姓同名がいないときだけ紐付け、重複IDの更新は拒否する", () => {
+  const items = fixtures();
+  delete items[0].memberId;
+  assert.equal(memberHoldings(items, a, roster)[0].id, "red");
+  assert.equal(memberHoldings(items, a, {...roster, c:{name:a.name}}).length, 0);
+  assert.throws(() => planMemberUniformCheck([...items, {...items[0]}], a, roster, ["red"], []), /複数/);
+});

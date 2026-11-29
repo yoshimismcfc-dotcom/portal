@@ -13,6 +13,7 @@
   <script src="common.js"></script>
   <link rel="stylesheet" href="member-awards.css?v=20261129-1">
   <script type="module" src="member-awards-ui.mjs?v=20261129-2"></script>
+  <script type="module" src="member-uniform-check-ui.mjs?v=20261129-1"></script>
   <style>
     .roster-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--r8);border:1px solid var(--line-2);margin-bottom:10px}
     .roster-table{border-collapse:collapse;width:max-content;min-width:100%;font-size:.82rem}
@@ -32,6 +33,24 @@
     .member-uniform-badge{display:flex;align-items:flex-start;gap:5px;min-width:0;max-width:100%;padding:4px 7px 4px 14px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:linear-gradient(90deg,var(--u-main,#64748b) 0 8px,var(--u-sub,var(--u-main,#64748b)) 8px 12px,rgba(5,15,30,.78) 12px);color:#fff;font-size:.61rem;font-weight:900;line-height:1.35;overflow-wrap:anywhere;white-space:normal}
     .member-uniform-state{flex:0 0 auto;color:var(--cyan)}
     .member-uniform-badge.planned .member-uniform-state{color:#ffd166}
+    .member-uniform-trigger{display:block;width:100%;min-height:44px;text-align:left;color:var(--ink);font:inherit;background:none;border:0;padding:0;cursor:pointer}
+    .member-uniform-trigger .member-uniform-badges{margin-top:3px}
+    .member-uniform-check-label{display:block;font-size:.75rem;font-weight:700;color:var(--ink-3);margin-top:4px}
+    .member-uniform-check-label[data-state="review"]{color:var(--orange)}
+    #uniform-check-dialog{color:var(--ink);background:var(--surface-lt);border:1px solid var(--line-2);border-radius:16px;width:min(540px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:16px;box-sizing:border-box}
+    #uniform-check-dialog::backdrop{background:rgba(0,0,0,.7)}
+    #uniform-check-dialog h2{font-size:1.12rem;margin-bottom:8px}
+    #uniform-check-dialog h3{font-size:1rem;margin-top:10px}
+    #uniform-check-dialog ul{padding-left:22px}
+    #uniform-check-dialog p,#uniform-check-dialog li{line-height:1.55}
+    #uniform-check-dialog fieldset{min-width:0;border:1px solid var(--line-2);border-radius:8px;padding:8px;margin:8px 0}
+    #uniform-check-dialog label{display:flex;align-items:center;gap:8px;min-height:44px}
+    #uniform-check-dialog input[type="checkbox"]{width:20px;height:20px;flex:none}
+    #uniform-check-dialog .form-control{min-height:44px;font-size:16px;width:100%}
+    #uniform-check-dialog .btn{min-height:44px}
+    #uniform-check-inventory{max-height:32dvh;overflow:auto;border:1px solid var(--line-2);border-radius:8px;padding:0 8px}
+    #uniform-check-dialog [hidden]{display:none!important}
+    #uniform-check-status:empty,#uniform-check-last:empty{display:none}
     .legend-bar{display:flex;gap:12px;align-items:center;font-size:.78rem;color:var(--ink-3);padding:6px 0 8px;flex-wrap:wrap}
     .legend-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:3px}
     .save-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:6px}
@@ -148,7 +167,9 @@
   <div class="legend-bar">
     <span><span class="legend-dot" style="background:#6aaccc"></span>男子</span>
     <span><span class="legend-dot" style="background:#ff8888"></span>女子（赤字）</span>
-    <span style="color:#ffaa66">🗓 貸出予定　👕 貸出中（変更はユニフォーム貸出管理から）</span>
+    <label>ユニフォーム確認 <select id="uniform-check-filter" class="form-control" onchange="uniformCheckFilter=this.value;render()">
+      <option value="">すべて</option><option value="unconfirmed">未確認</option><option value="confirmed">確認済み</option><option value="review">要確認</option>
+    </select></label>
   </div>
 
   <!-- グリッドビュー -->
@@ -190,7 +211,7 @@
     </div>
     <div class="form-group">
       <label class="form-label">ユニフォーム</label>
-      <p class="member-uniform-help">ユニフォーム貸出管理の「貸出予定」「貸出中」を自動表示します。この画面からは変更できません。</p>
+      <p class="member-uniform-help">家にあるユニフォームを確認・変更できます。</p>
       <div id="member-uniform-readonly"></div>
     </div>
     <div class="form-group">
@@ -207,6 +228,43 @@
     </div>
   </div>
 </div>
+
+<dialog id="uniform-check-dialog" aria-labelledby="uniform-check-title">
+  <h2 id="uniform-check-title"></h2>
+  <h3 id="uniform-check-start">現在の登録</h3>
+  <div id="uniform-check-current"></div>
+  <p id="uniform-check-last"></p>
+  <div id="uniform-check-actions" class="edit-modal-btns">
+    <button type="button" class="btn btn-outline" id="uniform-check-same">登録どおり</button>
+    <button type="button" class="btn btn-primary" id="uniform-check-change">家にある分を選ぶ</button>
+    <button type="button" class="btn btn-outline" id="uniform-check-none">手元にない</button>
+  </div>
+  <form id="uniform-check-form">
+    <div id="uniform-check-fields" hidden>
+      <h3>選んだユニフォーム</h3>
+      <div id="uniform-check-selection"></div>
+      <label for="uniform-check-search">色・背番号・サイズで在庫を探す</label>
+      <input class="form-control" id="uniform-check-search" type="search" placeholder="例　白 赤 9">
+      <div id="uniform-check-inventory"></div>
+      <fieldset id="uniform-check-missing" hidden></fieldset>
+      <label><input type="checkbox" id="uniform-check-unlisted-toggle">在庫一覧で特定できないものがある</label>
+      <input class="form-control" id="uniform-check-unlisted" aria-label="特定できないユニフォームの特徴" placeholder="色や背番号など（任意）" maxlength="100" hidden>
+      <div class="edit-modal-btns"><button type="button" class="btn btn-primary" id="uniform-check-review">変更内容を確認</button></div>
+    </div>
+    <div id="uniform-check-summary" hidden>
+      <h3>手元にあるユニフォーム</h3>
+      <div id="uniform-check-confirmed-selection"></div>
+      <h3>保存する内容</h3>
+      <div id="uniform-check-preview"></div>
+      <div class="edit-modal-btns">
+        <button type="button" class="btn btn-outline" id="uniform-check-back">選び直す</button>
+        <button type="button" class="btn btn-primary" id="uniform-check-save">確認して保存</button>
+      </div>
+    </div>
+  </form>
+  <p id="uniform-check-status" role="status"></p>
+  <div class="edit-modal-btns"><button type="button" class="btn btn-outline" id="uniform-check-close">閉じる</button></div>
+</dialog>
 
 <dialog id="member-award-dialog" aria-labelledby="member-award-title">
   <h2 id="member-award-title">個人賞</h2>
@@ -245,6 +303,9 @@ var memberRecords = {};
 var memberListenerStarted = false;
 var migrationAttempted = false;
 var uniformInventory = [];
+var uniformInventoryReady = false;
+var uniformOnline = false;
+var uniformCheckFilter = "";
 var uniformColorTemplates = [];
 var uniformFolderOrder = [];
 var DEFAULT_UNIFORM_COLORS = [
@@ -290,7 +351,7 @@ function compareMemberNames(a,b){
 /* ===== 描画 ===== */
 function render(){
   window.memberAwardsView?.refreshCounts();
-  if(currentSort === "none"&&!window.memberAwardsView?.filterActive()){
+  if(currentSort === "none"&&!uniformCheckFilter&&!window.memberAwardsView?.filterActive()){
     document.getElementById("grid-view").style.display = "";
     document.getElementById("list-view").style.display = "none";
     renderGrid();
@@ -307,7 +368,7 @@ function memberAwardBadge(member){
 }
 
 function matchesMemberAwardFilter(member){
-  return window.memberAwardsView?.accepts(member)??true;
+  return (window.memberAwardsView?.accepts(member)??true)&&(!uniformCheckFilter||uniformConfirmationOf(member)===uniformCheckFilter);
 }
 
 function renderMemberSchool(member){
@@ -334,7 +395,7 @@ function renderGrid(){
       if(m && m.name){
         var girl = m.gender==="f";
         var dot  = girl ? "#ff8888" : "#6aaccc";
-        h += "<td><div class='name-cell' onclick=\"openEdit('"+g+"',"+r+")\">"
+        h += "<td><div class='name-cell' onclick=\"if(!event.target.closest('[data-uniform-member]'))openEdit('"+g+"',"+r+")\">"
           +"<div class='kana'>"+escapeHtml(m.kana||"")+"</div>"
           +"<div class='kanji"+(girl?" girl":"")+"'><span class='gender-dot' style='background:"+dot+"'></span>"+escapeHtml(m.name)+"</div>"
           +renderMemberSchool(m)+renderMemberUniformBadges(m)
@@ -372,7 +433,7 @@ function renderList(){
   } else {
     all.forEach(function(m){
       var girl = m.gender==="f";
-      h += "<tr onclick=\"if(!event.target.closest('[data-member-award]'))openEdit('"+m.grade+"',"+m.row+")\">";
+      h += "<tr onclick=\"if(!event.target.closest('[data-member-award],[data-uniform-member]'))openEdit('"+m.grade+"',"+m.row+")\">";
       if(showGrade) h += "<td style='text-align:center;color:var(--cyan);font-weight:700;font-size:.76rem'>"+m.grade+"</td>";
       h += "<td style='font-weight:900;"+(girl?"color:#ff8888":"color:#fff")+"'>"+escapeHtml(m.name)+renderMemberSchool(m)+memberAwardBadge(m)+"</td>"
         +"<td style='font-size:.76rem;color:var(--ink-3)'>"+escapeHtml(m.kana)+"</td>"
@@ -404,7 +465,7 @@ function nextMemberRow(grade){
   return list.length;
 }
 function toggleMobileGrade(grade){mobileGradeOpen[grade]=mobileGradeOpen[grade]===false;renderMobileCards();}
-function openMemberCardFromKey(event,grade,row){if(event.key!=="Enter"&&event.key!==" ")return;event.preventDefault();openEdit(grade,row);}
+function openMemberCardFromKey(event,grade,row){if(event.target!==event.currentTarget||(event.key!=="Enter"&&event.key!==" "))return;event.preventDefault();openEdit(grade,row);}
 function renderMobileCards(){
   var root=document.getElementById("mobile-card-view");if(!root)return;
   var grades=currentGrade==="all"?GRADES:[currentGrade],sections=[];
@@ -414,11 +475,12 @@ function renderMobileCards(){
     var cards=members.map(function(entry){
       var member=entry.member,girl=member.gender==="f",genderLabel=girl?"女子":"男子",dot=girl?"#ff8888":"#6aaccc",number=memberDisplayNumber(member)||"—";
       var badge=memberAwardBadge(member);
-      return (badge?'<div class="mobile-award-member">':'')+"<article class=\"mobile-member-card\" role=\"button\" tabindex=\"0\" onclick='openEdit("+inlineArg(grade)+","+entry.row+")' onkeydown='openMemberCardFromKey(event,"+inlineArg(grade)+","+entry.row+")' aria-label=\""+escapeHtml(member.name)+"、"+genderLabel+"を編集\">"
+      return (badge?'<div class="mobile-award-member">':'')+"<article class=\"mobile-member-card\" onclick='if(!event.target.closest(\"[data-uniform-member]\"))openEdit("+inlineArg(grade)+","+entry.row+")'>"
+        +"<div role=\"button\" tabindex=\"0\" onkeydown='openMemberCardFromKey(event,"+inlineArg(grade)+","+entry.row+")' aria-label=\""+escapeHtml(member.name)+"、"+genderLabel+"を編集\">"
         +"<span class=\"mobile-member-number\">#"+escapeHtml(number)+"</span>"
         +"<span class=\"mobile-member-kana\">"+escapeHtml(member.kana||"ふりがな未登録")+"</span>"
         +"<span class=\"mobile-member-name"+(girl?" girl":"")+"\"><span class=\"gender-dot\" aria-hidden=\"true\" style=\"background:"+dot+"\"></span><span>"+escapeHtml(member.name)+"</span><span class=\"mobile-gender-text\">"+genderLabel+"</span></span>"
-        +renderMemberSchool(member)+renderMemberUniformBadges(member)+"</article>"+(badge?badge+'</div>':'');
+        +renderMemberSchool(member)+"</div>"+renderMemberUniformBadges(member)+"</article>"+(badge?badge+'</div>':'');
     }).join("")||'<div class="mobile-member-empty">この学年には団員がいません。</div>';
     sections.push("<section class=\"mobile-grade-section\"><button type=\"button\" class=\"mobile-grade-heading\" aria-expanded=\""+(open?"true":"false")+"\" aria-controls=\""+panelId+"\" onclick='toggleMobileGrade("+inlineArg(grade)+")'><span><span class=\"mobile-grade-title\">"+escapeHtml(grade)+"</span><span class=\"mobile-grade-count\">"+members.length+"名</span></span><span class=\"mobile-grade-toggle\">"+(open?"閉じる ▲":"開く ▼")+"</span></button><div class=\"mobile-grade-members\" id=\""+panelId+"\""+(open?"":" hidden")+">"+cards+"<button type=\"button\" class=\"mobile-add-member\" onclick='openNew("+inlineArg(grade)+","+nextMemberRow(grade)+")' aria-label=\""+escapeHtml(grade)+"に団員を追加\">＋ "+escapeHtml(grade)+"に団員を追加</button></div></section>");
   });
@@ -551,7 +613,7 @@ function uniformAssignmentsForMember(member){
     if(!item||typeof item!=="object")return result;
     var choice=uniformChoiceFromItem(item)||{name:String(item.cname||"色未設定")},base={id:item.id,color:choice.name,num:String(item.num||"")};
     var holderMatch=item.memberId===id||(!item.memberId&&!!uniformHolderNameForMember(item)&&String(uniformHolderNameForMember(item)).replace(/[\s　]+/g,"")===normalizedName&&uniqueMemberName(normalizedName));
-    if(holderMatch)result.push(Object.assign({state:"lent"},base));
+    if(holderMatch)result.push(Object.assign({state:item.whereaboutsUnconfirmed?"review":"lent"},base));
     if(item.plannedMemberId===id)result.push(Object.assign({state:"planned"},base));
     return result;
   },[]).sort(function(a,b){return (a.state===b.state?0:a.state==="lent"?-1:1)||(Number(a.num)||999)-(Number(b.num)||999);});
@@ -570,13 +632,20 @@ function memberUniformText(item){
   var number=String(item&&item.num||"").trim();
   return color+(number?" #"+number:"");
 }
+function uniformConfirmationOf(member){
+  if(!uniformInventoryReady)return "unconfirmed";
+  var ids=new Set(uniformAssignmentsForMember(member).filter(function(item){return item.state==="lent"||item.state==="review";}).map(function(item){return item.id;}));
+  return window.memberUniformConfirmation?.(member,uniformInventory.filter(function(item){return ids.has(item.id);}))||"unconfirmed";
+}
 function renderMemberUniformBadges(member){
   var uniforms=uniformAssignmentsForMember(member);
-  if(!uniforms.length) return "<span style='color:var(--ink-3)'>—</span>";
-  return "<div class='member-uniform-badges'>"+uniforms.map(function(item){
-    var state=item.state==="planned"?"🗓 貸出予定":item.state==="lent"?"👕 貸出中":"旧登録";
+  var badges=uniforms.length?"<span class='member-uniform-badges'>"+uniforms.map(function(item){
+    var state=item.state==="planned"?"🗓 貸出予定":item.state==="lent"?"👕 貸出中":item.state==="review"?"所在要確認":"旧登録";
     return '<span class="member-uniform-badge '+(item.state==="planned"?'planned':'')+'" style="'+memberUniformStyle(item.color)+'"><span class="member-uniform-state">'+state+'</span><span>'+escapeHtml(memberUniformText(item))+'</span></span>';
-  }).join("")+"</div>";
+  }).join("")+"</span>":"";
+  if(!member.id)return badges;
+  var check=uniformConfirmationOf(member),label={unconfirmed:"未確認",confirmed:"確認済み",review:"要確認"}[check];
+  return '<button type="button" class="member-uniform-trigger" data-uniform-member="'+escapeHtml(member.id)+'" aria-haspopup="dialog" aria-label="'+escapeHtml(member.name+'さんのユニフォームを確認・変更（'+label+'）')+'">'+badges+'<span class="member-uniform-check-label" data-state="'+check+'">'+(uniforms.length?"確認・変更":"ユニフォーム確認")+' ・ '+label+'</span></button>';
 }
 function saveEdit(){
   var name = document.getElementById("edit-name").value.trim();
@@ -722,7 +791,8 @@ function startMemberSync(){
   });
 }
 function startMemberUniformColorSync(){
-  dbListen("uniform",function(value){
+  dbListen("uniform",function(value,meta){
+    uniformInventoryReady=Boolean(meta&&meta.authoritative&&(value===null||Array.isArray(value)));
     uniformInventory=Array.isArray(value)?value.filter(function(item){return item&&typeof item==="object";}):[];
     render();
   },null,[]);
