@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261130-1">
+  <meta name="app-version" content="20261130-2">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -15,6 +15,9 @@
   <script src="event-links.js"></script>
   <script src="tournament-scheduler.js"></script>
   <script src="tournament-guidelines.js"></script>
+  <link rel="stylesheet" href="tournament-courts.css">
+  <script src="tournament-courts.js"></script>
+  <script src="tournament-court-editor.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <style>
@@ -631,6 +634,17 @@
     <div id="youkou-preview" style="margin-top:12px;display:none"></div>
   </div>
 
+  <dialog id="court-move-dialog" class="court-move-dialog">
+    <form id="court-move-form">
+      <h3 id="court-move-title"></h3>
+      <label>開始時刻<input class="form-control" id="court-move-time" type="time" required></label>
+      <label>移動先のコート<select class="form-control" id="court-move-select" required></select></label>
+      <p id="court-move-status" role="status"></p>
+      <button class="btn btn-primary" type="submit">移動する</button>
+      <button class="btn btn-outline" type="button" onclick="document.getElementById('court-move-dialog').close()">閉じる</button>
+    </form>
+  </dialog>
+
   <!-- ===== 対戦表 ===== -->
   <div class="doc-section" id="doc-taisen">
     <div class="score-entry-mode-banner no-print"><strong>📲 試合結果入力専用画面</strong><span>各試合の黄色い「得点」欄へ数字を入力してください。入力内容は自動保存され、順位表へ反映されます。入力が終わったら画面を閉じて大丈夫です。</span></div>
@@ -643,13 +657,37 @@
       </div>
       <div class="sec">⏱ 試合設定</div>
       <div class="fg1">
-        <div class="form-group"><label class="form-label">コート数</label>
-          <select class="form-control" id="t-courts" onchange="updateTeamInputs();updatePdfOrientationLabel()">
+        <div class="form-group"><label class="form-label" for="t-courts">コート数</label>
+          <select class="form-control" id="t-courts" onchange="changeCourtCount()">
             <option value="1">1面</option>
-            <option value="2" selected>2面（A・B面）</option>
+            <option value="2" selected>2面</option>
+            <option value="3">3面</option>
+            <option value="4">4面</option>
           </select></div>
+        <button class="btn btn-outline btn-sm" id="court-festival-preset" type="button" onclick="applyFestivalCourtPreset()" hidden>吉見フェスの3面設定を使う</button>
+        <a class="btn btn-outline btn-sm" id="court-owner-link" hidden></a>
+        <div class="form-group" id="court-peer-row" hidden>
+          <label>同時開催の大会<select id="court-peer" class="form-control" onchange="changeCourtPeer()"></select></label>
+        </div>
+        <div id="court-name-fields"></div>
+        <div id="court-settings-status" role="status" aria-live="polite"></div>
+        <div class="court-map-settings">
+          <label>会場配置図
+            <select class="form-control" id="court-map-mode" onchange="chooseCourtMap()">
+              <option value="">未設定</option>
+              <option value="fureai-v1">吉見ふれあい広場（A・B面）</option>
+              <option value="fureai-v2">吉見フェス ver.2（A・B1・B2面）</option>
+              <option value="custom">画像を選ぶ／差し替える</option>
+            </select>
+          </label>
+          <input type="file" id="court-map-file" accept="image/png,image/jpeg" onchange="uploadCourtMap(event)" hidden>
+          <figure id="court-map-preview" hidden><img id="court-map-image" alt="選択した会場配置図"></figure>
+          <span id="court-map-hint" role="status"></span>
+          <button class="btn btn-outline btn-sm" id="court-map-pdf" type="button" onclick="exportCourtMapPdf()" disabled>📄 会場配置図PDF（A4横）</button>
+        </div>
+        <button class="btn btn-outline btn-sm" id="court-settings-save" type="button" onclick="openSaveModal('taisen')">☁️ コート設定を保存</button>
         <div class="form-group"><label class="form-label">開始時刻</label><input class="form-control" id="t-start" value="08:30"></div>
-        <div class="form-group"><label class="form-label">1試合の枠（分）</label><input class="form-control" id="t-min" type="number" value="40" min="20" max="120"></div>
+        <div class="form-group"><label class="form-label">1試合の枠（分）</label><input class="form-control" id="t-min" type="number" value="40" min="1" max="180"></div>
       </div>
       <div class="sec">🍱 昼食休憩（任意）</div>
       <div class="fg1">
@@ -691,6 +729,12 @@
       </div>
       <div class="sec">⚽ チーム設定</div>
       <div class="game-adjust-team-sync-note" id="game-adjust-team-sync-note" role="status" aria-live="polite"></div>
+      <div class="form-group"><label class="form-label" for="t-block-count">対戦方式</label>
+        <select class="form-control" id="t-block-count" onchange="changeTournamentTeamBlocks()">
+          <option value="1">総当たり（1グループ）</option>
+          <option value="2" selected>2ブロック＋順位戦</option>
+        </select>
+      </div>
       <div id="team-inputs"></div>
       <div class="schedule-assist">
         <div class="schedule-assist-head">
@@ -1052,15 +1096,16 @@ function buildYoukou(silent){
 
 /* ===== 対戦表チーム入力 ===== */
 function updateTeamInputs(){
-  var courts=+gv("t-courts");
+  var courts=tournamentTeamBlockCount;
+  document.getElementById("t-block-count").value=String(courts);
   var html="";
   for(var c=0;c<courts;c++){
-    var label=courts===1?"チーム一覧":["Aブロック","Bブロック"][c];
+    var label=courts===1?"チーム一覧":String.fromCharCode(65+c)+"ブロック";
     html+='<div style="margin-bottom:14px">';
     html+='<div style="font-size:.82rem;font-weight:900;color:var(--cyan);margin-bottom:8px">'+label+'</div>';
     html+='<div class="fg3" style="margin-bottom:8px"><div class="form-group" style="margin:0"><label class="form-label">チーム数</label>';
     html+='<select class="form-control" id="cnt-'+c+'" onchange="updateNames('+c+')">';
-    for(var n=2;n<=8;n++)html+='<option value="'+n+'"'+(n===4?" selected":"")+'>'+n+'チーム</option>';
+    for(var n=2;n<=(courts===1?16:8);n++)html+='<option value="'+n+'"'+(n===4?" selected":"")+'>'+n+'チーム</option>';
     html+='</select></div></div>';
     html+='<div id="names-'+c+'" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>';
     html+='</div>';
@@ -1071,11 +1116,14 @@ function updateTeamInputs(){
 var DEF=[["吉見A","川里","滑川","A4","","","",""],["吉見B","鴻巣ドルフィンズ","川島","本庄ホッパーズ","","","",""]];
 function updateNames(c){
   var n=+document.getElementById("cnt-"+c).value,defs=DEF[c]||[],html="";
+  var wrap=document.getElementById("names-"+c);
+  var previous=Array.from(wrap.querySelectorAll("input")).map(function(input){return input.value;});
   for(var i=0;i<n;i++){
     html+='<div class="form-group" style="margin:0"><label class="form-label">チーム'+(i+1)+'</label>';
-    html+='<input class="form-control" id="t-'+c+'-'+i+'" value="'+(defs[i]||"")+'" placeholder="チーム名"></div>';
+    var value=previous.length?previous[i]||"":defs[i]||"";
+    html+='<input class="form-control" id="t-'+c+'-'+i+'" value="'+escapeHtml(value)+'" placeholder="チーム名"></div>';
   }
-  document.getElementById("names-"+c).innerHTML=html;
+  wrap.innerHTML=html;
 }
 
 /* ===== 対戦表生成 ===== */
@@ -1083,7 +1131,7 @@ function toggleLunch(){
   var cb = document.getElementById("lunch-enable");
   document.getElementById("lunch-settings").style.display = cb.checked ? "block" : "none";
 }
-function toggleCeremonies(){
+function toggleCeremonies(skipPreview){
   var opening=document.getElementById("opening-enable");
   var closing=document.getElementById("closing-enable");
   document.getElementById("opening-settings").style.display=opening.checked?"grid":"none";
@@ -1091,7 +1139,7 @@ function toggleCeremonies(){
   var preview=document.getElementById("taisen-preview");
   if(!opening.checked)preview.querySelectorAll(".ceremony-opening").forEach(function(item){item.remove();});
   if(!closing.checked)preview.querySelectorAll(".ceremony-closing,.tr-closing-td").forEach(function(item){(item.closest("tr")||item).remove();});
-  if(preview.querySelector(".tai-sheet")&&(opening.checked||closing.checked))buildTaisen(false);
+  if(!skipPreview&&preview.querySelector(".tai-sheet")&&(opening.checked||closing.checked))buildTaisen(false);
 }
 function ceremonyBanner(kind,label,start,minutes,isAutomatic){
   if(!start)return "";
@@ -1107,6 +1155,7 @@ var _matchResults={};
 var _allTournamentResults={};
 var _resultContextKey="";
 var _resultSaveTimer=null;
+var _pendingTournamentScores={};
 var _rankingFeedbackTimer=null;
 var _matchEditorFeedbackTimer=null;
 
@@ -1131,12 +1180,8 @@ function setMatchEditorFeedback(text){
   if(text)_matchEditorFeedbackTimer=window.setTimeout(function(){box.textContent="";},2600);
 }
 function nextManualMatchTime(){
-  var extras=manualMatches();
-  if(extras.length&&extras[extras.length-1].time)return addMins(extras[extras.length-1].time,+gv("t-min")||40);
-  var times=Array.from(document.querySelectorAll("#taisen-preview .game-time")).map(function(cell){
-    var match=cell.textContent.match(/(\d{1,2}:\d{2})/);return match?match[1]:"";
-  }).filter(Boolean);
-  return times.length?addMins(times[times.length-1],+gv("t-min")||40):(gv("t-start")||"08:30");
+  var end=Math.max(0,...tournamentTimeline.map(function(match){return match.end;}));
+  return end&&end<1440?SMCTournamentCourts.clock(end):gv("t-start")||"08:30";
 }
 function openManualMatchModal(){
   if(!_lastTournamentSchedule&&buildTaisen(true)===false)return;
@@ -1145,8 +1190,7 @@ function openManualMatchModal(){
   var teamOptions=teams.map(function(team){return '<option value="'+esc3(team)+'">'+escapeHtml(team)+'</option>';}).join("");
   var home=document.getElementById("manual-match-home"),away=document.getElementById("manual-match-away");
   home.innerHTML=teamOptions;away.innerHTML=teamOptions;if(teams.length>1)away.value=teams[1];
-  var courts=+gv("t-courts")||1,court=document.getElementById("manual-match-court");
-  court.innerHTML=courts===2?'<option value="A面">A面</option><option value="B面">B面</option>':'<option value="メイン">メインコート</option>';
+  document.getElementById("manual-match-court").replaceChildren(...eligibleCourtOptions());
   document.getElementById("manual-match-time").value=nextManualMatchTime();
   document.getElementById("manual-match-note").value="";
   document.getElementById("modal-manual-match").classList.add("open");
@@ -1159,14 +1203,16 @@ function addManualMatch(){
   if(!home||!away){alert("ホームとアウェイを選んでください。");return;}
   if(home===away){alert("ホームとアウェイは別のチームを選んでください。");return;}
   if(!_lastTournamentSchedule&&buildTaisen(true)===false)return;
+  var courtIndex=Number(court),issue=proposedCourtPlacement({home:home,away:away},time,courtIndex);
+  if(issue){alert(issue);return;}
   _scheduleUndo=cloneScheduleState(_lastTournamentSchedule);
   if(!Array.isArray(_lastTournamentSchedule.manualMatches))_lastTournamentSchedule.manualMatches=[];
-  _lastTournamentSchedule.manualMatches.push({id:"manual_"+Date.now().toString(36),time:time,court:court,home:home,away:away,note:note});
+  _lastTournamentSchedule.manualMatches.push({id:"manual_"+Date.now().toString(36),time:time,courtIndex:courtIndex,court:currentCourtConfig().names[courtIndex],home:home,away:away,note:note});
   document.getElementById("schedule-undo").disabled=false;
-  closeManualMatchModal();buildTaisen(false);
+  markTournamentDirty("taisen");closeManualMatchModal();buildTaisen(false);
   var details=document.getElementById("match-editor-details");if(details)details.open=true;
   setMatchEditorFeedback("✅ 追加試合を入れました。順位計算の対象外です。「変更を保存」で保存できます。");
-  window.setTimeout(function(){var section=document.querySelector("#taisen-preview .manual-match-heading");if(section)section.scrollIntoView({behavior:"smooth",block:"center"});},160);
+  window.setTimeout(function(){var section=document.querySelector("#taisen-preview .manual-game-row:last-of-type");if(section)section.scrollIntoView({behavior:"smooth",block:"center"});},160);
 }
 function deleteScheduledMatch(blockIndex,matchId){
   var block=_lastTournamentSchedule&&_lastTournamentSchedule.blocks&&_lastTournamentSchedule.blocks[blockIndex];
@@ -1198,39 +1244,28 @@ function deleteFinalMatch(index){
   setMatchEditorFeedback("順位戦を削除しました。必要なら「元に戻す」、確定するなら「変更を保存」を押してください。");
 }
 function renderMatchEditor(){
-  var list=document.getElementById("match-editor-list"),count=document.getElementById("match-editor-count");if(!list||!count)return;
-  var items=[],courts=+gv("t-courts")||1;
-  if(_lastTournamentSchedule&&Array.isArray(_lastTournamentSchedule.blocks)){
-    _lastTournamentSchedule.blocks.forEach(function(block,blockIndex){
-      (block.matches||[]).forEach(function(match,index){items.push({type:"scheduled",blockIndex:blockIndex,id:match.id,name:match.home+" 対 "+match.away,meta:(courts===2?(blockIndex===0?"A面":"B面")+"・":"")+"第"+(index+1)+"試合"});});
-    });
-  }
-  if(courts===2){
-    [["A4位","B4位","4位同士"],["A3位","B3位","3位同士"],["A2位","B2位","2位同士"],["A1位","B1位","1位同士"]].forEach(function(match,index){
-      if(disabledFinalMatches().indexOf(index)>=0)return;
-      items.push({type:"final",id:String(index),name:match[0]+" 対 "+match[1],meta:"順位戦・"+match[2]});
-    });
-  }
-  manualMatches().forEach(function(match){items.push({type:"manual",id:match.id,name:match.home+" 対 "+match.away,meta:[match.time,match.court,match.note].filter(Boolean).join("・")});});
+  var list=document.getElementById("match-editor-list"),count=document.getElementById("match-editor-count");
+  if(!list||!count)return;
+  var items=tournamentTimeline;
   count.textContent=items.length+"試合";
   if(!items.length){list.innerHTML='<div class="match-editor-empty">「対戦表を自動作成」を押すと、ここに試合一覧が表示されます。</div>';return;}
   list.innerHTML=items.map(function(item){
-    return '<div class="match-editor-item"><div><div class="match-editor-name">'+escapeHtml(item.name)+'</div><div class="match-editor-meta"><span>'+escapeHtml(item.meta)+'</span><span class="match-editor-badge'+(item.type==="manual"?' extra':'')+'">'+(item.type==="manual"?'順位計算対象外':item.type==="final"?'順位戦':'順位計算対象')+'</span></div></div><button class="match-editor-delete" type="button" data-match-delete="'+item.type+'" data-match-id="'+esc3(item.id)+'"'+(item.type==="scheduled"?' data-block-index="'+item.blockIndex+'"':'')+'>削除</button></div>';
+    var type=item.kind==="league"?"scheduled":item.kind;
+    var attrs=' data-match-id="'+esc3(item.id)+'" data-block-index="'+item.block+'"';
+    var meta=[SMCTournamentCourts.clock(item.start),item.court,item.note].filter(Boolean).join("・");
+    var move=item.kind==="final"?"":'<button class="btn btn-outline btn-sm" type="button" data-match-move="'+item.kind+'"'+attrs+'>移動</button>';
+    return '<div class="match-editor-item"><div><div class="match-editor-name">'+escapeHtml(item.home+" 対 "+item.away)+'</div><div class="match-editor-meta">'+escapeHtml(meta)+'</div></div><div>'+move+
+      '<button class="match-editor-delete" type="button" data-match-delete="'+type+'"'+attrs+'>削除</button></div></div>';
   }).join("");
-}
-function manualMatchesTableHtml(){
-  var extras=manualMatches();if(!extras.length)return "";
-  var h='<div class="block-hd manual-match-heading">➕ 追加試合（順位計算対象外）</div><table class="st manual-match-table"><thead><tr><th class="sched-th" style="width:28px">No</th><th class="sched-th" style="width:52px">開始</th><th class="sched-th" style="width:58px">コート</th><th class="sched-th">ホーム</th><th class="sched-th" style="width:42px"><span class="pdf-screen-text">得点</span><span class="pdf-compact-text">得</span></th><th class="sched-th" style="width:18px">-</th><th class="sched-th" style="width:42px"><span class="pdf-screen-text">得点</span><span class="pdf-compact-text">得</span></th><th class="sched-th">アウェイ</th><th class="sched-th" style="width:64px">備考</th></tr></thead><tbody>';
-  extras.forEach(function(match,index){var key=manualMatchResultKey(match.id),stored=storedMatchResult(key,match.home,match.away)||{};
-    h+='<tr class="taisen-game-row manual-game-row" data-result-key="'+esc3(key)+'" data-home="'+esc3(match.home)+'" data-away="'+esc3(match.away)+'"><td class="game-no">追加'+(index+1)+'</td><td class="game-time"><span class="pdf-screen-text">'+escapeHtml(match.time)+'開始</span><span class="pdf-compact-text">'+escapeHtml(match.time)+'</span></td><td class="game-kind">'+escapeHtml(match.court||"")+'</td><td class="td-home">'+escapeHtml(match.home)+'</td><td class="td-score score-cell home-score">'+scoreInputHtml(key,"home",match.home,stored.homeScore===undefined?"":stored.homeScore)+'</td><td class="td-vs">－</td><td class="td-score score-cell away-score">'+scoreInputHtml(key,"away",match.away,stored.awayScore===undefined?"":stored.awayScore)+'</td><td class="td-away">'+escapeHtml(match.away)+'</td><td class="game-note">'+escapeHtml(match.note||"追加試合")+'</td></tr>';
-  });
-  return h+'</tbody></table>';
 }
 function rankingPdfActionsHtml(){
   return '<div class="ranking-pdf-actions no-print" id="ranking-pdf-actions"><div><strong class="ranking-pdf-title">📄 この順位表を含むPDFを作る</strong><span class="ranking-pdf-copy">試合日程・得点・順位表・総当たり表をA4縦1枚にまとめ、作成後に保存先やLINEを選べます。</span></div><button class="ranking-pdf-button" type="button" onclick="exportA4Pdf(\'taisen\')">PDFを作成して保存先を選ぶ</button></div>';
 }
 document.getElementById("match-editor-list").addEventListener("click",function(event){
+  var move=event.target.closest("[data-match-move]");
+  if(move){openMoveCourtMatch(move.dataset.matchMove,move.dataset.matchId,Number(move.dataset.blockIndex));return;}
   var button=event.target.closest("[data-match-delete]");if(!button)return;
+  markTournamentDirty("taisen");
   if(button.dataset.matchDelete==="manual")deleteManualMatch(button.dataset.matchId);
   else if(button.dataset.matchDelete==="final")deleteFinalMatch(Number(button.dataset.matchId));
   else deleteScheduledMatch(Number(button.dataset.blockIndex),button.dataset.matchId);
@@ -1252,6 +1287,7 @@ function makeTaisenShareEntry(){
     data:collectFields(TAISEN_FIELDS)
   };
   entry.data.teams=JSON.stringify(captureTeamValues());
+  entry.data.courtSettings=JSON.stringify(courtSettingsForSave());
   if(_lastTournamentSchedule)entry.data.optimizedSchedule=JSON.stringify(_lastTournamentSchedule);
   entry.data.matchResults=JSON.stringify(_matchResults);
   return entry;
@@ -1267,19 +1303,17 @@ function setScoreShareFeedback(text){
 function setScoreShareUrl(url){
   var field=document.getElementById("score-share-url");if(field)field.value=url||"";
 }
-function saveTaisenForScoreShare(done){
-  if(!_lastTournamentSchedule){var built=buildTaisen(true);if(built===false)return;}
-  var linkedExisting=_activeGameAdjustDateId?linkedEntries(_activeGameAdjustDateId,"taisen")[0]:null;
-  var id=linkedExisting?linkedExisting[0]:latestStandaloneTaisenSaveId();
-  if(!id)id="sv_"+Date.now();
-  _allSaves[id]=makeTaisenShareEntry();
-  localStorage.setItem(SAVE_KEY,JSON.stringify(_allSaves));
+async function saveTaisenForScoreShare(done){
+  if(buildTaisen(!_lastTournamentSchedule,true)===false||tournamentCourtIssues.length){
+    setScoreShareFeedback("対戦表を確認して、重複があれば調整してください。");return;
+  }
+  var entry=makeTaisenShareEntry(),target=tournamentSaveTarget("taisen");
   setScoreShareFeedback("クラウドへ保存してURLを作成しています…");
-  dbSave("tournament_saves/"+id,_allSaves[id],null,function(){
-    renderLinkedTournamentDates();
-    var url=scoreEntryUrlForSave(id);setScoreShareUrl(url);setScoreShareFeedback("✅ スコア入力URLを作成しました。このURLを入力担当者へ送ってください。");
-    if(typeof done==="function")done(url,id);
-  });
+  try{
+    await persistTournamentDocument(entry,target);
+    var url=scoreEntryUrlForSave(target.id);setScoreShareUrl(url);setScoreShareFeedback("✅ スコア入力URLを作成しました。このURLを入力担当者へ送ってください。");
+    if(typeof done==="function")done(url,target.id);
+  }catch(error){setScoreShareFeedback(error.message);}
 }
 function copyScoreShareText(text,success){
   function ok(){setScoreShareFeedback(success||"✅ コピーしました");}
@@ -1311,7 +1345,7 @@ function openScoreEntryPreview(){
 
 function matchResultKey(blockIndex,home,away){
   var teams=[String(home||""),String(away||"")].sort(function(a,b){return a.localeCompare(b,"ja");});
-  return "b"+blockIndex+"|"+encodeURIComponent(teams[0])+"|"+encodeURIComponent(teams[1]);
+  return ("b"+blockIndex+"|"+encodeURIComponent(teams[0])+"|"+encodeURIComponent(teams[1])).replace(/\./g,"%2E");
 }
 function tournamentResultSetKey(){
   if(_activeGameAdjustDateId)return "date_"+encodeURIComponent(_activeGameAdjustDateId).replace(/\./g,"%2E");
@@ -1335,12 +1369,23 @@ function scoreInputHtml(key,side,team,value){
 function setResultSaveStatus(state,text){
   document.querySelectorAll(".result-save-status").forEach(function(status){status.className="result-save-status "+state;status.textContent=text;});
 }
-function scheduleTournamentResultsSave(){
+function scheduleTournamentResultsSave(matchKey,result){
+  var eventKey=_resultContextKey||tournamentResultSetKey();
+  if(!_pendingTournamentScores[eventKey])_pendingTournamentScores[eventKey]={};
+  _pendingTournamentScores[eventKey][matchKey]=result;
   window.clearTimeout(_resultSaveTimer);setResultSaveStatus("saving","保存中…");
   _resultSaveTimer=window.setTimeout(function(){
-    var key=_resultContextKey||tournamentResultSetKey();
-    _allTournamentResults[key]={updatedAt:new Date().toISOString(),results:JSON.parse(JSON.stringify(_matchResults))};
-    dbSave("tournament_match_results",_allTournamentResults,RESULTS_KEY,function(){setResultSaveStatus("saved","クラウド保存済み");},function(){setResultSaveStatus("error","保存失敗・再入力不要");});
+    Object.entries(_pendingTournamentScores).forEach(function(event){
+      Object.entries(event[1]).forEach(function(pair){
+        var pending=pair[1],key=pair[0],path="tournament_match_results/"+event[0]+"/results/"+key;
+        dbSave(path,pending,null,function(){
+          if(event[1][key]===pending)delete event[1][key];
+          if(event[0]===_resultContextKey&&!Object.keys(event[1]).length)setResultSaveStatus("saved","クラウド保存済み");
+        },function(){
+          if(event[0]===_resultContextKey)setResultSaveStatus("error","得点の保存に失敗しました。入力内容を確認してください。");
+        });
+      });
+    });
   },500);
 }
 function showRankingUpdateFeedback(){
@@ -1360,9 +1405,9 @@ function handleScoreInput(input){
     if(field.value!==""){var value=Math.max(0,Math.min(99,Math.floor(Number(field.value)||0)));field.value=String(value);}
   });
   var key=row.dataset.resultKey,home=row.dataset.home,away=row.dataset.away;
-  if(homeInput.value===""&&awayInput.value==="")delete _matchResults[key];
-  else _matchResults[key]={home:home,away:away,homeScore:homeInput.value,awayScore:awayInput.value};
-  updateTournamentResults();showRankingUpdateFeedback();scheduleTournamentResultsSave();
+  var result={home:home,away:away,homeScore:homeInput.value,awayScore:awayInput.value};
+  _matchResults[key]=result;
+  updateTournamentResults();showRankingUpdateFeedback();scheduleTournamentResultsSave(key,result);
 }
 function resultsForBlock(blockIndex,block){
   var results={};
@@ -1438,7 +1483,11 @@ function updateScheduleReport(reports){
 function toggleGameFixed(blockIndex,matchId,checked){
   if(!_lastTournamentSchedule||!_lastTournamentSchedule.blocks[blockIndex])return;
   _lastTournamentSchedule.blocks[blockIndex].matches.forEach(function(match){
-    if(match.id===matchId)match.fixed=!!checked;
+    if(String(match.id)!==String(matchId))return;
+    match.fixed=!!checked;
+    var row=tournamentTimeline.find(function(item){return item.kind==="league"&&item.block===blockIndex&&String(item.id)===String(matchId);});
+    if(checked&&row)match.placement={courtIndex:row.courtIndex,time:SMCTournamentCourts.clock(row.start)};
+    else delete match.placement;
   });
 }
 function undoSchedule(){
@@ -1452,17 +1501,22 @@ function optimizeCurrentSchedule(){
   if(!_lastTournamentSchedule){buildTaisen(true);return;}
   _scheduleUndo=cloneScheduleState(_lastTournamentSchedule);
   _lastTournamentSchedule.blocks.forEach(function(block){
-    var result=optimizeBlockMatches(block.matches);
-    block.matches=result.matches;
-    block.report=result.report;
+    block.matches=reorderCourtBlock(block.matches);
+    block.report=SMCTournamentScheduler.evaluate(block.matches);
   });
   document.getElementById("schedule-undo").disabled=false;
   buildTaisen(false);
 }
 
-function buildTaisen(forceNew){
+function buildTaisen(forceNew,stayHere){
   syncMatchResultsForContext();
-  var courts=+gv("t-courts"),gmin=+gv("t-min")||40,st=gv("t-start")||"08:30";
+  var courts=tournamentTeamBlockCount,config=currentCourtConfig();
+  var start=gv("t-start"),length=gv("t-min");
+  if(!start||!length){
+    document.getElementById("taisen-preview").innerHTML="";
+    if(forceNew)courtEditorMessage("開始時刻と1試合の枠を入力してください。");
+    return false;
+  }
   var title=gv("t-title"),dateStr=fmtDate(gv("t-date")),place=gv("t-place");
   var preservedManualMatches=_lastTournamentSchedule&&Array.isArray(_lastTournamentSchedule.manualMatches)
     ?JSON.parse(JSON.stringify(_lastTournamentSchedule.manualMatches)):[];
@@ -1479,22 +1533,34 @@ function buildTaisen(forceNew){
       if(teamName)teams.push(teamName);
     }
     if(teams.length<2){
-      alert((courts===1?"チーム一覧":(["Aブロック","Bブロック"][c]))+"に、チーム名が2チーム以上決まってから対戦表を作成してください。");
+      if(forceNew&&!stayHere)alert((courts===1?"チーム一覧":(String.fromCharCode(65+c)+"ブロック"))+"に、チーム名が2チーム以上決まってから対戦表を作成してください。");
       return false;
     }
     var matches=window.SMCTournamentScheduler
       ? SMCTournamentScheduler.createRoundRobin(teams)
       : [];
-    blocks.push({idx:c,label:courts===1?"":["A面","B面"][c],blkLabel:courts===1?"":["Aブロック","Bブロック"][c],teams:teams,matches:matches});
+    blocks.push({idx:c,blkLabel:String.fromCharCode(65+c)+"ブロック",teams:teams,matches:matches});
   }
   var allTeamNames=[].concat.apply([],blocks.map(function(block){return block.teams;}));
-  var duplicateTeam=allTeamNames.find(function(team,index){return allTeamNames.indexOf(team)!==index;});
+  var normalizedNames=allTeamNames.map(normalizedTournamentTeamName);
+  var duplicateTeam=allTeamNames.find(function(team,index){return normalizedNames.indexOf(normalizedNames[index])!==index;});
   if(duplicateTeam){
     alert("「"+duplicateTeam+"」が複数のブロックに登録されています。同じ時刻に重複出場しないよう、チーム名を確認してください。");
     return false;
   }
   var signature=scheduleSignature(courts,blocks);
-  if(forceNew||!_lastTournamentSchedule||_lastTournamentSchedule.signature!==signature){
+  var previous=_lastTournamentSchedule;
+  var sameTeams=previous&&previous.signature===signature;
+  var protectedMatches=previous&&previous.blocks.some(function(block,index){
+    return block.matches.some(function(match){
+      return match.fixed||match.placement||_matchResults[matchResultKey(index,match.home,match.away)];
+    });
+  });
+  if(protectedMatches&&!sameTeams){
+    courtEditorMessage("得点または固定済みの試合があります。保存済みのチーム設定を確認してください。");
+    return false;
+  }
+  if(!sameTeams){
     _scheduleUndo=_lastTournamentSchedule?cloneScheduleState(_lastTournamentSchedule):null;
     var shouldOptimize=document.getElementById("schedule-optimize").checked;
     blocks.forEach(function(block){
@@ -1507,8 +1573,13 @@ function buildTaisen(forceNew){
     }),manualMatches:preservedManualMatches,disabledFinalMatches:preservedDisabledFinals};
     document.getElementById("schedule-undo").disabled=!_scheduleUndo;
   }else{
+    if(forceNew)_scheduleUndo=cloneScheduleState(_lastTournamentSchedule);
     blocks.forEach(function(block,index){
-      block.matches=_lastTournamentSchedule.blocks[index].matches;
+      var savedBlock=_lastTournamentSchedule.blocks[index];
+      if(forceNew&&document.getElementById("schedule-optimize").checked){
+        savedBlock.matches=reorderCourtBlock(savedBlock.matches);
+      }
+      block.matches=savedBlock.matches;
       block.report=SMCTournamentScheduler.evaluate(block.matches);
       _lastTournamentSchedule.blocks[index].report=block.report;
     });
@@ -1516,218 +1587,45 @@ function buildTaisen(forceNew){
   updateScheduleReport(blocks.map(function(block){return block.report;}));
   _currentTournamentBlocks=blocks.map(function(block){return {teams:block.teams.slice(),matches:block.matches.map(function(match){return Object.assign({},match);})};});
 
-  /* ---- スケジュール組み立て ---- */
-  // 2コートの場合：同じ時刻に各コートで1試合ずつ進行
-  // toMins：時刻文字列(HH:MM)を分に変換
-  function toMins(t){ var p=t.split(":"); return +p[0]*60+ +p[1]; }
-
-  // 昼食休憩の設定を取得
-  var lunchEnabled = document.getElementById("lunch-enable").checked;
-  var lunchStart  = lunchEnabled ? gv("lunch-start") : "";
-  var lunchMin    = lunchEnabled ? (+gv("lunch-min")||60) : 0;
-  var lunchLabel  = lunchEnabled ? (gv("lunch-label")||"🍱 昼食休憩") : "";
-  var lunchInserted = false;
-  var openingEnabled=document.getElementById("opening-enable").checked;
-  var openingStart=openingEnabled?(gv("opening-start")||"08:00"):"";
-  var openingMin=openingEnabled?(+gv("opening-min")||20):0;
-  var closingEnabled=document.getElementById("closing-enable").checked;
-  var requestedClosingStart=closingEnabled?gv("closing-start"):"";
-  var closingMin=closingEnabled?(+gv("closing-min")||20):0;
-
-  var schedsByTime=[]; // [{time, games:[{blkIdx,home,away}], isBreak, breakLabel}]
-  var maxM=Math.max.apply(null,blocks.map(function(b){return b.matches.length;}));
-  var cur=st;
-  for(var mi=0;mi<maxM;mi++){
-    // 昼食休憩チェック
-    if(lunchEnabled && !lunchInserted && lunchStart){
-      var nextMins  = toMins(cur);
-      var lunchMins = toMins(lunchStart);
-      // 次の試合開始が昼食開始時刻以降になった → この試合の前に昼食行を挿入
-      // 試合が昼食開始をまたぐ場合も、試合を昼食後へ送る。
-      if(nextMins + gmin > lunchMins){
-        var lunchEnd = addMins(lunchStart, lunchMin);
-        schedsByTime.push({time:lunchStart, games:[], isBreak:true, breakLabel:lunchLabel, breakMin:lunchMin});
-        cur = lunchEnd; // 昼食後の時刻から試合再開
-        lunchInserted = true;
-      }
-    }
-    var slot={time:cur,games:[],isBreak:false};
-    for(var ci=0;ci<courts;ci++){
-      if(mi<blocks[ci].matches.length){
-        var m=blocks[ci].matches[mi];
-        slot.games.push({blkIdx:ci,id:m.id,home:m.home,away:m.away,fixed:!!m.fixed});
-      }
-    }
-    schedsByTime.push(slot);
-    cur=addMins(cur,gmin);
-  }
-  var finalStart=cur;
-  var sf=addMins(finalStart,gmin);
-  var closingTime=addMins(sf,gmin);
-  var automaticClosingTime=courts===2?closingTime:cur;
-  var displayedClosingTime=requestedClosingStart||automaticClosingTime;
+  var validNames=config.names.every(Boolean)&&new Set(config.names.map(SMCTournamentCourts.normalize)).size===config.names.length;
+  if(!validNames){courtEditorMessage("コート名は重複せず、すべて入力してください。");return false;}
+  var data=collectFields(TAISEN_FIELDS);
+  var planned=courtPlan(blocks,preservedManualMatches,preservedDisabledFinals,config,String(_activeGameAdjustDateId||""),data);
+  var peerRows=savedPeerTimeline(config);
+  var crossIssues=[];
+  planned.rows.forEach(function(row){
+    peerRows.forEach(function(peer){
+      var issue=SMCTournamentCourts.collision(row,peer,SMCTournamentCourts.normalize(courtCategory(String(_activeGameAdjustDateId||"")))===SMCTournamentCourts.normalize(peer.category));
+      if(issue)crossIssues.push(issue);
+    });
+  });
+  tournamentCourtIssues=Array.from(new Set(planned.errors.concat(crossIssues)));
+  tournamentTimeline=planned.rows;
+  var automaticClosingTime=SMCTournamentCourts.clock(planned.end);
+  var displayedClosingTime=gv("closing-start")||automaticClosingTime;
+  var rows=planned.rows.concat(peerRows).sort(function(a,b){return a.start-b.start||a.courtIndex-b.courtIndex;});
 
   /* ---- HTML生成 ---- */
   var h='<div class="tai-sheet">';
   h+='<div class="tai-title">'+escapeHtml(title)+'　対戦表</div>';
   h+='<div class="tai-sub">'+escapeHtml((dateStr?dateStr+"　":"")+place)+'</div>';
-  if(openingEnabled)h+=ceremonyBanner("opening","🎤 開会式",openingStart,openingMin,false);
+  if(data["opening-enable"])h+=ceremonyBanner("opening","🎤 開会式",gv("opening-start")||"08:00",+gv("opening-min")||20,false);
   h+='<div class="result-entry-help no-print" id="score-entry" tabindex="-1"><div class="result-entry-copy"><strong class="result-entry-title">⚽ ここに試合結果を入力してください</strong><span class="result-entry-text">試合終了後、各試合の黄色い「得点」欄へ数字を入力してください。入力は自動保存され、順位表・総当たり表へ自動反映されます。</span><span class="result-example">入力例：2 － 1</span></div><div class="result-entry-actions"><span class="rank-update-feedback" role="status" aria-live="polite"></span><span class="result-save-status">得点未入力</span><button class="score-share-mini" type="button" onclick="copyScoreEntryLineMessage()">📲 入力URLをLINE用にコピー</button><button class="rank-jump-button" type="button" onclick="scrollToTournamentRankings()">順位表を見る ↓</button></div><div class="result-rank-note">↓ 入力結果は下の順位表へ自動反映されます。入力後はこの画面を閉じてOKです。</div></div>';
 
-  if(courts===2){
-    /* 2コート：A面・B面を横に並べてスケジュール表示 */
-    h+='<div class="courts-row">';
-    blocks.forEach(function(blk){
-      h+='<div>';
-      h+='<div class="block-hd">📅 '+blk.label+' スケジュール　（1試合'+gmin+'分枠）</div>';
-      h+='<table class="st"><thead><tr>';
-      h+='<th class="sched-th" style="width:24px">No</th>';
-      h+='<th class="sched-th" style="width:48px">開始</th>';
-      h+='<th class="sched-th">ホーム</th>';
-      h+='<th class="sched-th" style="width:40px"><span class="pdf-screen-text">得点</span><span class="pdf-compact-text">得</span></th>';
-      h+='<th class="sched-th" style="width:18px">-</th>';
-      h+='<th class="sched-th" style="width:40px"><span class="pdf-screen-text">得点</span><span class="pdf-compact-text">得</span></th>';
-      h+='<th class="sched-th">アウェイ</th>';
-      h+='</tr></thead><tbody>';
-      var no=1;
-      schedsByTime.forEach(function(slot,si){
-if(slot.isBreak){
-          var bEnd=addMins(slot.time,slot.breakMin);
-          h+="<tr><td colspan=\"7\" class=\"tr-break-td\">"+escapeHtml(slot.breakLabel)+"\u3000（"+slot.breakMin+"分）\u3000"+slot.time+"〜"+bEnd+"</td></tr>";
-          return;
-        }
-        slot.games.forEach(function(g){
-          if(g.blkIdx===blk.idx){
-            var resultKey=matchResultKey(g.blkIdx,g.home,g.away),stored=storedMatchResult(resultKey,g.home,g.away)||{};
-            h+='<tr class="taisen-game-row'+(si%2===1?' tr-alt-bg':'')+'" data-match-id="'+esc3(g.id)+'" data-result-key="'+esc3(resultKey)+'" data-home="'+esc3(g.home)+'" data-away="'+esc3(g.away)+'">';
-            h+='<td class="game-no"><span class="pdf-screen-text">第'+no+'試合</span><span class="pdf-compact-text">'+no+'</span></td><td class="game-time"><span class="pdf-screen-text">'+slot.time+'開始</span><span class="pdf-compact-text">'+slot.time+'</span></td>';
-            h+='<td class="td-home">'+escapeHtml(g.home)+'</td>';
-            h+='<td class="td-score score-cell home-score">'+scoreInputHtml(resultKey,"home",g.home,stored.homeScore===undefined?"":stored.homeScore)+'</td><td class="td-vs">－</td><td class="td-score score-cell away-score">'+scoreInputHtml(resultKey,"away",g.away,stored.awayScore===undefined?"":stored.awayScore)+'</td>';
-            h+='<td class="td-away">'+escapeHtml(g.away)+'<label class="game-fixed no-print"><input class="game-fixed-input" type="checkbox" data-block-index="'+blk.idx+'" data-match-id="'+esc3(g.id)+'" '+(g.fixed?'checked ':'')+'>固定</label></td>';
-            h+='</tr>';
-            no++;
-          }
-        });
-      });
-      h+='</tbody></table>';
-
-      /* 順位表 */
-      if(blk.idx===0)h+=rankingPdfActionsHtml();
-      h+='<div class="block-hd ranking-heading" data-block-index="'+blk.idx+'"><span>'+blk.blkLabel+' 順位表</span><span class="ranking-help no-print">試合結果を入力すると自動更新 <span class="ranking-empty" data-block-index="'+blk.idx+'">試合結果未入力</span></span></div>';
-      h+='<div class="ranking-scroll"><table class="rt"><thead><tr>';
-      h+='<th class="rank-th">#</th><th class="rank-th">チーム名</th>';
-      h+='<th class="rank-th">試</th><th class="rank-th">勝</th><th class="rank-th">分</th><th class="rank-th">負</th>';
-      h+='<th class="rank-th">得</th><th class="rank-th">失</th><th class="rank-th">差</th><th class="rank-th">点</th>';
-      h+='</tr></thead><tbody class="rank-body" data-block-index="'+blk.idx+'">';
-      blk.teams.forEach(function(t,i){
-        h+='<tr class="rank-row'+(i%2===1?' rank-alt':'')+'" data-team="'+esc3(t)+'">';
-        h+='<td data-stat="rank"></td><td class="td-name">'+escapeHtml(t)+'</td>';
-        h+='<td data-stat="played"></td><td data-stat="wins"></td><td data-stat="draws"></td><td data-stat="losses"></td><td data-stat="gf"></td><td data-stat="ga"></td><td data-stat="gd"></td><td data-stat="points"></td></tr>';
-      });
-      h+='</tbody></table></div>';
-
-      /* 総当り票 */
-      h+='<div class="round-title">'+blk.blkLabel+' 総当り票</div>';
-      h+='<div class="round-scroll"><table class="rct"><thead><tr><th class="round-th-h"></th>';
-      blk.teams.forEach(function(t){h+='<th class="round-th-t">'+escapeHtml(t)+'</th>';});
-      h+='</tr></thead><tbody>';
-      blk.teams.forEach(function(t1,i){
-        h+='<tr><th class="round-th-h">'+escapeHtml(t1)+'</th>';
-        blk.teams.forEach(function(t2,j){
-          var roundKey=matchResultKey(blk.idx,t1,t2);
-          h+=i===j?'<td class="td-self">－</td>':'<td class="td-score round-result" data-result-key="'+esc3(roundKey)+'" data-row-team="'+esc3(t1)+'" data-opponent="'+esc3(t2)+'"></td>';
-        });
-        h+='</tr>';
-      });
-      h+='</tbody></table></div>';
-      h+='</div>';
-    });
-    h+='</div>';
-
-    /* 順位戦スケジュール */
-    h+='<div class="block-hd">🏆 順位戦スケジュール</div>';
-    h+='<table class="st"><thead><tr>';
-    h+='<th class="sched-th" style="width:24px">No</th><th class="sched-th" style="width:48px">開始</th>';
-    h+='<th class="sched-th" style="width:60px">区分</th>';
-    h+='<th class="sched-th">ホーム</th>';
-    h+='<th class="sched-th" style="width:40px"><span class="pdf-screen-text">得点</span><span class="pdf-compact-text">得</span></th><th class="sched-th" style="width:18px">-</th><th class="sched-th" style="width:40px"><span class="pdf-screen-text">得点</span><span class="pdf-compact-text">得</span></th>';
-    h+='<th class="sched-th">アウェイ</th><th class="sched-th" style="width:55px">備考</th>';
-    h+='</tr></thead><tbody>';
-    var fn=1;
-    [[finalStart,"A4位","B4位","4位同士"],[finalStart,"A3位","B3位","3位同士"],
-     [sf,"A2位","B2位","2位同士"],[sf,"A1位","B1位","1位同士"]].forEach(function(f,i){
-      if(disabledFinalMatches().indexOf(i)>=0)return;
-      var finalKey=matchResultKey("final",f[1],f[2]),finalStored=storedMatchResult(finalKey,f[1],f[2])||{};
-      h+='<tr class="taisen-game-row final-game-row'+(i>=2?' tr-final':'')+'" data-result-key="'+esc3(finalKey)+'" data-home="'+esc3(f[1])+'" data-away="'+esc3(f[2])+'">';
-      h+='<td class="game-no"><span class="pdf-screen-text">第'+fn+'試合</span><span class="pdf-compact-text">'+fn+'</span></td><td class="game-time"><span class="pdf-screen-text">'+f[0]+'開始</span><span class="pdf-compact-text">'+f[0]+'</span></td><td class="game-kind">順位戦</td>';
-      h+='<td class="td-home">'+f[1]+'</td>';
-      h+='<td class="td-score score-cell home-score">'+scoreInputHtml(finalKey,"home",f[1],finalStored.homeScore===undefined?"":finalStored.homeScore)+'</td><td class="td-vs">－</td><td class="td-score score-cell away-score">'+scoreInputHtml(finalKey,"away",f[2],finalStored.awayScore===undefined?"":finalStored.awayScore)+'</td>';
-      h+='<td class="td-away">'+f[2]+'</td><td class="game-note">'+f[3]+'</td></tr>';
-      fn++;
-    });
-    h+='</tbody></table>';
-    h+=manualMatchesTableHtml();
-    if(closingEnabled)h+=ceremonyBanner("closing","🏆 閉会式",displayedClosingTime,closingMin,!requestedClosingStart);
-
-  } else {
-    /* 1コート */
-    var blk=blocks[0];
-    h+='<div class="block-hd">📅 試合スケジュール　開始：'+st+'　（1試合'+gmin+'分枠）</div>';
-    h+='<table class="st"><thead><tr>';
-    h+='<th class="sched-th" style="width:28px">No</th><th class="sched-th" style="width:52px">開始</th>';
-    h+='<th class="sched-th">ホーム</th>';
-    h+='<th class="sched-th" style="width:42px"><span class="pdf-screen-text">得点</span><span class="pdf-compact-text">得</span></th><th class="sched-th" style="width:20px">-</th><th class="sched-th" style="width:42px"><span class="pdf-screen-text">得点</span><span class="pdf-compact-text">得</span></th>';
-    h+='<th class="sched-th">アウェイ</th><th class="sched-th" style="width:60px">備考</th>';
-    h+='</tr></thead><tbody>';
-    schedsByTime.forEach(function(slot,si){
-if(slot.isBreak){
-        var bEnd=addMins(slot.time,slot.breakMin);
-        h+="<tr><td colspan=\"7\" class=\"tr-break-td\">"+escapeHtml(slot.breakLabel)+"\u3000（"+slot.breakMin+"分）\u3000"+slot.time+"〜"+bEnd+"</td></tr>";
-        return;
-      }
-      slot.games.forEach(function(g,gi){
-        var resultKey=matchResultKey(g.blkIdx,g.home,g.away),stored=storedMatchResult(resultKey,g.home,g.away)||{};
-        h+='<tr class="taisen-game-row'+(si%2===1?' tr-alt-bg':'')+'" data-match-id="'+esc3(g.id)+'" data-result-key="'+esc3(resultKey)+'" data-home="'+esc3(g.home)+'" data-away="'+esc3(g.away)+'">';
-        h+='<td class="game-no"><span class="pdf-screen-text">第'+(si+1)+'試合</span><span class="pdf-compact-text">'+(si+1)+'</span></td><td class="game-time"><span class="pdf-screen-text">'+slot.time+'開始</span><span class="pdf-compact-text">'+slot.time+'</span></td>';
-        h+='<td class="td-home">'+escapeHtml(g.home)+'</td>';
-        h+='<td class="td-score score-cell home-score">'+scoreInputHtml(resultKey,"home",g.home,stored.homeScore===undefined?"":stored.homeScore)+'</td><td class="td-vs">－</td><td class="td-score score-cell away-score">'+scoreInputHtml(resultKey,"away",g.away,stored.awayScore===undefined?"":stored.awayScore)+'</td>';
-        h+='<td class="td-away">'+escapeHtml(g.away)+'<label class="game-fixed no-print"><input class="game-fixed-input" type="checkbox" data-block-index="0" data-match-id="'+esc3(g.id)+'" '+(g.fixed?'checked ':'')+'>固定</label></td><td class="game-note"></td></tr>';
-      });
-    });
-    h+='</tbody></table>';
-    h+=manualMatchesTableHtml();
-    if(closingEnabled)h+=ceremonyBanner("closing","🏆 閉会式",displayedClosingTime,closingMin,!requestedClosingStart);
-
-    h+=rankingPdfActionsHtml();
-    h+='<div class="block-hd ranking-heading" data-block-index="0"><span>順位表</span><span class="ranking-help no-print">試合結果を入力すると自動更新 <span class="ranking-empty" data-block-index="0">試合結果未入力</span></span></div>';
-    h+='<div class="ranking-scroll"><table class="rt"><thead><tr>';
-    h+='<th class="rank-th">#</th><th class="rank-th">チーム名</th>';
-    h+='<th class="rank-th">試</th><th class="rank-th">勝</th><th class="rank-th">分</th><th class="rank-th">負</th>';
-    h+='<th class="rank-th">得</th><th class="rank-th">失</th><th class="rank-th">差</th><th class="rank-th">点</th>';
-    h+='</tr></thead><tbody class="rank-body" data-block-index="0">';
-    blk.teams.forEach(function(t,i){
-      h+='<tr class="rank-row'+(i%2===1?' rank-alt':'')+'" data-team="'+esc3(t)+'"><td data-stat="rank"></td><td class="td-name">'+escapeHtml(t)+'</td>';
-      h+='<td data-stat="played"></td><td data-stat="wins"></td><td data-stat="draws"></td><td data-stat="losses"></td><td data-stat="gf"></td><td data-stat="ga"></td><td data-stat="gd"></td><td data-stat="points"></td></tr>';
-    });
-    h+='</tbody></table></div>';
-
-    h+='<div class="round-title">総当り票</div>';
-    h+='<div class="round-scroll"><table class="rct"><thead><tr><th class="round-th-h" style="min-width:80px"></th>';
-    blk.teams.forEach(function(t){h+='<th class="round-th-t">'+escapeHtml(t)+'</th>';});
-    h+='</tr></thead><tbody>';
-    blk.teams.forEach(function(t1,i){
-      h+='<tr><th class="round-th-h">'+escapeHtml(t1)+'</th>';
-      blk.teams.forEach(function(t2,j){var roundKey=matchResultKey(0,t1,t2);h+=i===j?'<td class="td-self">－</td>':'<td class="td-score round-result" data-result-key="'+esc3(roundKey)+'" data-row-team="'+esc3(t1)+'" data-opponent="'+esc3(t2)+'"></td>';});
-      h+='</tr>';
-    });
-    h+='</tbody></table></div>';
+  if(tournamentCourtIssues.length)h+='<p class="court-conflicts" role="status">'+escapeHtml(tournamentCourtIssues.join("\n"))+'</p>';
+  if(data["lunch-enable"]&&data["lunch-start"]){
+    h+=ceremonyBanner("lunch",gv("lunch-label")||"🍱 昼食休憩",data["lunch-start"],+gv("lunch-min")||60,false);
   }
+  h+=courtScheduleHtml(rows,config);
+  if(data["closing-enable"])h+=ceremonyBanner("closing","🏆 閉会式",displayedClosingTime,+gv("closing-min")||20,!gv("closing-start"));
+  h+=courtRankingsHtml(blocks);
 
   h+='<div class="pdf-footnote">※ 得点はアプリで入力すると、順位表と総当たり表へ自動反映されます。追加試合は順位計算に含みません。</div>';
   h+='</div>';
 
   var pv=document.getElementById("taisen-preview");
   pv.innerHTML=h;
+  document.getElementById("schedule-undo").disabled=!_scheduleUndo;
   pv.querySelectorAll(".game-fixed-input").forEach(function(input){
     input.addEventListener("change",function(){
       toggleGameFixed(Number(input.dataset.blockIndex),input.dataset.matchId,input.checked);
@@ -1738,7 +1636,7 @@ if(slot.isBreak){
   renderMatchEditor();
   if(Object.keys(_matchResults).length)setResultSaveStatus("saved","保存済みの得点を表示");
   document.getElementById("t-guide").style.display="block";
-  pv.scrollIntoView({behavior:"smooth",block:"start"});
+  if(!stayHere)pv.scrollIntoView({behavior:"smooth",block:"start"});
   return true;
 }
 
@@ -1762,7 +1660,7 @@ function getTaisenText(){
   if(rows.length){
     t+="\n";
     rows.forEach(function(r){
-      var cells=r.querySelectorAll("td,th"),time=cells[1]?cells[1].textContent.trim():"";
+      var time=[r.dataset.time,r.dataset.court].filter(Boolean).join(" ");
       var home=r.dataset.home||"",away=r.dataset.away||"";
       var homeScore=r.querySelector('[data-side="home"]'),awayScore=r.querySelector('[data-side="away"]');
       var complete=homeScore&&awayScore&&homeScore.value!==""&&awayScore.value!=="";
@@ -1951,6 +1849,13 @@ function updatePdfOrientationLabel(){
 function updateVenueMapOption(){
   var checkbox=document.getElementById("include-venue-map");
   var preview=document.getElementById("venue-map-preview");
+  var selectedMap=SMCTournamentCourts.mapSource(currentCourtConfig());
+  if(preview){
+    var image=preview.querySelector("img"),link=preview.querySelector("a");
+    if(image&&selectedMap)resolveCourtMapImage(selectedMap,currentMapMetadata()).then(function(src){if(SMCTournamentCourts.mapSource(currentCourtConfig())===selectedMap)image.src=src;}).catch(function(){});
+    else if(image)image.src="assets/yoshimi-fureai-venue-guide.png";
+    if(link)link.href=selectedMap||"assets/yoshimi-fureai-venue-guide.svg";
+  }
   var button=document.getElementById("you-print-btn");
   var option=document.getElementById("venue-map-option");
   var state=document.getElementById("venue-map-choice-state");
@@ -1971,6 +1876,13 @@ function loadVenueMapImage(){
   });
 }
 async function addVenueMapPage(pdf){
+  var config=currentCourtConfig(),src=SMCTournamentCourts.mapSource(config);
+  if(src){
+    pdf.addPage("a4","landscape");
+    await drawCourtMapPdfPage(pdf,src,currentMapMetadata());
+    return;
+  }
+  if(config.map||config.names.length>2)throw new Error("対戦表・試合結果でコート名に合った会場配置図を選んでください。");
   var image=await loadVenueMapImage();
   var canvas=document.createElement("canvas");
   canvas.width=2480;canvas.height=3508;
@@ -2125,7 +2037,7 @@ async function exportA4Pdf(kind){
     }
     if(includeVenueMap)await addVenueMapPage(pdf);
     var filename=safePdfFilename(isSchedule?gv("t-title"):gv("y-title"))+(isSchedule?"_対戦表・順位表_A4縦1枚.pdf":(includeVenueMap?"_大会要項・会場案内_A4縦.pdf":"_大会要項_A4縦.pdf"));
-    var finalPageLabel=includeVenueMap?"A4縦・全"+pdf.getNumberOfPages()+"ページ":pageLabel;
+    var finalPageLabel=includeVenueMap?"A4・全"+pdf.getNumberOfPages()+"ページ":pageLabel;
     showPdfReadyModal(pdf.output("blob"),filename,finalPageLabel);
   }catch(error){
     alert(error&&error.message?error.message:"PDFを作成できませんでした。もう一度お試しください。");
@@ -2153,7 +2065,10 @@ function esc3(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;"
 
 /* ===== クラウド保存・読込 ===== */
 var SAVE_KEY = "tournament_saves",RESULTS_KEY="tournament_match_results_v1";
-var _saveType = "youkou"; // "youkou" or "taisen"
+var _saveType = "youkou";
+var _documentSavePending=false;
+var _loadedDocumentTargets={};
+var _cloudDocumentsConfirmed=false; // "youkou" or "taisen"
 var _allSaves = {};
 var TOURNAMENT_CONTEXT = (function(){
   var params = new URLSearchParams(location.search);
@@ -2201,6 +2116,9 @@ function refreshCloudSaveStatus(){
     setCloudSaveStatus("dirty",dirtyNames.join("・")+"に未保存の変更があります。保存すると他の端末にも反映されます。",false);return;
   }
   var hasYoukou=!!latestLinkedPair("youkou"),hasTaisen=!!latestLinkedPair("taisen");
+  if((hasYoukou||hasTaisen)&&!_cloudDocumentsConfirmed){
+    setCloudSaveStatus("loading","端末にある内容を表示しています。クラウドの最新内容を確認中です。",false);return;
+  }
   if(hasYoukou||hasTaisen){setCloudSaveStatus("saved","クラウドに保存された最新内容を表示しています（要項 "+(hasYoukou?"保存済み":"未保存")+"／対戦表 "+(hasTaisen?"保存済み":"未保存")+"）。",false);}
   else setCloudSaveStatus("loading","この大会はまだ要項・対戦表がクラウドに保存されていません。",false);
 }
@@ -2221,8 +2139,12 @@ function updateTournamentContextLine(){
   line.textContent="選択中："+parts.join(" ｜ ");
 }
 function focusRequestedTournamentView(){
-  if(TOURNAMENT_CONTEXT.view!=="results"&&TOURNAMENT_CONTEXT.view!=="rankings")return false;
+  if(!["results","rankings","setup"].includes(TOURNAMENT_CONTEXT.view))return false;
   switchDoc("taisen",document.getElementById("tbtn-t"));
+  if(TOURNAMENT_CONTEXT.view==="setup"){
+    window.setTimeout(function(){document.getElementById("t-courts").scrollIntoView({block:"center"});},120);
+    return true;
+  }
   window.setTimeout(function(){
     var target=TOURNAMENT_CONTEXT.view==="rankings"?(document.getElementById("ranking-pdf-actions")||document.querySelector("#taisen-preview .ranking-heading")):document.getElementById("score-entry");
     if(target){target.setAttribute("tabindex","-1");target.scrollIntoView({behavior:"smooth",block:"start"});target.focus({preventScroll:true});}
@@ -2233,6 +2155,7 @@ updateTournamentContextLine();
 
 // Firebase読込
 dbListen("tournament_saves", function(val,sourceMeta){
+  _cloudDocumentsConfirmed=!!sourceMeta?.authoritative;
   _allSaves = (val && typeof val==="object") ? val : {};
   // 端末キャッシュが同期読込されても、テンプレート初期化後に連動処理を行う。
   window.setTimeout(function(){
@@ -2247,6 +2170,7 @@ dbListen("tournament_saves", function(val,sourceMeta){
         _applyingSavedData=true;
         applySaveEntry(directSave);
         _applyingSavedData=false;
+        _loadedDocumentTargets.taisen={id:TOURNAMENT_CONTEXT.saveId,expectedAt:directSave.savedAt||""};
         _loadedSaveVersions.taisen=directVersion;
         _tournamentDirty.taisen=false;
         renderLinkedTournamentDates();
@@ -2276,8 +2200,13 @@ dbListen("tournament_match_results",function(val){
   _allTournamentResults=val&&typeof val==="object"?val:{};
   var key=tournamentResultSetKey(),contextChanged=key!==_resultContextKey;_resultContextKey=key;
   var stored=_allTournamentResults[key];
-  if(stored&&stored.results&&typeof stored.results==="object")_matchResults=JSON.parse(JSON.stringify(stored.results));
+  if(stored&&stored.results&&typeof stored.results==="object"){
+    var pair=latestLinkedPair("taisen"),baseline={};
+    try{baseline=JSON.parse(pair?.[1].data?.matchResults||"{}");}catch(error){}
+    _matchResults=Object.assign(baseline,stored.results);
+  }
   else if(contextChanged)_matchResults={};
+  Object.assign(_matchResults,_pendingTournamentScores[key]||{});
   if(document.querySelector("#taisen-preview .tai-sheet")){
     applyMatchResultsToInputs();
     if(Object.keys(_matchResults).length)setResultSaveStatus("saved","クラウド保存済み");
@@ -2309,14 +2238,14 @@ function applyFields(data){
     }
   });
   toggleLunch();
-  toggleCeremonies();
+  toggleCeremonies(true);
   updatePdfOrientationLabel();
   updateVenueMapOption();
 }
 
 function captureTeamValues(){
   var teams=[];
-  var courts=Number(gv("t-courts"))||1;
+  var courts=tournamentTeamBlockCount;
   for(var c=0;c<courts;c++){
     var countEl=document.getElementById("cnt-"+c);
     var count=countEl?Number(countEl.value):0;
@@ -2380,7 +2309,7 @@ function gameAdjustTournamentBlocks(dateId){
   var confirmed=confirmedGameAdjustTeamNames(dateId);
   var all=["吉見SMC"].concat(confirmed).slice(0,16);
   var opponentCount=confirmed.length;
-  var currentCourts=Number(gv("t-courts"))||1;
+  var currentCourts=tournamentTeamBlockCount;
   // 吉見SMC以外が3チーム以下は1面、5チーム以上は2面。4チームだけは現在の面数設定を尊重する。
   var useTwoCourts=opponentCount>=5||(opponentCount===4&&currentCourts===2);
   if(!useTwoCourts)return [all];
@@ -2402,6 +2331,10 @@ function syncGameAdjustTeamsToTournament(dateId,options){
   var blocks=gameAdjustTournamentBlocks(dateId);
   if(!blocks){setGameAdjustTeamSyncNote(null);return false;}
   applyTeamValues(blocks);
+  if(!latestLinkedPair("taisen")&&!_tournamentDirty.taisen&&!currentCourtConfig().peer&&!tournamentCourtOwner&&!currentCourtConfig().map){
+    tournamentCourtConfig=SMCTournamentCourts.settings(null,blocks.length);
+  }
+  renderCourtSettings();
   setGameAdjustTeamSyncNote(blocks);
   _lastTournamentSchedule=null;_scheduleUndo=null;
   var namedCount=[].concat.apply([],blocks).filter(function(name){return String(name||"").trim();}).length;
@@ -2414,14 +2347,13 @@ function applyTeamValues(teams){
   if(!Array.isArray(teams)||!teams.length)return;
   // 旧形式（一次元配列）も読み込めるようにする。
   var blocks=Array.isArray(teams[0])?teams:[teams];
-  var courtSelect=document.getElementById("t-courts");
-  if(courtSelect)courtSelect.value=String(Math.min(Math.max(blocks.length,1),2));
+  tournamentTeamBlockCount=Math.min(Math.max(blocks.length,1),4);
   updateTeamInputs();
   updatePdfOrientationLabel();
-  blocks.slice(0,2).forEach(function(block,c){
+  blocks.slice(0,4).forEach(function(block,c){
     var countEl=document.getElementById("cnt-"+c);
     if(countEl){
-      countEl.value=String(Math.min(Math.max(block.length,2),8));
+      countEl.value=String(Math.min(Math.max(block.length,2),tournamentTeamBlockCount===1?16:8));
       updateNames(c);
       for(var clearIndex=0;clearIndex<Number(countEl.value);clearIndex++){
         var clearEl=document.getElementById("t-"+c+"-"+clearIndex);
@@ -2438,6 +2370,7 @@ var TOURNAMENT_TEMPLATES = {
   youkou:{data:collectFields(YOUKOU_FIELDS),guidelineState:SMCGuidelines.defaults()},
   taisen:{data:collectFields(TAISEN_FIELDS),teams:captureTeamValues()}
 };
+renderCourtSettings();
 
 function copyTournamentTemplate(type, silent){
   var template = TOURNAMENT_TEMPLATES[type];
@@ -2455,6 +2388,7 @@ function copyTournamentTemplate(type, silent){
     buildYoukou();
   } else {
     _lastTournamentSchedule=null;_scheduleUndo=null;
+    initializeCourtEditor(template.data,template.teams);
     applyTeamValues(template.teams||[]);
     if(_activeDateMeta.name) document.getElementById("t-title").value = _activeDateMeta.name;
     if(_activeDateMeta.dateIso) document.getElementById("t-date").value = _activeDateMeta.dateIso;
@@ -2560,6 +2494,7 @@ function clearLinkedDate(){
   _activeGameAdjustDateId="";
   _activeDateMeta={dateIso:"",dateLabel:"",name:"",category:""};
   _loadedSaveVersions={youkou:"",taisen:""};
+  _loadedDocumentTargets={};
   _tournamentDirty={youkou:false,taisen:false};
   renderLinkedTournamentDates();
   updateTournamentContextLine();
@@ -2597,7 +2532,13 @@ function hydrateLinkedDate(dateId, meta){
   buildYoukou();
   // 保存済み対戦表がある場合は、保存したチーム・試合順を試合調整の初期値で上書きしない。
   if(!loadedPairs.taisen)syncGameAdjustTeamsToTournament(_activeGameAdjustDateId,{build:false});
-  buildTaisen();
+  if(!loadedPairs.taisen)restoreLegacyParallelTournament();
+  renderCourtSettings();
+  buildTaisen(false,TOURNAMENT_CONTEXT.view==="setup");
+  _loadedDocumentTargets={};
+  Object.keys(loadedPairs).forEach(function(type){
+    var pair=loadedPairs[type];if(pair)_loadedDocumentTargets[type]={id:pair[0],expectedAt:pair[1].savedAt||""};
+  });
   _loadedSaveVersions.youkou=saveVersion(loadedPairs.youkou);
   _loadedSaveVersions.taisen=saveVersion(loadedPairs.taisen);
   _tournamentDirty={youkou:false,taisen:false};
@@ -2629,11 +2570,51 @@ function openSaveModal(type){
 function closeSaveModal(){ document.getElementById("modal-save").classList.remove("open"); }
 
 // 保存実行
-function execSave(){
+function tournamentSaveTarget(type){
+  var loaded=_loadedDocumentTargets[type];
+  if(loaded)return loaded;
+  var dateId=_activeGameAdjustDateId;
+  return {id:dateId?type+"_"+encodeURIComponent(dateId).replace(/\./g,"%2E"):"sv_"+Date.now(),expectedAt:""};
+}
+function courtSettingsForSave(){
+  var config=currentCourtConfig();
+  return tournamentCourtOwner?{...config,peer:tournamentCourtOwner,sharedFrom:tournamentCourtOwner}:config;
+}
+async function persistTournamentDocument(entry,target){
+  if(_documentSavePending)throw new Error("クラウド保存が終わるまでお待ちください。");
+  _documentSavePending=true;
+  var currentId=_activeGameAdjustDateId;
+  try{
+    await SMCTournamentCourts.saveEntry(FIREBASE_CONFIG.databaseURL,target.id,entry,target.expectedAt);
+    _allSaves[target.id]=entry;
+    _cloudDocumentsConfirmed=true;
+    try{localStorage.setItem(SAVE_KEY,JSON.stringify(_allSaves));}catch(error){}
+    if(currentId===_activeGameAdjustDateId){
+      _loadedDocumentTargets[entry.type]={id:target.id,expectedAt:entry.savedAt};
+      _loadedSaveVersions[entry.type]=saveVersion([target.id,entry]);
+      _tournamentDirty[entry.type]=false;
+      renderLinkedTournamentDates();
+    }
+  }finally{_documentSavePending=false;}
+}
+async function execSave(){
   var name = document.getElementById("save-name-input").value.trim();
   if(!name){ alert("保存名を入力してください"); return; }
   var saveButton=document.getElementById("cloud-save-confirm"),modalStatus=document.getElementById("cloud-save-modal-status");
   if(saveButton&&saveButton.disabled)return;
+  var type=_saveType,isTaisen=type==="taisen",target=tournamentSaveTarget(type);
+  if(isTaisen){
+    var config=currentCourtConfig(),norm=config.names.map(SMCTournamentCourts.normalize);
+    var issue=!norm.every(Boolean)||new Set(norm).size!==norm.length?"コート名をすべて入力し、重複を解消してください。":"";
+    if(!issue&&config.map&&!SMCTournamentCourts.mapSource(config))issue="コート名に合う会場配置図を選んでください。";
+    if(!issue&&_lastTournamentSchedule){
+      if(gv("t-start")&&gv("t-min")){
+        if(buildTaisen(false,true)===false)issue="保存済みの試合を保つため、対戦表の入力内容を確認してください。";
+        else issue=tournamentCourtIssues[0]||"";
+      }
+    }
+    if(issue){modalStatus.textContent=issue;return;}
+  }
   if(saveButton){saveButton.disabled=true;saveButton.textContent="保存しています…";}
   if(modalStatus)modalStatus.textContent="クラウドへ保存しています。画面を閉じずにお待ちください。";
   setCloudSaveStatus("loading","クラウドへ保存しています…",false);
@@ -2664,26 +2645,19 @@ function execSave(){
   // チーム数やチーム名も保存（対戦表）
   if(_saveType==="taisen"){
     entry.data.teams=JSON.stringify(captureTeamValues());
+    entry.data.courtSettings=JSON.stringify(courtSettingsForSave());
     if(_lastTournamentSchedule)entry.data.optimizedSchedule=JSON.stringify(_lastTournamentSchedule);
     entry.data.matchResults=JSON.stringify(_matchResults);
   }
-  var linkedExisting = _activeGameAdjustDateId
-    ? linkedEntries(_activeGameAdjustDateId,_saveType)[0]
-    : null;
-  var id = linkedExisting ? linkedExisting[0] : "sv_" + Date.now();
-  _allSaves[id] = entry;
-  localStorage.setItem(SAVE_KEY, JSON.stringify(_allSaves));
-  dbSave("tournament_saves/"+id, entry, null, function(result){
-    _loadedSaveVersions[_saveType]=String(id)+"|"+String(entry.savedAt||"");
-    _tournamentDirty[_saveType]=false;
+  try{
+    await persistTournamentDocument(entry,target);
     closeSaveModal();
-    renderLinkedTournamentDates();
     setCloudSaveStatus("saved","クラウドに保存しました。他の端末にも最新内容が反映されます。",false);
-  },function(error){
+  }catch(error){
     if(saveButton){saveButton.disabled=false;saveButton.textContent="もう一度保存する";}
-    if(modalStatus)modalStatus.textContent="クラウドに保存できませんでした。通信状況を確認して、もう一度お試しください。端末内には一時保存されています。";
-    setCloudSaveStatus("error","クラウドに保存できませんでした。通信状況を確認して、もう一度保存してください。",false);
-  });
+    if(modalStatus)modalStatus.textContent=error.message+" 入力はこの画面に残っています。";
+    setCloudSaveStatus("error","クラウドに保存できませんでした。通信状況を確認して、もう一度お試しください。",/別の端末/.test(error.message));
+  }
 }
 
 // 読込モーダルを開く
@@ -2767,13 +2741,17 @@ function applySaveEntry(item){
   if(item.type==="taisen"){
     _resultContextKey=tournamentResultSetKey();
     var cloudSet=_allTournamentResults[_resultContextKey];
-    try{_matchResults=item.data&&item.data.matchResults?JSON.parse(item.data.matchResults):(cloudSet&&cloudSet.results?JSON.parse(JSON.stringify(cloudSet.results)):{});}catch(resultError){_matchResults={};}
+    try{_matchResults=Object.assign(JSON.parse(entryData.matchResults||"{}"),cloudSet?.results||{},_pendingTournamentScores[_resultContextKey]||{});}catch(resultError){_matchResults={};}
   }
-  if(item.type==="taisen" && item.data && item.data.teams){
-    try{ applyTeamValues(JSON.parse(item.data.teams)); }catch(e){}
+  if(item.type==="taisen"){
+    var savedTeams=[];
+    try{savedTeams=JSON.parse(entryData.teams||"[]");}catch(error){}
+    initializeCourtEditor(entryData,savedTeams,item);
+    applyTeamValues(savedTeams);
     try{
-      _lastTournamentSchedule=item.data.optimizedSchedule?JSON.parse(item.data.optimizedSchedule):null;
+      _lastTournamentSchedule=entryData.optimizedSchedule?JSON.parse(entryData.optimizedSchedule):null;
     }catch(error){_lastTournamentSchedule=null;}
+    _scheduleUndo=null;
   }
   if(item.type==="youkou"){
     var savedState=savedGuidelineState(item);
@@ -2793,13 +2771,14 @@ function applySaveEntry(item){
     renderGuidelineEditors();
   }
   if(item.type==="youkou") buildYoukou();
-  else buildTaisen();
+  else buildTaisen(false,TOURNAMENT_CONTEXT.view==="setup");
 }
 function loadSave(id){
   var item = _allSaves[id];
   if(!item){ alert("データが見つかりません"); return; }
   if(!confirm("「"+item.name+"」を読み込みますか？現在の入力内容は上書きされます。")) return;
   applySaveEntry(item);
+  _loadedDocumentTargets[item.type]={id:id,expectedAt:item.savedAt||""};
   closeLoadModal();
   renderLinkedTournamentDates();
   alert("「"+item.name+"」を読み込みました！");
@@ -2832,10 +2811,14 @@ function deleteSave(id){
     _gameAdjustRaw=value&&typeof value==="object"?value:null;
     var normalizedGameAdjust=value&&typeof value==="object"?Object.assign({},value,{dates:gameAdjustArray(value.dates),teams:gameAdjustArray(value.teams)}):value;
     _gameAdjustDates=SMCEventLinks.fromGameAdjust(normalizedGameAdjust);
+    renderCourtSettings();
     updateTournamentCategories();
     renderLinkedTournamentDates();
     // 保存済み対戦表は別端末でもそのまま表示し、試合調整の初期値で上書きしない。
-    if(_activeGameAdjustDateId&&!latestLinkedPair("taisen"))syncGameAdjustTeamsToTournament(_activeGameAdjustDateId,{build:true});
+    if(_activeGameAdjustDateId&&!latestLinkedPair("taisen")&&!_tournamentDirty.taisen){
+      if(restoreLegacyParallelTournament()){renderCourtSettings();buildTaisen(false,true);}
+      else syncGameAdjustTeamsToTournament(_activeGameAdjustDateId,{build:true});
+    }
   },"smc_game_adj_v1",null);
 })();
 </script>

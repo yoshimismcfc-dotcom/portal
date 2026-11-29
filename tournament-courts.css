@@ -1,0 +1,32 @@
+.court-name-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:8px;margin:8px 0}
+.court-name-row label,#court-peer-row label,.court-map-settings>label{display:grid;gap:4px;font-size:.84rem}
+.court-name-row .form-control,.court-map-settings .form-control,#court-peer-row .form-control{min-height:44px;font-size:16px}
+.court-map-settings{margin:12px 0;display:grid;gap:8px}
+.court-map-settings .btn,#court-festival-preset,#court-settings-save{min-height:44px;white-space:normal}
+#court-map-preview{margin:0;max-width:22rem}
+#court-map-preview img{display:block;width:100%;max-height:340px;object-fit:contain;background:#fff;border-radius:8px}
+#court-settings-status,#court-map-hint,.court-conflicts{white-space:pre-line;color:var(--danger,#d84949)}
+#court-settings-status:empty,#court-map-hint:empty{display:none}
+.court-grid-scroll{overflow-x:auto;margin:10px 0 15px}
+.court-grid{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;color:#142846;background:#fff}
+.court-grid th,.court-grid td{padding:7px;border:solid #b6c8db;border-width:0 1px 1px 0;text-align:center;vertical-align:top}
+.court-grid th{background:#edf3fb}
+.court-grid th:first-child{position:sticky;left:0;width:4rem;z-index:1;border-left:1px solid #b6c8db}
+.court-grid thead th{border-top:1px solid #b6c8db}
+.court-grid td,.court-grid thead th:not(:first-child){min-width:9.5rem;width:9.5rem}
+.court-grid th small,.court-grid-match small{display:block}
+.court-grid-match{padding:5px 0;overflow-wrap:anywhere}
+.court-grid-match+.court-grid-match{border-top:1px solid #b6c8db}
+.court-grid-team,.court-grid-score{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-items:center}
+.court-grid-score{grid-template-columns:1fr auto 1fr}
+.court-grid-peer a{color:#104d96}
+.tai-sheet.pdf-capture .court-grid-scroll{overflow:visible}
+.tai-sheet.pdf-capture .court-grid{table-layout:fixed}
+.tai-sheet.pdf-capture .court-grid th:first-child{position:static;width:55px}
+.tai-sheet.pdf-capture .court-grid td,.tai-sheet.pdf-capture .court-grid thead th:not(:first-child){width:auto;min-width:0}
+.tai-sheet.pdf-capture .court-grid-match .game-fixed{display:none}
+.court-move-dialog{width:min(92vw,28rem);border:1px solid var(--line-2);border-radius:12px;padding:16px;color:var(--ink);background:var(--surface)}
+.court-move-dialog form,.court-move-dialog label{display:grid;gap:8px}
+.court-move-dialog .form-control,.court-move-dialog .btn{min-height:44px}
+.court-move-dialog::backdrop{background:#0008}
+#court-festival-preset[hidden],#court-owner-link[hidden],#court-peer-row[hidden],#court-map-preview[hidden],#court-map-file[hidden]{display:none!important}
