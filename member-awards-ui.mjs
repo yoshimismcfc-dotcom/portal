@@ -69,12 +69,12 @@ function showHistory(){
     if(canEdit)item.append(action("修正",()=>openEditor(row)));
     history.append(item);
   }
-  $("member-award-add").hidden=!canEdit||!member;
+  $("member-award-add").hidden=!available||!member;
 }
 
 async function openEditor(row){
   const serial=++editorSerial;
-  if(!canEdit||!memberRecords[memberId])return;
+  if(!available||(row&&!canEdit)||!memberRecords[memberId])return;
   form.reset();
   editing=row;
   form.elements.year.value=row?.year||year.value;
@@ -101,7 +101,7 @@ async function openEditor(row){
 }
 
 async function perform(write){
-  if(!canEdit||saving)return;
+  if(!available||saving)return;
   saving=true;
   form.querySelector("fieldset").disabled=true;
   $("member-award-close").disabled=true;
@@ -143,11 +143,11 @@ dialog.addEventListener("close",()=>{
 $("member-award-add").onclick=()=>{if(!saving)void openEditor(null);};
 $("member-award-cancel").onclick=()=>{editorSerial++;form.hidden=true;state.textContent="";};
 $("member-award-delete").onclick=()=>{
-  if(editing&&confirm("「"+editing.title+"」の記録を削除しますか？"))void perform(()=>store.remove(editing));
+  if(canEdit&&editing&&confirm("「"+editing.title+"」の記録を削除しますか？"))void perform(()=>store.remove(editing));
 };
 form.addEventListener("submit",event=>{
   event.preventDefault();
-  if(!canEdit||!memberRecords[memberId])return;
+  if(!available||(editing&&!canEdit)||!memberRecords[memberId])return;
   try{
     const {record,memo}=awardFields(memberId,Object.fromEntries(new FormData(form)));
     void perform(()=>store.save(record,memo,editing));
@@ -188,8 +188,11 @@ onFirebaseReady(async()=>{
     auth.onAuthStateChanged(async user=>{
       const serial=++authSerial;
       canEdit=false;
-      editorSerial++;
-      form.hidden=true;
+      if(editing&&!form.hidden&&!saving){
+        editorSerial++;
+        form.hidden=true;
+        state.textContent="";
+      }
       $("member-award-login").hidden=Boolean(user);
       $("member-award-logout").hidden=!user;
       if(dialog.open)showHistory();

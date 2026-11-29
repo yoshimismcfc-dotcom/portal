@@ -52,7 +52,7 @@ export function createAwardStore(db,stamp) {
         if(original&&!sameVersion(old,previous))throw new Error("別の端末で更新されています。履歴を開き直してください。");
         tx.set(target,{...record,revision:current.exists?current.data().revision+1:1,updatedAt:stamp()});
         if(memo)tx.set(notes.doc(id),{memo,updatedAt:stamp()});
-        else tx.delete(notes.doc(id));
+        else if(original&&previous.id===id)tx.delete(notes.doc(id));
         if(original&&previous.id!==id){
           tx.delete(original);
           tx.delete(notes.doc(previous.id));

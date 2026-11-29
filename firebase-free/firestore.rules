@@ -42,9 +42,8 @@ service cloud.firestore {
   match /memberAwardEditors/{uid} {
    allow get: if request.auth != null && request.auth.uid == uid;
   }
-  match /memberAwards/{award} {
-   allow get, list: if true;
-   allow create, update: if memberAwardEditor() && award.matches('^[0-9a-f]{64}$')
+  function validMemberAward(award) {
+   return award.matches('^[0-9a-f]{64}$')
     && request.resource.data.keys().hasOnly(['memberId','title','event','date','year','revision','updatedAt'])
     && str(request.resource.data.memberId, 150) && request.resource.data.memberId.size() > 0
     && (resource == null || request.resource.data.memberId == resource.data.memberId)
@@ -53,14 +52,25 @@ service cloud.firestore {
     && request.resource.data.date.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
     && request.resource.data.year is int && request.resource.data.year >= 1900 && request.resource.data.year <= 2200
     && request.resource.data.revision is int && revision();
+  }
+  match /memberAwards/{award} {
+   allow get, list: if true;
+   allow create: if validMemberAward(award);
+   allow update: if memberAwardEditor() && validMemberAward(award);
    allow delete: if memberAwardEditor();
   }
   match /memberAwardNotes/{award} {
    allow get, delete: if memberAwardEditor();
-   allow create, update: if memberAwardEditor() && award.matches('^[0-9a-f]{64}$')
-    && existsAfter(/databases/$(database)/documents/memberAwards/$(award))
-    && request.resource.data.keys().hasOnly(['memo','updatedAt'])
-    && str(request.resource.data.memo, 240) && request.resource.data.updatedAt == request.time;
+   function validMemo() {
+    return award.matches('^[0-9a-f]{64}$')
+     && existsAfter(/databases/$(database)/documents/memberAwards/$(award))
+     && request.resource.data.keys().hasOnly(['memo','updatedAt'])
+     && str(request.resource.data.memo, 240) && request.resource.data.updatedAt == request.time;
+   }
+   allow create: if validMemo() && (memberAwardEditor()
+    || (!exists(/databases/$(database)/documents/memberAwards/$(award))
+     && getAfter(/databases/$(database)/documents/memberAwards/$(award)).data.updatedAt == request.time));
+   allow update: if memberAwardEditor() && validMemo();
   }
 
   // Attendance grants and rosters are provisioned by an administrator.

@@ -19,14 +19,21 @@ test("sorts history and uses the Japanese fiscal year, including dates unknown",
 test("keeps one cloud record per award and rejects stale changes across clients",async()=>{
   const records=new Map();
   const snapshot=key=>({exists:records.has(key),data:()=>records.get(key)});
+  let editor=false;
   const db={
     collection:name=>({doc:id=>({key:name+"/"+id})}),
     async runTransaction(action){
       const writes=[];
       await action({
         get:async ref=>snapshot(ref.key),
-        set:(ref,data)=>writes.push(()=>records.set(ref.key,data)),
-        delete:ref=>writes.push(()=>records.delete(ref.key)),
+        set:(ref,data)=>{
+          if(!editor&&records.has(ref.key))throw new Error("編集権限が必要です。");
+          writes.push(()=>records.set(ref.key,data));
+        },
+        delete:ref=>{
+          if(!editor)throw new Error("編集権限が必要です。");
+          writes.push(()=>records.delete(ref.key));
+        },
       });
       writes.forEach(write=>write());
     }
@@ -40,6 +47,15 @@ test("keeps one cloud record per award and rejects stale changes across clients"
   assert(!("memo" in records.get("memberAwards/"+id)));
   await assert.rejects(()=>other.save(record,""),/登録済み/);
   const before={...records.get("memberAwards/"+id),id};
+  await assert.rejects(()=>other.save(record,"更新",before),/編集権限/);
+  await assert.rejects(()=>store.remove(before),/編集権限/);
+  const noMemo={...record,title:"努力賞"};
+  await store.save(noMemo,"");
+  const noMemoId=await awardId(noMemo);
+  assert(records.has("memberAwards/"+noMemoId));
+  assert(!records.has("memberAwardNotes/"+noMemoId));
+  editor=true;
+  await store.remove({...records.get("memberAwards/"+noMemoId),id:noMemoId});
   await other.save(record,"更新",before);
   await assert.rejects(()=>store.remove(before),/別の端末/);
   const current={...records.get("memberAwards/"+id),id};
