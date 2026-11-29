@@ -97,3 +97,20 @@ function teams(count){return Array.from({length:count},(_,i)=>"チーム"+(i+1))
 }
 
 console.log("tournament scheduler tests: ok");
+
+const parallel=require("../parallel-model.js");
+const kickoff=parallel.roundRobin({
+  teams:["松山東","坂戸片柳","滑川","吉見"],
+  courts:["B1面","B2面"],start:"09:00",length:20
+},scheduler).map(match=>({...match,category:"U7"}));
+assert.equal(kickoff.length,6);
+assert.equal(new Set(kickoff.map(match=>match.start)).size,3);
+assert.deepEqual(parallel.conflicts(kickoff),[]);
+const u9=parallel.sourceMatches({data:{
+  "t-start":"09:10","t-min":"25","lunch-enable":true,"lunch-start":"09:40","lunch-min":"20",
+  optimizedSchedule:JSON.stringify({blocks:[{matches:[{id:"1",home:"吉見",away:"相手A"},{id:"2",home:"吉見",away:"相手B"}]}]})
+}},["A面"]).map(match=>({...match,category:"U9"}));
+assert.deepEqual(u9.map(match=>parallel.clock(match.start)),["09:10","10:00"]);
+assert.deepEqual(parallel.conflicts(kickoff.concat(u9)),[]);
+assert.match(parallel.conflicts(kickoff.concat({...u9[0],court:"B1面"}))[0],/B1面/);
+assert.ok(parallel.conflicts(kickoff.concat({...kickoff[0],court:"C面"})).some(message=>/重複しています/.test(message)));

@@ -1,0 +1,28 @@
+.parallel-panel { margin-block: 12px; }
+.parallel-panel h3 { margin-block: .5rem; }
+.parallel-panel p { margin-block: .4rem; }
+.parallel-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin-block: .6rem; }
+.parallel-scroll { overflow: auto; max-height: 65vh; border: 1px solid var(--line-2); }
+.parallel-panel table { border-collapse: separate; border-spacing: 0; width: 100%; }
+.parallel-scroll table { min-width: max-content; }
+.parallel-panel td, .parallel-panel th { padding: .45rem; border: 1px solid var(--line-2); text-align: left; }
+.parallel-scroll th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.parallel-scroll th[scope="row"] { left: 0; z-index: 2; }
+.parallel-scroll th:first-child { left: 0; }
+.parallel-scroll thead th:first-child { z-index: 3; }
+.parallel-scroll td { max-width: 14rem; min-width: 7.5rem; vertical-align: top; }
+.parallel-panel .parallel-match { white-space: normal; text-align: left; width: 100%; }
+.parallel-panel small { display: block; }
+.parallel-dialog { width: min(calc(100% - 1rem), 38rem); max-height: 88dvh; overflow: auto; padding: 1rem; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.parallel-dialog::backdrop { background: #0009; }
+.parallel-dialog form, .parallel-dialog fieldset { display: grid; gap: .55rem; }
+.parallel-dialog fieldset { border: 1px solid var(--line-2); border-radius: 8px; min-width: 0; padding: .65rem; margin-block: .45rem; }
+.parallel-dialog label, .parallel-actions label { display: grid; gap: .2rem; }
+.parallel-dialog :is(input, select, textarea), .parallel-actions select {
+  min-width: 0; min-height: 44px; padding: .3rem .5rem; color: var(--ink); background: var(--surface-lt);
+  border: 1px solid var(--line-2); border-radius: 6px; font: inherit; font-size: 1rem;
+}
+.parallel-dialog textarea { min-height: 6rem; }
+.parallel-dialog [role="status"], .parallel-warning { white-space: pre-wrap; }
+.parallel-dialog [role="status"]:empty { display: none; }
+.parallel-dialog details div > div { border-top: 1px solid var(--line-2); padding-top: .4rem; margin-top: .4rem; }
