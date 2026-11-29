@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261130-2">
+  <meta name="app-version" content="20261130-3">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -1590,7 +1590,8 @@ function buildTaisen(forceNew,stayHere){
   var validNames=config.names.every(Boolean)&&new Set(config.names.map(SMCTournamentCourts.normalize)).size===config.names.length;
   if(!validNames){courtEditorMessage("コート名は重複せず、すべて入力してください。");return false;}
   var data=collectFields(TAISEN_FIELDS);
-  var planned=courtPlan(blocks,preservedManualMatches,preservedDisabledFinals,config,String(_activeGameAdjustDateId||""),data);
+  var eventId=String(_activeGameAdjustDateId||"");
+  var planned=courtPlan(blocks,preservedManualMatches,preservedDisabledFinals,config,eventId,data);
   var peerRows=savedPeerTimeline(config);
   var crossIssues=[];
   planned.rows.forEach(function(row){
@@ -1603,7 +1604,6 @@ function buildTaisen(forceNew,stayHere){
   tournamentTimeline=planned.rows;
   var automaticClosingTime=SMCTournamentCourts.clock(planned.end);
   var displayedClosingTime=gv("closing-start")||automaticClosingTime;
-  var rows=planned.rows.concat(peerRows).sort(function(a,b){return a.start-b.start||a.courtIndex-b.courtIndex;});
 
   /* ---- HTML生成 ---- */
   var h='<div class="tai-sheet">';
@@ -1616,7 +1616,7 @@ function buildTaisen(forceNew,stayHere){
   if(data["lunch-enable"]&&data["lunch-start"]){
     h+=ceremonyBanner("lunch",gv("lunch-label")||"🍱 昼食休憩",data["lunch-start"],+gv("lunch-min")||60,false);
   }
-  h+=courtScheduleHtml(rows,config);
+  h+=courtScheduleHtml(planned.rows,config,eventId);
   if(data["closing-enable"])h+=ceremonyBanner("closing","🏆 閉会式",displayedClosingTime,+gv("closing-min")||20,!gv("closing-start"));
   h+=courtRankingsHtml(blocks);
 

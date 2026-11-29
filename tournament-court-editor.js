@@ -226,9 +226,7 @@ function savedPeerTimeline(config){
     var blocks=schedule.blocks.map(function(block,index){return {...block,teams:teams[index]||[]};});
     var peerConfig=SMCTournamentCourts.settings(data.courtSettings,data["t-courts"]);
     // 旧対戦表は面の順番を割り当てに対応させる。
-    var allowed=config.names.map(function(_,index){return index;}).filter(function(index){
-      return !config.allocation[index]||config.allocation[index]===peerId;
-    });
+    var allowed=SMCTournamentCourts.eligibleCourtIndexes(config,peerId);
     var manual=(schedule.manualMatches||[]).map(function(match){
       var index=SMCTournamentCourts.courtIndex(match,peerConfig.names);
       var target=config.names.indexOf(peerConfig.names[index]);
@@ -242,7 +240,7 @@ function savedPeerTimeline(config){
       });
     });
     var planned=courtPlan(blocks,manual,schedule.disabledFinalMatches||[],config,peerId,data);
-    return planned.rows.map(function(row){return {...row,peer:true,category:courtCategory(peerId),saveId:pair[0]};});
+    return planned.rows.map(function(row){return {...row,peer:true,category:courtCategory(peerId)};});
   }catch(error){return [];}
 }
 
@@ -381,27 +379,24 @@ async function exportCourtMapPdf(){
   finally{button.disabled=!SMCTournamentCourts.mapSource(currentCourtConfig());}
 }
 
-function courtScheduleHtml(rows,config){
+function courtScheduleHtml(rows,config,eventId){
+  var columns=SMCTournamentCourts.eligibleCourtIndexes(config,eventId);
   var byTime=new Map();
   rows.forEach(function(row){
     if(!byTime.has(row.start))byTime.set(row.start,[]);
     byTime.get(row.start).push(row);
   });
   var html='<div class="court-grid-scroll" tabindex="0" role="region" aria-label="コート別対戦表"><table class="court-grid"><thead><tr><th scope="col">開始</th>';
-  config.names.forEach(function(name,index){
-    html+='<th scope="col">'+escapeHtml(name)+(config.allocation[index]?'<small>'+escapeHtml(courtCategory(config.allocation[index]))+'</small>':'')+'</th>';
+  columns.forEach(function(index){
+    html+='<th scope="col">'+escapeHtml(config.names[index])+(config.allocation[index]?'<small>'+escapeHtml(courtCategory(config.allocation[index]))+'</small>':'')+'</th>';
   });
   html+='</tr></thead><tbody>';
   byTime.forEach(function(games,time){
     var start=SMCTournamentCourts.clock(time);
     html+='<tr><th scope="row">'+start+'</th>';
-    config.names.forEach(function(_,index){
+    columns.forEach(function(index){
       html+='<td>';
       games.filter(function(row){return row.courtIndex===index;}).forEach(function(row){
-        if(row.peer){
-          html+='<div class="court-grid-match court-grid-peer"><a href="tournament.html?saveId='+encodeURIComponent(row.saveId)+'&amp;view=results">'+
-            escapeHtml(row.category+" "+row.home+" 対 "+row.away)+'</a></div>';return;
-        }
         var key=row.kind==="manual"?manualMatchResultKey(row.id):matchResultKey(row.kind==="final"?"final":row.block,row.home,row.away);
         var scores=storedMatchResult(key,row.home,row.away)||{};
         var klass=row.kind==="manual"?" manual-game-row":row.kind==="final"?" final-game-row":"";
@@ -504,9 +499,9 @@ function restoreLegacyParallelTournament(){
 
 function eligibleCourtOptions(){
   var config=currentCourtConfig(),ownId=String(_activeGameAdjustDateId||"");
-  return config.names.map(function(name,index){return [name,index];}).filter(function(pair){
-    return !config.allocation[pair[1]]||config.allocation[pair[1]]===ownId;
-  }).map(function(pair){return new Option(pair[0],String(pair[1]));});
+  return SMCTournamentCourts.eligibleCourtIndexes(config,ownId).map(function(index){
+    return new Option(config.names[index],String(index));
+  });
 }
 
 function proposedCourtPlacement(row,time,courtIndex){
