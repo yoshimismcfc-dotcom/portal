@@ -6,7 +6,6 @@ var tournamentTeamBlockCount=2;
 var tournamentTimeline=[];
 var tournamentCourtIssues=[];
 var tournamentMapTemplate;
-var tournamentMapPreviewRequest=0;
 
 function currentCourtConfig(){
   return tournamentCourtConfig;
@@ -36,60 +35,32 @@ function courtEditorMessage(message){
 }
 
 function renderCourtSettings(){
-  var config=currentCourtConfig(), ownId=String(_activeGameAdjustDateId||"");
-  var peer=document.getElementById("court-peer"), size=document.getElementById("t-courts");
-  var owns=!tournamentCourtOwner||tournamentCourtOwner===ownId;
-  var dates=sameVenueDates(), peerId=owns?config.peer:tournamentCourtOwner;
+  var config=currentCourtConfig(),ownId=String(_activeGameAdjustDateId||"");
+  var size=document.getElementById("t-courts"),owns=!tournamentCourtOwner||tournamentCourtOwner===ownId;
   var preset=document.getElementById("court-festival-preset");
   size.value=String(config.names.length);
   size.disabled=!owns;
-  preset.hidden=!owns||(config.names.length!==3&&SMCTournamentCourts.normalize(courtCategory(ownId)).replace(/[-‐‑–−]/g,"")!=="u7");
-  peer.replaceChildren(new Option("単独で開催",""));
-  dates.forEach(function(item){peer.add(new Option([item.cat,item.tournamentName].filter(Boolean).join(" "),String(item.id)));});
-  if(peerId&&!dates.some(function(item){return String(item.id)===peerId;})){
-    peer.add(new Option(courtCategory(peerId),peerId));
-  }
-  peer.value=peerId;
-  peer.disabled=!owns;
-  document.getElementById("court-peer-row").hidden=!ownId||(!dates.length&&!peerId);
+  preset.hidden=!owns||!/吉見.*フェス/.test(_activeDateMeta.name||gv("t-title"));
   var ownerLink=document.getElementById("court-owner-link");
   ownerLink.hidden=owns;
   if(!owns){
-    var ownerDate=dates.find(function(item){return String(item.id)===tournamentCourtOwner;});
+    var ownerDate=_gameAdjustDates.find(function(item){return String(item.id)===tournamentCourtOwner;});
     ownerLink.href=SMCEventLinks.href("tournament.html",ownerDate||{id:tournamentCourtOwner})+"&view=setup";
-    ownerLink.textContent=courtCategory(tournamentCourtOwner)+"の入力画面で共通のコート設定を変更";
+    ownerLink.textContent=courtCategory(tournamentCourtOwner)+"の試合設定でコートを変更";
   }
-  document.getElementById("court-map-file").disabled=!owns;
-  document.getElementById("court-map-mode").disabled=!owns;
-  document.getElementById("court-map-mode").value=SMCTournamentCourts.safeImage(config.map)?"custom":config.map;
   var fields=document.getElementById("court-name-fields");
   fields.replaceChildren();
   config.names.forEach(function(name,index){
-    var group=document.createElement("div");group.className="court-name-row";
-    var label=document.createElement("label");label.textContent=(index+1)+"面目のコート名";
-    var input=document.createElement("input");input.className="form-control";input.maxLength=20;input.value=name;input.disabled=!owns;
-    input.addEventListener("input",function(){config.names[index]=input.value.trim();updateCourtMapPreview();});
-    input.addEventListener("change",function(){refreshCourtSchedule();});
-    label.append(input);group.append(label);
-    if(ownId&&peerId){
-      var assignment=document.createElement("label");assignment.textContent="利用カテゴリー";
-      var choice=document.createElement("select");choice.className="form-control";
-      choice.add(new Option("共用",""));
-      choice.add(new Option(courtCategory(ownId),ownId));
-      choice.add(new Option(courtCategory(peerId),peerId));
-      choice.value=config.allocation[index]||"";choice.disabled=!owns;
-      choice.addEventListener("change",function(){
-        var previous=config.allocation[index];
-        config.allocation[index]=choice.value;
-        if(!canUseCourtConfig(config)){config.allocation[index]=previous;choice.value=previous;return;}
-        pinCurrentCourtMatches();
-        refreshCourtSchedule();
-      });
-      assignment.append(choice);group.append(assignment);
-    }
-    fields.append(group);
+    var label=document.createElement("label");
+    label.className="court-name-row";
+    label.textContent=(index+1)+"面目のコート名";
+    var input=document.createElement("input");
+    input.className="form-control";input.maxLength=20;input.value=name;input.disabled=!owns;
+    input.addEventListener("input",function(){config.names[index]=input.value.trim();});
+    input.addEventListener("change",function(){refreshCourtSchedule();updateVenueMapOption();});
+    label.append(input);
+    fields.append(label);
   });
-  updateCourtMapPreview();
   updateVenueMapOption();
 }
 
@@ -151,14 +122,6 @@ function changeCourtCount(){
   refreshCourtSchedule();
 }
 
-function changeCourtPeer(){
-  var config=currentCourtConfig(),ownId=String(_activeGameAdjustDateId||"");
-  config.peer=gv("court-peer");
-  config.allocation=config.allocation.map(function(eventId){return eventId===ownId||eventId===config.peer?eventId:"";});
-  renderCourtSettings();
-  refreshCourtSchedule();
-}
-
 function applyFestivalCourtPreset(){
   var config=currentCourtConfig(),ownId=String(_activeGameAdjustDateId||"");
   var ownCategory=SMCTournamentCourts.normalize(courtCategory(ownId)).replace(/[-‐‑–−]/g,"");
@@ -169,10 +132,10 @@ function applyFestivalCourtPreset(){
   });
   var peer=sameFestival&&possible.length===1?String(possible[0].id):"";
   var allocation=!peer?["","",""]:ownCategory==="u7"?[peer,ownId,ownId]:[ownId,peer,peer];
-  var next={names:SMCTournamentCourts.festivalNames.slice(),allocation:allocation,peer:peer,map:"fureai-v2"};
+  var next={names:SMCTournamentCourts.festivalNames.slice(),allocation:allocation,peer:peer,map:config.map};
   if(!canUseCourtConfig(next))return;
   var categoryText=peer?"\nU9はA面、U7はB1面・B2面を使用します。":"";
-  if(_lastTournamentSchedule&&!confirm("コートをA面・B1面・B2面に変更し、会場配置図 ver.2を選択します。"+categoryText+"\nこの変更は保存するまで他の端末には反映されません。"))return;
+  if(_lastTournamentSchedule&&!confirm("コートをA面・B1面・B2面に変更します。"+categoryText+"\nこの変更は保存するまで他の端末には反映されません。"))return;
   pinCurrentCourtMatches();
   tournamentCourtConfig=next;
   markTournamentDirty("taisen");
@@ -244,63 +207,6 @@ function savedPeerTimeline(config){
   }catch(error){return [];}
 }
 
-function updateCourtMapPreview(){
-  var image=document.getElementById("court-map-image");
-  var src=SMCTournamentCourts.mapSource(currentCourtConfig());
-  var preview=document.getElementById("court-map-preview");
-  preview.hidden=!src;
-  var request=++tournamentMapPreviewRequest;
-  if(src)resolveCourtMapImage(src,currentMapMetadata()).then(function(resolved){
-    if(request===tournamentMapPreviewRequest)image.src=resolved;
-  }).catch(function(error){
-    if(request===tournamentMapPreviewRequest)document.getElementById("court-map-hint").textContent=error.message;
-  });
-  else image.removeAttribute("src");
-  document.getElementById("court-map-pdf").disabled=!src;
-  var requirement=document.getElementById("court-map-hint");
-  requirement.textContent=currentCourtConfig().map&&!src
-    ?"選択した配置図とコート名が一致しません。コート名を合わせるか、対応する画像を選んでください。":"";
-  updateVenueMapOption();
-}
-function chooseCourtMap(){
-  var select=document.getElementById("court-map-mode");
-  if(select.value==="custom"){
-    select.value=SMCTournamentCourts.safeImage(currentCourtConfig().map)?"custom":currentCourtConfig().map;
-    document.getElementById("court-map-file").click();return;
-  }
-  currentCourtConfig().map=select.value;
-  updateCourtMapPreview();
-}
-async function uploadCourtMap(event){
-  var input=event.target,file=input.files[0],config=currentCourtConfig();
-  input.value="";
-  if(!file)return;
-  if(!/^image\/(jpeg|png)$/.test(file.type)||file.size>12000000){
-    courtEditorMessage("12MB以下のPNGまたはJPEG画像を選んでください。");return;
-  }
-  var url=URL.createObjectURL(file);
-  input.disabled=true;
-  try{
-    var image=await readCourtMapImage(url);
-    var scale=Math.min(1,2000/Math.max(image.naturalWidth,image.naturalHeight));
-    var canvas=document.createElement("canvas");
-    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
-    canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
-    var ctx=canvas.getContext("2d",{alpha:false});
-    ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
-    var data=SMCTournamentCourts.safeImage(canvas.toDataURL("image/jpeg",.88))||
-      SMCTournamentCourts.safeImage(canvas.toDataURL("image/jpeg",.65));
-    if(!data)throw Error("画像を保存できるサイズに変換できませんでした。");
-    if(currentCourtConfig()!==config)return;
-    config.map=data;
-    document.getElementById("court-map-mode").value="custom";
-    markTournamentDirty("taisen");
-    updateCourtMapPreview();
-    courtEditorMessage("");
-  }catch(error){courtEditorMessage(error.message);}
-  finally{input.disabled=!!tournamentCourtOwner;URL.revokeObjectURL(url);}
-}
-
 async function resolveCourtMapImage(src,metadata){
   if(!src.endsWith("yoshimi-fureai-venue-guide-v2.svg"))return src;
   if(!tournamentMapTemplate){
@@ -365,20 +271,6 @@ function currentMapMetadata(){
     }),
   };
 }
-async function exportCourtMapPdf(){
-  var src=SMCTournamentCourts.mapSource(currentCourtConfig()),button=document.getElementById("court-map-pdf");
-  if(!src||button.disabled)return;
-  button.disabled=true;
-  try{
-    if(!window.jspdf?.jsPDF)throw Error("PDF作成機能が読み込まれていません。");
-    var pdf=new window.jspdf.jsPDF({format:"a4",orientation:"landscape",unit:"mm",compress:true});
-    var metadata=currentMapMetadata();
-    await drawCourtMapPdfPage(pdf,src,metadata);
-    showPdfReadyModal(pdf.output("blob"),safePdfFilename(metadata.title)+"_会場配置図_A4横.pdf","A4横・1ページ");
-  }catch(error){alert(error.message);}
-  finally{button.disabled=!SMCTournamentCourts.mapSource(currentCourtConfig());}
-}
-
 function courtScheduleHtml(rows,config,eventId){
   var columns=SMCTournamentCourts.eligibleCourtIndexes(config,eventId);
   var byTime=new Map();

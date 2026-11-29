@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261130-4">
+  <meta name="app-version" content="20261130-5">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -614,6 +614,7 @@
           <option value="auto">対戦表の配置図に合わせる</option>
           <option value="standard">吉見ふれあい広場（標準 A・B面）</option>
           <option value="festival">吉見フェス ver.2（A・B1・B2面）</option>
+          <option value="custom" disabled>選んだ画像</option>
         </select>
       </label>
       <label class="venue-map-option" id="venue-map-option" for="include-venue-map">
@@ -621,6 +622,13 @@
         <span><span class="venue-map-option-title">会場案内図つきのPDFにする</span><span class="venue-map-option-note">選んだ配置図を大会要項PDFの最後に追加します。</span></span>
         <span class="venue-map-toggle-row"><input id="include-venue-map" type="checkbox" onchange="updateVenueMapOption()" aria-describedby="venue-map-choice-state"><span class="venue-map-choice-state" id="venue-map-choice-state">現在：大会要項のみ</span></span>
       </label>
+      <div class="guideline-venue-actions">
+        <input type="hidden" id="guideline-venue-image">
+        <input type="file" id="guideline-venue-file" accept="image/png,image/jpeg" onchange="uploadGuidelineVenueMap(event)" hidden>
+        <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('guideline-venue-file').click()">画像を選ぶ／差し替える</button>
+        <button class="btn btn-outline btn-sm" id="guideline-venue-pdf" type="button" onclick="exportGuidelineVenueMapPdf()">配置図だけPDF</button>
+      </div>
+      <p id="guideline-venue-upload-status" role="status"></p>
       <div class="venue-map-preview" id="venue-map-preview">
         <img alt="選択した会場配置図のプレビュー" hidden>
         <div><strong id="guideline-venue-preview-title">会場配置図</strong><span id="guideline-venue-preview-status" role="status"></span></div>
@@ -665,7 +673,7 @@
         <div class="form-group"><label class="form-label">場所</label><input class="form-control" id="t-place" value="吉見ふれあい広場"></div>
       </div>
       <div class="sec">⏱ 試合設定</div>
-      <div class="fg1">
+      <div class="match-settings">
         <div class="form-group"><label class="form-label" for="t-courts">コート数</label>
           <select class="form-control" id="t-courts" onchange="changeCourtCount()">
             <option value="1">1面</option>
@@ -673,30 +681,15 @@
             <option value="3">3面</option>
             <option value="4">4面</option>
           </select></div>
-        <button class="btn btn-outline btn-sm" id="court-festival-preset" type="button" onclick="applyFestivalCourtPreset()" hidden>吉見フェスの3面設定を使う</button>
-        <a class="btn btn-outline btn-sm" id="court-owner-link" hidden></a>
-        <div class="form-group" id="court-peer-row" hidden>
-          <label>同時開催の大会<select id="court-peer" class="form-control" onchange="changeCourtPeer()"></select></label>
-        </div>
         <div id="court-name-fields"></div>
-        <div id="court-settings-status" role="status" aria-live="polite"></div>
-        <div class="court-map-settings">
-          <label>会場配置図
-            <select class="form-control" id="court-map-mode" onchange="chooseCourtMap()">
-              <option value="">未設定</option>
-              <option value="fureai-v1">吉見ふれあい広場（A・B面）</option>
-              <option value="fureai-v2">吉見フェス ver.2（A・B1・B2面）</option>
-              <option value="custom">画像を選ぶ／差し替える</option>
-            </select>
-          </label>
-          <input type="file" id="court-map-file" accept="image/png,image/jpeg" onchange="uploadCourtMap(event)" hidden>
-          <figure id="court-map-preview" hidden><img id="court-map-image" alt="選択した会場配置図"></figure>
-          <span id="court-map-hint" role="status"></span>
-          <button class="btn btn-outline btn-sm" id="court-map-pdf" type="button" onclick="exportCourtMapPdf()" disabled>📄 会場配置図PDF（A4横）</button>
+        <div class="match-time-fields">
+          <div class="form-group"><label class="form-label" for="t-start">開始時刻</label><input class="form-control" id="t-start" value="08:30"></div>
+          <div class="form-group"><label class="form-label" for="t-min">1試合の枠（分）</label><input class="form-control" id="t-min" type="number" value="40" min="1" max="180"></div>
         </div>
+        <div id="court-settings-status" role="status" aria-live="polite"></div>
         <button class="btn btn-outline btn-sm" id="court-settings-save" type="button" onclick="openSaveModal('taisen')">☁️ コート設定を保存</button>
-        <div class="form-group"><label class="form-label">開始時刻</label><input class="form-control" id="t-start" value="08:30"></div>
-        <div class="form-group"><label class="form-label">1試合の枠（分）</label><input class="form-control" id="t-min" type="number" value="40" min="1" max="180"></div>
+        <button class="court-settings-preset" id="court-festival-preset" type="button" onclick="applyFestivalCourtPreset()" hidden>吉見フェスの3面設定を使う</button>
+        <a id="court-owner-link" class="court-settings-preset" hidden></a>
       </div>
       <div class="sec">🍱 昼食休憩（任意）</div>
       <div class="fg1">
@@ -1865,25 +1858,81 @@ function guidelineVenueMapSelection(){
   metadata.date=fmtDate(guidelineStandardContent("meta","date")||gv("t-date"));
   metadata.venue=guidelineStandardContent("meta","place")||metadata.venue;
   var src=SMCTournamentCourts.mapSource(config);
-  if(choice==="standard"||(choice!=="festival"&&!src&&!config.map&&config.names.length<=2)){
-    return {title:"吉見ふれあい広場（標準 A・B面）",src:"assets/yoshimi-fureai-venue-guide.png",portrait:true,metadata:metadata};
-  }
-  if(choice==="festival"){
+  var automatic=choice===""||choice==="auto";
+  var standard=choice==="standard"||(automatic&&!config.map&&!src&&config.names.length<=2);
+  if(standard)return {title:"吉見ふれあい広場（標準 A・B面）",src:"assets/yoshimi-fureai-venue-guide.png",portrait:true,metadata:metadata};
+  if(choice==="festival"||(automatic&&config.map==="fureai-v2")){
     src=SMCTournamentCourts.mapSource({names:SMCTournamentCourts.festivalNames,map:"fureai-v2"});
     if(config.names.join("|")!==SMCTournamentCourts.festivalNames.join("|")||!config.allocation.some(Boolean)){
       metadata.courts=SMCTournamentCourts.festivalNames.map(function(name,index){
         return {name:name,category:index===0?"U9":"U7"};
       });
     }
+    return {title:"吉見フェス ver.2（A・B1・B2面）",src:src,portrait:false,metadata:metadata};
   }
-  var title=src&&src.endsWith("yoshimi-fureai-venue-guide-v2.svg")?"吉見フェス ver.2（A・B1・B2面）":
-    config.map==="fureai-v1"?"吉見ふれあい広場（標準 A・B面）":"対戦表で選んだ会場配置図";
-  return {title:title,src:src,portrait:false,metadata:metadata};
+  if(choice==="custom"){
+    return {title:"選んだ画像",src:SMCTournamentCourts.safeImage(gv("guideline-venue-image")),portrait:false,metadata:metadata};
+  }
+  if(config.map==="fureai-v1"){
+    return {title:"吉見ふれあい広場（標準 A・B面）",src:"assets/yoshimi-fureai-venue-guide.png",portrait:false,metadata:metadata};
+  }
+  return {title:"保存済みの会場配置図",src:src,portrait:false,metadata:metadata};
 }
 
 function chooseGuidelineVenueMap(){
   document.getElementById("include-venue-map").checked=true;
   updateVenueMapOption();
+}
+
+async function uploadGuidelineVenueMap(event){
+  var input=event.target,file=input.files[0],draft=_guidelineState,eventId=_activeGameAdjustDateId;
+  var status=document.getElementById("guideline-venue-upload-status");
+  input.value="";
+  if(!file)return;
+  if(!/^image\/(jpeg|png)$/.test(file.type)||file.size>12000000){
+    status.textContent="12MB以下のPNGまたはJPEG画像を選んでください。";return;
+  }
+  var url=URL.createObjectURL(file);
+  input.disabled=true;
+  try{
+    var image=await readCourtMapImage(url);
+    var scale=Math.min(1,2000/Math.max(image.naturalWidth,image.naturalHeight));
+    var canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    var ctx=canvas.getContext("2d",{alpha:false});
+    ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    var data=SMCTournamentCourts.safeImage(canvas.toDataURL("image/jpeg",.88))||
+      SMCTournamentCourts.safeImage(canvas.toDataURL("image/jpeg",.65));
+    if(!data)throw Error("画像を保存できるサイズに変換できませんでした。");
+    if(draft!==_guidelineState||eventId!==_activeGameAdjustDateId)return;
+    document.getElementById("guideline-venue-image").value=data;
+    var select=document.getElementById("guideline-venue-map");
+    select.querySelector('[value="custom"]').disabled=false;
+    select.value="custom";
+    markTournamentDirty("youkou");
+    chooseGuidelineVenueMap();
+    status.textContent="";
+  }catch(error){
+    if(draft===_guidelineState&&eventId===_activeGameAdjustDateId)status.textContent=error.message;
+  }finally{input.disabled=false;URL.revokeObjectURL(url);}
+}
+
+async function exportGuidelineVenueMapPdf(){
+  var selection=guidelineVenueMapSelection(),button=document.getElementById("guideline-venue-pdf");
+  if(!selection.src||button.disabled)return;
+  button.disabled=true;
+  button.setAttribute("aria-busy","true");
+  try{
+    if(!window.jspdf?.jsPDF)throw Error("PDF作成機能が読み込まれていません。");
+    var pdf=new window.jspdf.jsPDF({format:"a4",orientation:"landscape",unit:"mm",compress:true});
+    await drawCourtMapPdfPage(pdf,selection.src,selection.metadata);
+    showPdfReadyModal(pdf.output("blob"),safePdfFilename(selection.metadata.title)+"_会場配置図_A4横.pdf","A4横・1ページ");
+  }catch(error){alert(error.message);}
+  finally{
+    button.removeAttribute("aria-busy");
+    button.disabled=!guidelineVenueMapSelection().src;
+  }
 }
 
 async function updateGuidelineMapPreview(selection,enabled){
@@ -1896,7 +1945,7 @@ async function updateGuidelineMapPreview(selection,enabled){
   if(!enabled)return;
   document.getElementById("guideline-venue-preview-title").textContent=selection.title;
   if(!selection.src){
-    status.textContent="対戦表で配置図を設定するか、上の欄で別の配置図を選んでください。";
+    status.textContent="上の欄で配置図を選ぶか、画像を追加してください。";
     return;
   }
   status.textContent="配置図を読み込んでいます…";
@@ -1930,6 +1979,10 @@ function updateVenueMapOption(){
   var state=document.getElementById("venue-map-choice-state");
   var enabled=!!(checkbox&&checkbox.checked);
   var selection=guidelineVenueMapSelection();
+  var exportButton=document.getElementById("guideline-venue-pdf");
+  if(!exportButton.hasAttribute("aria-busy"))exportButton.disabled=!selection.src;
+  var customOption=document.querySelector('#guideline-venue-map option[value="custom"]');
+  customOption.disabled=!SMCTournamentCourts.safeImage(gv("guideline-venue-image"));
   updateGuidelineMapPreview(selection,enabled);
   if(option)option.classList.toggle("selected",enabled);
   if(state)state.textContent=enabled?"選択中："+selection.title:"現在：大会要項のみ";
@@ -2284,7 +2337,7 @@ dbListen("tournament_match_results",function(val){
 },RESULTS_KEY,{});
 
 // 要綱フィールドを収集
-var YOUKOU_FIELDS = ["y-title","include-venue-map","guideline-venue-map"];
+var YOUKOU_FIELDS = ["y-title","include-venue-map","guideline-venue-map","guideline-venue-image"];
 
 // 対戦表フィールドを収集
 var TAISEN_FIELDS = ["t-title","t-date","t-place","t-min","t-courts","t-start",
@@ -2676,7 +2729,6 @@ async function execSave(){
   if(isTaisen){
     var config=currentCourtConfig(),norm=config.names.map(SMCTournamentCourts.normalize);
     var issue=!norm.every(Boolean)||new Set(norm).size!==norm.length?"コート名をすべて入力し、重複を解消してください。":"";
-    if(!issue&&config.map&&!SMCTournamentCourts.mapSource(config))issue="コート名に合う会場配置図を選んでください。";
     if(!issue&&_lastTournamentSchedule){
       if(gv("t-start")&&gv("t-min")){
         if(buildTaisen(false,true)===false)issue="保存済みの試合を保つため、対戦表の入力内容を確認してください。";
@@ -2800,7 +2852,7 @@ function applySaveEntry(item){
   if(!item) return;
   var entryData=item.data||{};
   if(item.type==="youkou"){
-    entryData=Object.assign({"include-venue-map":false,"guideline-venue-map":"auto"},entryData);
+    entryData=Object.assign({"include-venue-map":false,"guideline-venue-map":"auto","guideline-venue-image":""},entryData);
   }
   applyFields(entryData);
   if(item.gameAdjustDateId){
