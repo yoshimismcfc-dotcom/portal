@@ -38,17 +38,32 @@
 }
 
 .mobile-award-member {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: .3rem;
+  position: relative;
+}
+
+.mobile-award-member .mobile-member-name,
+.mobile-award-member .mobile-member-kana {
+  margin-right: 3.6rem;
+}
+
+.mobile-award-member .mobile-member-kana {
+  display: block;
+}
+
+.mobile-award-member .member-award-badge {
+  position: absolute;
+  top: .25rem;
+  right: .35rem;
+  width: 3.45rem;
+  padding: 0 .15rem;
+  font-size: .8rem;
 }
 
 #member-award-dialog {
   box-sizing: border-box;
-  width: min(calc(100vw - 1.5rem), 32rem);
-  max-height: 88vh;
-  padding: .85rem;
+  width: min(calc(100vw - 1.5rem), 27rem);
+  max-height: 78dvh;
+  padding: .7rem;
   border: 1px solid var(--line-2);
   border-radius: 12px;
   background: var(--surface);
@@ -72,3 +87,8 @@
 
 .member-award-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
 #member-award-dialog button:not([hidden]) { min-height: 44px; }
+
+#member-award-dialog :is(h2,h3,p) { margin: .35rem 0; }
+#member-award-status:empty { display: none; }
+.member-award-history-row { grid-template-columns: minmax(0, 1fr) auto; }
+.member-award-history-row > button { grid-area: 1 / 2 / span 2 / 3; }
