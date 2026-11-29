@@ -1035,6 +1035,7 @@ document.addEventListener("DOMContentLoaded", function(){
   var requestedCoachEventPending=!!requestedCoachEventRaw;
   var selectedCoachEventId=requestedCoachEventId||(function(){try{return sessionStorage.getItem(COACH_EVENT_KEY)||"";}catch(e){return "";}})();
   var coachState={gameAdjust:null,duties:[],tournamentSaves:{},tournamentResults:{},accounting:{tournaments:[]}};
+  var tournamentSavesCloudConfirmed=false;
   var coachDataReady={gameAdjust:false,duties:false,tournamentSaves:false,tournamentResults:false,accounting:false};
   var activeCoachEditId="",coachEditBaseline="",coachEventEditSaving=false;
   var coachEventAddSaving=false,activeCoachDeleteId="",coachEventDeleting=false;
@@ -1306,14 +1307,15 @@ document.addEventListener("DOMContentLoaded", function(){
     if(!accountingReady)issues.push(accounting?"会計入力":"会計作成");
     return {dutyDone:dutyDone,dutyTotal:dutyTotal,youkou:youkou,taisen:taisen,documentsReady:documentsReady,results:results,accountingExists:!!accounting,accountingReady:accountingReady,completeCount:completeCount,issues:issues};
   }
-  function confirmedTeamCount(item){
+  function confirmedTournamentTeams(item){
     var dateId=String(item&&item.id||"");
     var teams=coachState.gameAdjust&&Array.isArray(coachState.gameAdjust.teams)?coachState.gameAdjust.teams:[];
     return teams.filter(function(team){
       var status=team&&String((team.statuses||{})[dateId]||"－");
       return status==="OK"||status==="要項送付済";
-    }).length;
+    });
   }
+  function confirmedTeamCount(item){return confirmedTournamentTeams(item).length;}
   function coachEventDate(item){return window.SMCEventLinks&&SMCEventLinks.parseIso(item&&item.dateIso);}
   function coachToday(){var now=new Date();return new Date(now.getFullYear(),now.getMonth(),now.getDate());}
   function coachDateLabel(item){
@@ -1486,7 +1488,9 @@ document.addEventListener("DOMContentLoaded", function(){
       +'<button type="button" class="coach-share-button" data-coach-copy-id="'+escapeHtml(String(selected.id||""))+'">💬 大会準備の状況をLINEで共有</button><button type="button" class="coach-url-copy-button" data-coach-copy-url="'+escapeHtml(String(selected.id||""))+'">🔗 大会URLだけコピー</button><div class="coach-share-note">参加状況・任務分担・要項・対戦表・試合結果の進行状況と、この大会を直接開くURLを共有します</div><div class="coach-share-feedback" id="coach-share-feedback" role="status" aria-live="polite"></div></div>';
     if(window.SMCParallelDashboard){
       SMCParallelDashboard.setup(root.querySelector("#coach-parallel-schedule"),{
-        selected:selected,dates:sorted,saves:coachState.tournamentSaves,venue:selectedEventVenue
+        selected:selected,dates:sorted,saves:coachState.tournamentSaves,venue:selectedEventVenue,
+        confirmedTeams:confirmedTournamentTeams(selected).map(function(team){return String(team.name||"").trim();}).filter(Boolean),
+        cloudConfirmed:tournamentSavesCloudConfirmed
       });
     }
     var eventSelect=root.querySelector("[data-coach-event-select]");
@@ -1550,7 +1554,7 @@ document.addEventListener("DOMContentLoaded", function(){
   document.addEventListener("DOMContentLoaded",setupSearch);
   dbListen("game_adjust",function(value){coachState.gameAdjust=value;coachDataReady.gameAdjust=true;refreshCoachHub();},"smc_game_adj_v1",null);
   dbListen("duty_match",function(value){coachState.duties=Array.isArray(value)?value:[];coachDataReady.duties=true;refreshCoachHub();},"smc_duty_match_v3",[]);
-  dbListen("tournament_saves",function(value){coachState.tournamentSaves=value&&typeof value==="object"?value:{};coachDataReady.tournamentSaves=true;refreshCoachHub();},"tournament_saves",{});
+  dbListen("tournament_saves",function(value,meta){tournamentSavesCloudConfirmed=!!(meta&&meta.authoritative);coachState.tournamentSaves=value&&typeof value==="object"?value:{};coachDataReady.tournamentSaves=true;refreshCoachHub();},"tournament_saves",{});
   dbListen("tournament_match_results",function(value){coachState.tournamentResults=value&&typeof value==="object"?value:{};coachDataReady.tournamentResults=true;refreshCoachHub();},"tournament_match_results_v1",{});
   dbListen("accounting",function(value){coachState.accounting=value&&typeof value==="object"?value:{tournaments:[]};coachDataReady.accounting=true;refreshCoachHub();},"smc_accounting_v1",{tournaments:[]});
 })();

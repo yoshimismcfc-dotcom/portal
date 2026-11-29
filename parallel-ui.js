@@ -26,20 +26,21 @@
     return input;
   }
   function sourceFor(eventId,saves){
-    return Object.entries(saves).filter(([,row])=>row?.type==="taisen"&&row.gameAdjustDateId===eventId)
+    return Object.entries(saves).filter(([,row])=>row?.type==="taisen"&&String(row.gameAdjustDateId)===String(eventId))
       .sort((a,b)=>String(b[1].savedAt||"").localeCompare(String(a[1].savedAt||"")))[0];
   }
   const teamsValue=value=>String(value||"").split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   const courtsValue=value=>String(value||"").split(/[,、]/).map(court=>court.trim()).filter(Boolean);
   const copy=value=>JSON.parse(JSON.stringify(value));
   function groupFor(eventId,saves){
-    return Object.entries(saves).find(([,row])=>row?.type==="parallel"&&model.list(row.categories).some(cat=>cat.eventId===eventId));
+    return Object.entries(saves).find(([,row])=>row?.type==="parallel"&&model.list(row.categories).some(cat=>String(cat.eventId)===String(eventId)));
   }
   function liveMatches(group,saves){
     const warnings=[],matches=[];
     for(const cat of model.list(group.categories)){
       const source=cat.eventId&&sourceFor(cat.eventId,saves);
       if(cat.mode==="saved"&&!source){warnings.push(cat.name+"の対戦表がまだ保存されていません。");continue;}
+      if(cat.mode==="generate"&&!model.list(cat.matches).length){warnings.push(cat.name+"は開始時刻と試合枠を設定すると、対戦表を作成できます。");continue;}
       try{
         const rows=cat.mode==="saved"?model.sourceMatches(source[1],model.list(cat.courts)):model.list(cat.matches);
         matches.push(...rows.map(row=>({...row,category:cat.name,categoryId:cat.id,saveId:cat.mode==="saved"?source[0]:""})));
@@ -48,13 +49,32 @@
     return {matches,warnings};
   }
   async function persist(key,group,revision){
-    if(!window.FIREBASE_READY||!window.FIREBASE_DB)throw Error("クラウド接続を確認してから保存してください。");
-    const result=await window.FIREBASE_DB.ref("tournament_saves").child(key).transaction(current=>{
-      if((current?.revision||0)!==revision)return;
-      return {...group,type:"parallel",revision:revision+1,savedAt:new Date().toISOString()};
-    },undefined,false);
-    if(!result.committed)throw Error("別の端末で更新されています。画面を開き直してから編集してください。");
-    return result.snapshot.val();
+    const base=window.FIREBASE_CONFIG?.databaseURL;
+    if(!base)throw Error("クラウドの保存先を確認できませんでした。");
+    const url=base+"/tournament_saves/"+encodeURIComponent(key)+".json";
+    const pending={...group,type:"parallel",revision:revision+1,savedAt:new Date().toISOString()};
+    const conflict="別の端末で更新されています。設定を開き直して最新の内容を確認してください。";
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),8000);
+    function check(response){
+      if(response.status===401||response.status===403)throw Error("クラウドへのアクセス権限がありません（"+response.status+"）。");
+      if(!response.ok)throw Error("クラウドとの通信に失敗しました（"+response.status+"）。もう一度お試しください。");
+    }
+    try{
+      const read=await fetch(url,{headers:{"X-Firebase-ETag":"true"},cache:"no-store",signal:controller.signal});
+      check(read);
+      const current=await read.json(),etag=read.headers.get("ETag");
+      if((current?.revision||0)!==revision)throw Error(conflict);
+      if(!etag)throw Error("クラウド上の更新状態を確認できませんでした。");
+      const response=await fetch(url,{method:"PUT",headers:{"Content-Type":"application/json","If-Match":etag},
+        body:JSON.stringify(pending),signal:controller.signal});
+      if(response.status===412)throw Error(conflict);
+      check(response);
+      return pending;
+    }catch(error){
+      if(error.name==="AbortError"||error instanceof TypeError)throw Error("クラウド保存を確認できませんでした。通信状況と進行表の最新内容を確認してください。");
+      throw error;
+    }finally{clearTimeout(timer);}
   }
   function printBoard(group,table){
     const frame=window.open("","_blank");
@@ -80,19 +100,22 @@
     const save=add(form,"button","得点を保存");save.className="btn btn-primary";
     const close=button(form,"閉じる",()=>dialog.close());
     form.onsubmit=async event=>{
-      event.preventDefault();save.disabled=true;close.disabled=true;
+      event.preventDefault();save.disabled=true;close.disabled=true;status.textContent="クラウドに保存しています…";
       try{
         const next=copy(group),target=model.list(next.categories).find(cat=>cat.id===match.categoryId);
         target.results={...target.results,[match.id]:{homeScore:Number(home.value),awayScore:Number(away.value)}};
         saves[key]=await persist(key,next,group.revision||0);dialog.close();onSaved();
       }catch(error){status.textContent=error.message;save.disabled=false;close.disabled=false;}
     };
+    dialog.addEventListener("cancel",event=>{if(save.disabled)event.preventDefault();});
     dialog.addEventListener("close",()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
   }
-  function board(root,key,group,saves,edit){
+  function board(root,key,group,saves,edit,cloudConfirmed){
     root.replaceChildren();
     add(root,"h3","全体の進行表");
     add(root,"p",[group.title,group.date,group.venue].filter(Boolean).join(" ・ "));
+    const saveStatus=add(root,"p",cloudConfirmed?"☁️ クラウド保存済み":"端末に残っている進行表を表示中。クラウドの最新内容は未確認です。");
+    saveStatus.setAttribute("role","status");
     const categories=model.list(group.categories), menu=add(root,"div");menu.className="parallel-actions";
     const filter=select(menu,"カテゴリー",[["all","すべて"],...categories.map(c=>[c.id,c.name])],"all");
     button(menu,"進行表を設定",()=>edit(group,key));
@@ -122,13 +145,13 @@
           for(const match of games){
             const label=match.category+" "+match.home+" 対 "+match.away;
             const existing=match.saveId?link(cell,label,"tournament.html?saveId="+encodeURIComponent(match.saveId)+"&view=results")
-              :button(cell,label,()=>scoreDialog(group,match,key,saves,()=>board(root,key,saves[key],saves,edit)));
+              :button(cell,label,()=>scoreDialog(group,match,key,saves,()=>board(root,key,saves[key],saves,edit,true)));
             existing.classList.add("parallel-match");
             add(cell,"small",model.clock(match.start)+"〜"+model.clock(match.end));
           }
         }
       }
-      for(const category of categories.filter(cat=>cat.mode==="generate"&&(filter.value==="all"||filter.value===cat.id))){
+      for(const category of categories.filter(cat=>cat.mode==="generate"&&model.list(cat.matches).length&&(filter.value==="all"||filter.value===cat.id))){
         const details=add(panel,"details");add(details,"summary",category.name+"の順位表");
         const table=add(details,"table"), row=add(add(table,"thead"),"tr");
         for(const label of ["順位","チーム","試合","得失点差","勝点"])add(row,"th",label).scope="col";
@@ -142,14 +165,13 @@
     }
     filter.addEventListener("change",render);render();
   }
-  function setup(root,{selected,dates,saves,venue}){
+  function setup(root,{selected,dates,saves,venue,confirmedTeams,cloudConfirmed}){
     const slot=add(root,"section");slot.className="parallel-panel";
     const compatible=dates.filter(item=>item.dateIso===selected.dateIso&&
       (venue(item)===venue(selected)||venue(item)==="会場未設定"||venue(selected)==="会場未設定"));
     const key=keyPrefix+String(selected.id);
     const existing=groupFor(selected.id,saves);
-    const example=selected.dateIso==="2026-12-19"&&/吉見.*フェス/.test(selected.tournamentName||"")&&
-      compatible.find(item=>/U[\s-]*9/i.test(item.cat))&&compatible.find(item=>/U[\s-]*7/i.test(item.cat));
+    const preset=model.u7Preset(selected,compatible.filter(item=>!groupFor(item.id,saves)),confirmedTeams);
     const fresh=()=>({title:selected.tournamentName||"大会",date:selected.dateIso,venue:venue(selected),venueMap:"",
       categories:[{id:"c1",name:selected.cat,eventId:String(selected.id),mode:"saved",courts:["A面"]}]});
     function edit(initial,saveKey){
@@ -215,7 +237,8 @@
       }
       model.list(draft.categories).forEach(addCategory);
       button(form,"＋ カテゴリーを追加",()=>addCategory({id:"c"+Date.now().toString(36)+editors.length,courts:[],mode:"generate"}));
-      const save=add(form,"button","進行表を保存");save.className="btn btn-primary";
+      add(form,"p","開始時刻と試合枠が未定の場合は、空欄のままコート設定を保存できます。");
+      const save=add(form,"button","☁️ クラウドに保存");save.className="btn btn-primary";
       const close=button(form,"閉じる",()=>dialog.close());
       form.onsubmit=async event=>{
         event.preventDefault();save.disabled=true;close.disabled=true;status.textContent="";
@@ -224,9 +247,10 @@
             const cat=editor.read();
             if(!cat.name||!cat.courts.length||new Set(cat.courts.map(model.normalize)).size!==cat.courts.length)throw Error("カテゴリー名とコート名を確認してください。");
             if(cat.mode==="saved"){
-              if(!sourceFor(cat.eventId,saves))throw Error(cat.name+"は先に対戦表を保存してください。");
+              if(!cat.eventId)throw Error(cat.name+"の対戦表を読み込む大会を指定してください。");
               return cat;
             }
+            if(!cat.start&&!cat.length&&!cat.breakAt&&!cat.breakLength)return cat;
             const rows=model.roundRobin(cat,window.SMCTournamentScheduler);
             cat.matches=rows.map(row=>{
               const override=editor.overrides.find(item=>item.row.id===row.id&&item.row.home===row.home&&item.row.away===row.away);
@@ -240,37 +264,28 @@
             return cat;
           });
           const name=title.value.trim();
-          if(!name||categories.length<2)throw Error("進行表の名前を入力し、カテゴリーを2つ以上登録してください。");
+          if(!name||!categories.length)throw Error("進行表の名前を入力し、カテゴリーを登録してください。");
           if(new Set(categories.map(cat=>model.normalize(cat.name))).size!==categories.length)throw Error("カテゴリー名が重複しています。");
           if(!categories.some(cat=>cat.eventId===String(selected.id)))throw Error("現在の大会をいずれかのカテゴリーに指定してください。");
           const linked=categories.map(cat=>cat.eventId).filter(Boolean);
           if(new Set(linked).size!==linked.length)throw Error("同じ大会は1回だけ指定できます。");
           if(linked.some(id=>{const group=groupFor(id,saves);return group&&group[0]!==saveKey;}))throw Error("別の全体進行表に含まれている大会があります。");
           const next={...draft,title:name,venueMap:map.value,categories};
-          const {matches,warnings}=liveMatches(next,saves),issues=warnings.concat(model.conflicts(matches));
+          const {matches}=liveMatches(next,saves),issues=model.conflicts(matches);
           if(issues.length)throw Error(issues.join("\n"));
+          status.textContent="クラウドに保存しています…";
           saves[saveKey]=await persist(saveKey,next,draft.revision||0);
-          dialog.close();board(slot,saveKey,saves[saveKey],saves,edit);
+          dialog.close();board(slot,saveKey,saves[saveKey],saves,edit,true);
         }catch(error){status.textContent=error.message;}
         finally{save.disabled=false;close.disabled=false;}
       };
       dialog.addEventListener("cancel",event=>{if(save.disabled)event.preventDefault();});
       dialog.addEventListener("close",()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
     }
-    if(existing){board(slot,existing[0],existing[1],saves,edit);return;}
+    if(existing){board(slot,existing[0],existing[1],saves,edit,cloudConfirmed);return;}
     button(slot,"＋ カテゴリーを追加",()=>edit(fresh(),key));
-    if(example){
-      button(slot,"吉見フェスの3面設定を使う",()=>{
-        const draft=fresh();
-        const u9=compatible.find(item=>/U[\s-]*9/i.test(item.cat));
-        const u7=compatible.find(item=>/U[\s-]*7/i.test(item.cat));
-        draft.venueMap="fureai-v2";
-        draft.categories=[
-          {id:"c1",name:"U9",eventId:String(u9.id),mode:"saved",courts:["A面"]},
-          {id:"c2",name:"U7",eventId:String(u7.id),mode:"generate",courts:["B1面","B2面"],teams:["松山東","坂戸片柳","滑川","吉見"]}
-        ];
-        edit(draft,key);
-      });
+    if(preset){
+      button(slot,"吉見フェスの3面設定を使う",()=>edit({...fresh(),...preset},key));
       const map=link(slot,"会場配置図 ver.2",mapUrl);map.target="_blank";map.rel="noopener";
     }
   }

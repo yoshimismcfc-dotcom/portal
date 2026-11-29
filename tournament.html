@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261121-3">
+  <meta name="app-version" content="20261130-1">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -1275,7 +1275,7 @@ function saveTaisenForScoreShare(done){
   _allSaves[id]=makeTaisenShareEntry();
   localStorage.setItem(SAVE_KEY,JSON.stringify(_allSaves));
   setScoreShareFeedback("クラウドへ保存してURLを作成しています…");
-  dbSave("tournament_saves",_allSaves,SAVE_KEY,function(){
+  dbSave("tournament_saves/"+id,_allSaves[id],null,function(){
     renderLinkedTournamentDates();
     var url=scoreEntryUrlForSave(id);setScoreShareUrl(url);setScoreShareFeedback("✅ スコア入力URLを作成しました。このURLを入力担当者へ送ってください。");
     if(typeof done==="function")done(url,id);
@@ -2673,7 +2673,7 @@ function execSave(){
   var id = linkedExisting ? linkedExisting[0] : "sv_" + Date.now();
   _allSaves[id] = entry;
   localStorage.setItem(SAVE_KEY, JSON.stringify(_allSaves));
-  dbSave("tournament_saves", _allSaves, SAVE_KEY, function(result){
+  dbSave("tournament_saves/"+id, entry, null, function(result){
     _loadedSaveVersions[_saveType]=String(id)+"|"+String(entry.savedAt||"");
     _tournamentDirty[_saveType]=false;
     closeSaveModal();
@@ -2811,7 +2811,7 @@ function deleteSave(id){
   if(!item||!confirm("「"+item.name+"」を削除しますか？")) return;
   delete _allSaves[id];
   localStorage.setItem(SAVE_KEY, JSON.stringify(_allSaves));
-  dbSave("tournament_saves", _allSaves, SAVE_KEY, null);
+  dbSave("tournament_saves/"+id, null, null);
   renderSavedList(_saveType);
 }
 </script>

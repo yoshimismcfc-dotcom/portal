@@ -2,6 +2,15 @@
   "use strict";
   const normalize=value=>String(value||"").normalize("NFKC").trim().replace(/\s+/g,"").toLowerCase();
   const list=value=>Object.values(value||{});
+  const ageCategory=value=>normalize(value).replace(/[-‐‑–−ー]/g,"");
+  function u7Preset(selected,compatible,teams){
+    if(ageCategory(selected.cat)!=="u7")return null;
+    const u9Events=compatible.filter(item=>ageCategory(item.cat)==="u9"&&/吉見.*フェス/.test(item.tournamentName||""));
+    const u9=/吉見.*フェス/.test(selected.tournamentName||"")&&u9Events.length===1?u9Events[0]:null;
+    const categories=[{id:"c2",name:"U7",eventId:String(selected.id),mode:"generate",courts:["B1面","B2面"],teams}];
+    if(u9)categories.unshift({id:"c1",name:"U9",eventId:String(u9.id),mode:"saved",courts:["A面"]});
+    return {venueMap:"fureai-v2",categories};
+  }
   function minutes(value){
     const match=/^(\d{1,2}):([0-5]\d)$/.exec(String(value||""));
     return match&&Number(match[1])<24?60*Number(match[1])+Number(match[2]):NaN;
@@ -97,7 +106,7 @@
     }
     return Array.from(messages);
   }
-  const model={normalize,list,minutes,clock,sourceMatches,roundRobin,conflicts};
+  const model={normalize,list,minutes,clock,sourceMatches,roundRobin,conflicts,u7Preset};
   if(typeof module==="object"&&module.exports)module.exports=model;
   else root.SMCParallelTournament=model;
 })(globalThis);

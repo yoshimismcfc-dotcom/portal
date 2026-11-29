@@ -277,7 +277,7 @@ if (!gameAdjustSource.includes("duty_match.html") || !gameAdjustSource.includes(
 if (!dutyMatchSource.includes('dbListen("duty_match"') || !dutyMatchSource.includes('dbSave("duty_match"')) {
   fail("duty_match.html", "大会任務分担が共通Firebaseデータを使用していません");
 }
-if (!tournamentSource.includes('dbListen("tournament_saves"') || !tournamentSource.includes('dbSave("tournament_saves"')) {
+if (!tournamentSource.includes('dbListen("tournament_saves"') || !tournamentSource.includes('dbSave("tournament_saves/"+id')) {
   fail("tournament.html", "大会要項・対戦表が共通Firebaseデータを使用していません");
 }
 if (!gameAdjustSource.includes("linkedDateIso") || !gameAdjustSource.includes("&dateIso=")) {
