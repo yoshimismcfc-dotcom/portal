@@ -37,11 +37,11 @@
   <line x1="1210" y1="280" x2="1210" y2="660" stroke="#171b20" stroke-width="7"/>
   <line x1="985" y1="470" x2="1210" y2="470" stroke="#171b20" stroke-width="6"/>
   <text x="1098" y="377" font-size="46" font-weight="900" fill="#171b20" text-anchor="middle">B1面</text>
-  <text x="1098" y="417" font-size="33" font-weight="800" fill="#171b20" text-anchor="middle">U7・本部側</text>
+  <text id="category-b1" x="1098" y="417" font-size="33" font-weight="800" fill="#171b20" text-anchor="middle">U7・本部側</text>
   <text x="1098" y="566" font-size="46" font-weight="900" fill="#171b20" text-anchor="middle">B2面</text>
-  <text x="1098" y="606" font-size="33" font-weight="800" fill="#171b20" text-anchor="middle">U7</text>
+  <text id="category-b2" x="1098" y="606" font-size="33" font-weight="800" fill="#171b20" text-anchor="middle">U7</text>
   <text x="1322" y="490" font-size="57" font-weight="900" fill="#171b20" text-anchor="middle" class="">A面</text>
-  <text x="1322" y="538" font-size="36" font-weight="800" fill="#171b20" text-anchor="middle">U9</text>
+  <text id="category-a" x="1322" y="538" font-size="36" font-weight="800" fill="#171b20" text-anchor="middle">U9</text>
   <text x="925" y="435" font-size="27" font-weight="900" fill="#632d28" text-anchor="middle"><tspan x="925" dy="0">アップ</tspan><tspan x="925" dy="32.94">エリア</tspan></text>
   <text x="1495" y="435" font-size="27" font-weight="900" fill="#632d28" text-anchor="middle"><tspan x="1495" dy="0">アップ</tspan><tspan x="1495" dy="32.94">エリア</tspan></text>
   <text x="1210" y="262" font-size="29" font-weight="700" fill="#4b463e" text-anchor="middle" class="">陸上競技場</text>

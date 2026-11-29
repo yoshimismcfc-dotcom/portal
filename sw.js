@@ -1,5 +1,5 @@
 // Yoshimi SMC FC Portal Service Worker
-const APP_VERSION = "20261130-1";
+const APP_VERSION = "20261130-2";
 const CACHE_PREFIX = "smc-portal-";
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 
@@ -17,6 +17,9 @@ const PRECACHE_URLS = [
   "./tournament-management.js",
   "./tournament-scheduler.js",
   "./tournament-guidelines.js",
+  "./tournament-courts.js",
+  "./tournament-court-editor.js",
+  "./tournament-courts.css",
   "./firebase-config.js",
   "./manifest.json",
   "./favicon.png",

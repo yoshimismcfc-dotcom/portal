@@ -4,7 +4,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
-const html=fs.readFileSync(path.join(root,"tournament.html"),"utf8");
+const html=fs.readFileSync(path.join(root,"tournament.html"),"utf8")+"\n"+fs.readFileSync(path.join(root,"tournament-court-editor.js"),"utf8");
 
 for(const required of [
   "入力例：2 － 1",
@@ -22,7 +22,7 @@ for(const required of [
   "result.awayScore!==undefined"
 ]) assert.ok(html.includes(required),"得点入力・順位表UIの要件が不足しています: "+required);
 
-assert.match(html,/data-stat="played"><\/td>/,"未入力の試合数は初期表示から空欄にしてください");
+assert.ok(html.includes('["played","wins","draws","losses","gf","ga","gd","points"].map'),"未入力の試合数は初期表示から空欄にしてください");
 assert.doesNotMatch(html,/data-stat="played">0<\/td>/,"未入力順位表に0を入れないでください");
 assert.match(html,/if\(!isSchedule&&!scheduleLandscape&&heightAtReadableWidth>maxHeight\*splitThreshold\)/,"対戦表PDFを複数ページへ分割しないでください");
 assert.ok(html.includes("対戦表・順位表をPDFで保存／共有")&&html.includes("_対戦表・順位表_A4縦1枚.pdf"),"順位表を含む対戦表PDFはA4縦1枚にしてください");

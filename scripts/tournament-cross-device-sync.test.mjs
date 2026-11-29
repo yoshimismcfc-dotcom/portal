@@ -9,7 +9,7 @@ for(const required of [
   'cloudChanged&&(_tournamentDirty.youkou||_tournamentDirty.taisen)',
   'hydrateLinkedDate(_activeGameAdjustDateId,_activeDateMeta)',
   'if(!loadedPairs.taisen)syncGameAdjustTeamsToTournament',
-  'if(_activeGameAdjustDateId&&!latestLinkedPair("taisen"))',
+  'if(_activeGameAdjustDateId&&!latestLinkedPair("taisen")&&!_tournamentDirty.taisen)',
   '☁️ 要項を保存・共有',
   '☁️ 対戦表を保存',
   '☁️ 保存する',
