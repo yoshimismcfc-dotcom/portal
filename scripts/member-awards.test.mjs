@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {awardFields,awardHistory,awardId,createAwardStore,fiscalYear} from "../member-awards.mjs";
+import {awardCounts,awardFields,awardHistory,awardId,createAwardStore,fiscalYear} from "../member-awards.mjs";
 
 test("sorts history and uses the Japanese fiscal year, including dates unknown",async()=>{
   assert.equal(fiscalYear("2027-03-31"),2026);
@@ -14,6 +14,12 @@ test("sorts history and uses the Japanese fiscal year, including dates unknown",
     .map(row=>row.date),["2026-12-05","","2026-03-31"]);
   assert.equal(await awardId(awardFields("a",{title:"ＭＶＰ",event:"テスト 大会",year:2026}).record),
     await awardId(awardFields("a",{title:"mvp",event:"テスト大会",year:2026}).record));
+});
+
+test("includes earlier awards in the default roster count and supports a specific fiscal year",()=>{
+  const awards=[{memberId:"a",year:2025},{memberId:"b",year:2026},{memberId:"b",year:2025}];
+  assert.deepEqual([...awardCounts(awards,"all")],[["a",1],["b",2]]);
+  assert.deepEqual([...awardCounts(awards,"2026")],[["b",1]]);
 });
 
 test("allows shared award edits and deletes without exposing private memos",async()=>{

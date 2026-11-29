@@ -18,6 +18,16 @@ export function awardFields(memberId,input) {
   return {record:{memberId,title,event,date,year},memo};
 }
 
+export function awardCounts(records,year) {
+  const counts=new Map();
+  for(const row of records){
+    if(year==="all"||row.year===Number(year)){
+      counts.set(row.memberId,(counts.get(row.memberId)||0)+1);
+    }
+  }
+  return counts;
+}
+
 export function awardHistory(records,memberId) {
   return records.filter(row=>row.memberId===memberId).sort((a,b)=>
     b.year-a.year||b.date.localeCompare(a.date)||a.title.localeCompare(b.title,"ja"));
