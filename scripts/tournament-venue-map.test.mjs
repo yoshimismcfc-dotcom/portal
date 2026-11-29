@@ -10,14 +10,19 @@ const printMap = fs.readFileSync(path.join(root, "assets", "yoshimi-fureai-venue
 
 assert.match(html, /id="include-venue-map"/);
 assert.match(html, /PDFに会場案内図を付けますか？/);
-assert.match(html, /1ページ目：大会要項/);
-assert.match(html, /2ページ目：会場案内図/);
+assert.match(html, /会場配置図を選ぶ/);
+assert.match(html, /<option value="standard">吉見ふれあい広場/);
+assert.match(html, /<option value="festival">吉見フェス ver\.2/);
+assert.match(html, /<option value="auto">対戦表の配置図に合わせる/);
+assert.match(html, /配置図を大会要項PDFの最後に追加します/);
 assert.match(html, /id="venue-map-choice-state"/);
-assert.match(html, /選択中：会場案内図つき（2ページ）/);
+assert.match(html, /選択中："\+selection\.title/);
 assert.match(html, /classList\.toggle\("selected",enabled\)/);
-assert.match(html, /YOUKOU_FIELDS\s*=\s*\["y-title","include-venue-map"\]/);
-assert.match(html, /async function addVenueMapPage\(pdf\)/);
+assert.match(html, /YOUKOU_FIELDS\s*=\s*\["y-title","include-venue-map","guideline-venue-map"\]/);
+assert.match(html, /async function addVenueMapPage\(pdf,selection=guidelineVenueMapSelection\(\)\)/);
 assert.match(html, /pdf\.addPage\("a4","portrait"\)/);
+assert.match(html, /pdf\.addPage\("a4","landscape"\)/);
+assert.match(html, /if\(includeVenueMap\)await addVenueMapPage\(pdf,venueMap\)/);
 assert.match(html, /yoshimi-fureai-venue-guide\.png\?v=20260810-20/);
 assert.match(html, /canvas\.width=2480;canvas\.height=3508/);
 assert.match(html, /getContext\("2d",\{alpha:false\}\)/);

@@ -361,7 +361,7 @@ function currentMapMetadata(){
   return {
     title:gv("t-title"), date:fmtDate(gv("t-date")), venue:gv("t-place"),
     courts:config.names.map(function(name,index){
-      return {name:name,category:config.allocation[index]?courtCategory(config.allocation[index]):config.peer?"共用":_activeDateMeta.category||""};
+      return {name:name,category:config.allocation[index]?courtCategory(config.allocation[index]):config.peer?"共用":_activeDateMeta?.category||""};
     }),
   };
 }
