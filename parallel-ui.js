@@ -192,13 +192,16 @@
         const settings=add(card,"div");
         const teams=field(settings,"チーム名（1行に1チーム）","textarea",model.list(category.teams).join("\n"));
         const start=field(settings,"開始時刻","time",category.start);
-        const length=field(settings,"1試合の枠（分）","number",category.length);
+        const length=field(settings,"1試合の枠（分）","number",category.length||"");
         length.min="1";length.max="180";
         const breakAt=field(settings,"休憩の開始時刻（任意）","time",category.breakAt);
-        const breakLength=field(settings,"休憩時間（分）","number",category.breakLength);breakLength.min="1";breakLength.max="180";
+        const breakLength=field(settings,"休憩時間（分）","number",category.breakLength||"");breakLength.min="1";breakLength.max="180";
         const adjustments=add(settings,"details");add(adjustments,"summary","試合ごとの時刻・コートを調整");
         const overrides=add(adjustments,"div");
-        function updateMode(){settings.hidden=mode.value!=="generate";}
+        function updateMode(){
+          settings.hidden=mode.value!=="generate";
+          for(const input of [teams,start,length,breakAt,breakLength])input.disabled=settings.hidden;
+        }
         mode.onchange=updateMode;updateMode();
         source.onchange=()=>{
           const item=compatible.find(value=>String(value.id)===source.value);
