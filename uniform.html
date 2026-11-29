@@ -36,6 +36,7 @@
     .uniform-member-focus [hidden]{display:none!important}
     /* ===== 統計バー ===== */
     .stat-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:16px}
+    #stat-row{scroll-margin-top:80px}
     .uniform-recovery{display:none;gap:10px;align-items:center;margin:12px 0;padding:12px;border:2px solid #f2a532;border-radius:12px;background:rgba(242,165,50,.12)}
     .uniform-recovery.show{display:grid;grid-template-columns:minmax(0,1fr) auto}
     .uniform-recovery strong{display:block;color:#ffd58a;font-size:.83rem}.uniform-recovery span{display:block;margin-top:3px;color:var(--ink-2);font-size:.7rem;line-height:1.55}
@@ -403,7 +404,8 @@
     <p id="uniform-member-status" role="status">貸出状況を確認しています…</p>
     <ul id="uniform-member-items"></ul>
     <div class="uniform-member-focus-actions">
-      <button type="button" class="btn btn-primary" id="uniform-member-change" disabled>家にあるユニフォームを確認・変更</button>
+      <a class="btn btn-primary" href="#stat-row">家にあるユニフォームを確認・変更</a>
+      <button type="button" class="btn btn-outline" id="uniform-member-change" disabled>現物の確認を記録</button>
       <a class="btn btn-outline" href="members.html">団員名簿に戻る</a>
     </div>
   </section>
@@ -435,7 +437,7 @@
     </div>
   </section>
 
-  <div class="stat-row" id="stat-row"></div>
+  <div class="stat-row" id="stat-row" role="region" aria-label="ユニフォームの在庫集計と一覧" tabindex="-1"></div>
 
   <div class="template-guide" style="margin-bottom:10px"><strong>「＋追加」からユニフォームを登録できます。</strong><br>色の部分をタップすると、背番号順の一覧を開閉できます。</div>
   <div class="condition-filter-bar">
