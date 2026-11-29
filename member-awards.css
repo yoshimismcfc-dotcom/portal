@@ -1,0 +1,74 @@
+.member-award-controls:not([hidden]) {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-block: .8rem;
+}
+
+.member-award-controls label,
+#member-award-form label {
+  display: grid;
+  gap: .3rem;
+}
+
+.member-award-controls select,
+#member-award-form :is(input, textarea) {
+  min-height: 44px;
+  min-width: 0;
+  padding: .35rem .5rem;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.member-award-badge {
+  min-height: 44px;
+  padding: .25rem .45rem;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mobile-award-member {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .3rem;
+}
+
+#member-award-dialog {
+  box-sizing: border-box;
+  width: min(calc(100vw - 1.5rem), 32rem);
+  max-height: 88vh;
+  padding: .85rem;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  overflow: auto;
+}
+
+#member-award-dialog::backdrop { background: #0009; }
+
+.member-award-history-row,
+#member-award-form fieldset {
+  display: grid;
+  gap: .45rem;
+  margin: .4rem 0;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: .5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.member-award-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+#member-award-dialog button:not([hidden]) { min-height: 44px; }
