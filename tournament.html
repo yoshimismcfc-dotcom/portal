@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261130-5">
+  <meta name="app-version" content="20261130-6">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -611,7 +611,6 @@
       <div class="venue-map-choice-heading">🗺️ PDFに会場案内図を付けますか？</div>
       <label class="guideline-venue-select" for="guideline-venue-map">会場配置図を選ぶ
         <select class="form-control" id="guideline-venue-map" onchange="chooseGuidelineVenueMap()">
-          <option value="auto">対戦表の配置図に合わせる</option>
           <option value="standard">吉見ふれあい広場（標準 A・B面）</option>
           <option value="festival">吉見フェス ver.2（A・B1・B2面）</option>
           <option value="custom" disabled>選んだ画像</option>
@@ -1857,12 +1856,8 @@ function guidelineVenueMapSelection(){
   metadata.title=gv("y-title");
   metadata.date=fmtDate(guidelineStandardContent("meta","date")||gv("t-date"));
   metadata.venue=guidelineStandardContent("meta","place")||metadata.venue;
-  var src=SMCTournamentCourts.mapSource(config);
-  var automatic=choice===""||choice==="auto";
-  var standard=choice==="standard"||(automatic&&!config.map&&!src&&config.names.length<=2);
-  if(standard)return {title:"吉見ふれあい広場（標準 A・B面）",src:"assets/yoshimi-fureai-venue-guide.png",portrait:true,metadata:metadata};
-  if(choice==="festival"||(automatic&&config.map==="fureai-v2")){
-    src=SMCTournamentCourts.mapSource({names:SMCTournamentCourts.festivalNames,map:"fureai-v2"});
+  if(choice==="festival"){
+    var src=SMCTournamentCourts.mapSource({names:SMCTournamentCourts.festivalNames,map:"fureai-v2"});
     if(config.names.join("|")!==SMCTournamentCourts.festivalNames.join("|")||!config.allocation.some(Boolean)){
       metadata.courts=SMCTournamentCourts.festivalNames.map(function(name,index){
         return {name:name,category:index===0?"U9":"U7"};
@@ -1873,10 +1868,7 @@ function guidelineVenueMapSelection(){
   if(choice==="custom"){
     return {title:"選んだ画像",src:SMCTournamentCourts.safeImage(gv("guideline-venue-image")),portrait:false,metadata:metadata};
   }
-  if(config.map==="fureai-v1"){
-    return {title:"吉見ふれあい広場（標準 A・B面）",src:"assets/yoshimi-fureai-venue-guide.png",portrait:false,metadata:metadata};
-  }
-  return {title:"保存済みの会場配置図",src:src,portrait:false,metadata:metadata};
+  return {title:"吉見ふれあい広場（標準 A・B面）",src:"assets/yoshimi-fureai-venue-guide.png",portrait:true,metadata:metadata};
 }
 
 function chooseGuidelineVenueMap(){
@@ -2848,11 +2840,35 @@ document.getElementById("saved-list").addEventListener("keydown",function(event)
 });
 
 // データ読込
+function restoreGuidelineVenueMap(entryData,dateId){
+  var choice=entryData["guideline-venue-map"];
+  var image=SMCTournamentCourts.safeImage(entryData["guideline-venue-image"]);
+  if(choice==="standard"||choice==="festival"||(choice==="custom"&&image)){
+    return {choice:choice,image:image};
+  }
+  var linked=dateId&&linkedEntries(dateId,"taisen")[0];
+  var courtData=linked?.[1]?.data;
+  var config=SMCTournamentCourts.settings(courtData?.courtSettings);
+  if(!config.map&&dateId){
+    var shared=Object.values(_allSaves).filter(function(item){
+      if(item?.type!=="taisen"||String(item.gameAdjustDateId)===dateId)return false;
+      var layout=SMCTournamentCourts.settings(item.data?.courtSettings);
+      return layout.peer===dateId&&!layout.sharedFrom;
+    }).sort(function(a,b){return String(b.savedAt||"").localeCompare(String(a.savedAt||""));})[0];
+    if(shared)config=SMCTournamentCourts.settings(shared.data.courtSettings);
+  }
+  if(config.map==="fureai-v2")return {choice:"festival",image:image};
+  var previousImage=SMCTournamentCourts.safeImage(config.map);
+  if(previousImage)return {choice:"custom",image:previousImage};
+  return {choice:"standard",image:image};
+}
+
 function applySaveEntry(item){
   if(!item) return;
   var entryData=item.data||{};
   if(item.type==="youkou"){
-    entryData=Object.assign({"include-venue-map":false,"guideline-venue-map":"auto","guideline-venue-image":""},entryData);
+    var map=restoreGuidelineVenueMap(entryData,String(item.gameAdjustDateId||""));
+    entryData=Object.assign({"include-venue-map":false},entryData,{"guideline-venue-map":map.choice,"guideline-venue-image":map.image});
   }
   applyFields(entryData);
   if(item.gameAdjustDateId){
