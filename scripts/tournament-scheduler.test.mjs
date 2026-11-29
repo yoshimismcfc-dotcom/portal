@@ -99,6 +99,15 @@ function teams(count){return Array.from({length:count},(_,i)=>"チーム"+(i+1))
 console.log("tournament scheduler tests: ok");
 
 const parallel=require("../parallel-model.js");
+const festivalU7={id:"future-u7",cat:"Ｕ－７",tournamentName:"吉見フェスティバル"};
+const festivalU9={id:"future-u9",cat:"U9",tournamentName:"吉見フェスティバル"};
+const confirmed=["松山東","滑川"];
+assert.equal(parallel.u7Preset(festivalU9,[festivalU7],confirmed),null);
+assert.deepEqual(parallel.u7Preset(festivalU7,[],confirmed).categories.map(({courts,teams})=>[courts,teams]),
+  [[["B1面","B2面"],confirmed]]);
+assert.deepEqual(parallel.u7Preset(festivalU7,[festivalU9],confirmed).categories.map(({eventId,courts})=>[eventId,courts]),
+  [["future-u9",["A面"]],["future-u7",["B1面","B2面"]]]);
+assert.equal(parallel.u7Preset(festivalU7,[festivalU9,{...festivalU9,id:"other-u9"}],confirmed).categories.length,1);
 const kickoff=parallel.roundRobin({
   teams:["松山東","坂戸片柳","滑川","吉見"],
   courts:["B1面","B2面"],start:"09:00",length:20
