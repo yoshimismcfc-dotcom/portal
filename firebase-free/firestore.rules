@@ -34,6 +34,61 @@ service cloud.firestore {
    }
   }
 
+  // Awards are keyed by the existing roster ID, with a separate private memo.
+  function memberAwardEditor() {
+   return request.auth != null && request.auth.token.email_verified == true
+    && get(/databases/$(database)/documents/memberAwardEditors/$(request.auth.uid)).data.enabled == true;
+  }
+  match /memberAwardEditors/{uid} {
+   allow get: if request.auth != null && request.auth.uid == uid;
+  }
+  function validMemberAward(award) {
+   let d = request.resource.data;
+   return award.matches('^[a-zA-Z0-9]{20}$')
+    && d.keys().hasOnly(['memberId','title','event','date','year','revision','updatedAt','key'])
+    && d.key is string && d.key.matches('^[0-9a-f]{64}$')
+    && getAfter(/databases/$(database)/documents/memberAwardKeys/$(d.key)).data.awardId == award
+    && str(d.memberId, 150) && d.memberId.size() > 0
+    && (resource == null || d.memberId == resource.data.memberId)
+    && str(d.title, 80) && d.title.size() > 0
+    && str(d.event, 120) && str(d.date, 10)
+    && d.date.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
+    && d.year is int && d.year >= 1900 && d.year <= 2200
+    && d.revision is int && revision();
+  }
+  match /memberAwards/{award} {
+   allow get, list: if true;
+   allow create: if validMemberAward(award);
+   allow update: if validMemberAward(award)
+    && (resource.data.key == request.resource.data.key
+     || !existsAfter(/databases/$(database)/documents/memberAwardKeys/$(resource.data.key)));
+   allow delete: if !existsAfter(/databases/$(database)/documents/memberAwardKeys/$(resource.data.key))
+    && !existsAfter(/databases/$(database)/documents/memberAwardNotes/$(award));
+  }
+  match /memberAwardKeys/{key} {
+   allow get: if true;
+   allow create: if key.matches('^[0-9a-f]{64}$')
+    && request.resource.data.keys().hasOnly(['awardId'])
+    && request.resource.data.awardId.matches('^[a-zA-Z0-9]{20}$')
+    && getAfter(/databases/$(database)/documents/memberAwards/$(request.resource.data.awardId)).data.key == key;
+   allow delete: if !existsAfter(/databases/$(database)/documents/memberAwards/$(resource.data.awardId))
+    || getAfter(/databases/$(database)/documents/memberAwards/$(resource.data.awardId)).data.key != key;
+  }
+  match /memberAwardNotes/{award} {
+   allow get: if memberAwardEditor();
+   function validMemo() {
+    return existsAfter(/databases/$(database)/documents/memberAwards/$(award))
+     && request.resource.data.keys().hasOnly(['memo','updatedAt'])
+     && str(request.resource.data.memo, 240) && request.resource.data.updatedAt == request.time;
+   }
+   allow create: if validMemo() && (memberAwardEditor()
+    || (!exists(/databases/$(database)/documents/memberAwards/$(award))
+     && getAfter(/databases/$(database)/documents/memberAwards/$(award)).data.updatedAt == request.time));
+   allow update: if memberAwardEditor() && validMemo();
+   allow delete: if memberAwardEditor()
+    || !existsAfter(/databases/$(database)/documents/memberAwards/$(award));
+  }
+
   // Attendance grants and rosters are provisioned by an administrator.
   function attendanceEnabled() {
    return request.auth != null && request.auth.token.email_verified == true

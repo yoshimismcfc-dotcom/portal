@@ -11,6 +11,8 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <script src="common.js"></script>
+  <link rel="stylesheet" href="member-awards.css">
+  <script type="module" src="member-awards-ui.mjs"></script>
   <style>
     .roster-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--r8);border:1px solid var(--line-2);margin-bottom:10px}
     .roster-table{border-collapse:collapse;width:max-content;min-width:100%;font-size:.82rem}
@@ -137,6 +139,14 @@
     </div>
   </div>
 
+  <section id="member-award-controls" class="member-award-controls" aria-label="個人賞の表示設定" hidden>
+    <label>個人賞の年度<select id="member-award-year"></select></label>
+    <label>個人賞の記録<select id="member-award-filter"><option value="">すべて</option><option value="received">受賞記録あり</option><option value="none">受賞記録なし</option></select></label>
+    <div><button type="button" class="btn btn-outline" id="member-award-login" hidden>非公開メモの管理</button>
+    <button type="button" class="btn btn-outline" id="member-award-logout" hidden>ログアウト</button>
+    <span id="member-award-auth-status" role="status"></span></div>
+  </section>
+
   <!-- 凡例 -->
   <div class="legend-bar">
     <span><span class="legend-dot" style="background:#6aaccc"></span>男子</span>
@@ -201,6 +211,31 @@
   </div>
 </div>
 
+<dialog id="member-award-dialog" aria-labelledby="member-award-title">
+  <h2 id="member-award-title">個人賞</h2>
+  <div id="member-award-history"></div>
+  <p>ご家庭で確認した個人賞を、ログインせずに登録・修正・削除できます。</p>
+  <button type="button" id="member-award-add" class="btn btn-primary" hidden>個人賞を追加</button>
+  <form id="member-award-form" hidden>
+    <fieldset>
+      <legend>個人賞の記録</legend>
+      <label>賞の名前<input name="title" maxlength="80" list="member-award-titles" required></label>
+      <datalist id="member-award-titles"><option value="最優秀選手賞"><option value="優秀選手賞"><option value="敢闘賞"></datalist>
+      <label>受賞日（任意）<input name="date" type="date"></label>
+      <label>日付不明の場合の年度<input name="year" type="number" min="1900" max="2200" required></label>
+      <label>大会・行事名（任意）<input name="event" maxlength="120"></label>
+      <label>編集者だけに見えるメモ（任意）<textarea name="memo" maxlength="240" rows="2"></textarea></label>
+      <div class="member-award-actions">
+        <button type="button" id="member-award-cancel" class="btn btn-outline">キャンセル</button>
+        <button type="button" id="member-award-delete" class="btn btn-outline" hidden>この記録を削除</button>
+        <button type="submit" id="member-award-save" class="btn btn-primary">保存</button>
+      </div>
+    </fieldset>
+  </form>
+  <p id="member-award-status" role="status"></p>
+  <button type="button" id="member-award-close" class="btn btn-outline">閉じる</button>
+</dialog>
+
 <footer class="site-footer"></footer>
 <script>
 var GRADES = ["6年","5年","4年","3年","2年","1年","年長"];
@@ -259,7 +294,8 @@ function compareMemberNames(a,b){
 
 /* ===== 描画 ===== */
 function render(){
-  if(currentSort === "none"){
+  window.memberAwardsView?.refreshCounts();
+  if(currentSort === "none"&&!window.memberAwardsView?.filterActive()){
     document.getElementById("grid-view").style.display = "";
     document.getElementById("list-view").style.display = "none";
     renderGrid();
@@ -269,6 +305,14 @@ function render(){
     renderList();
   }
   renderMobileCards();
+}
+
+function memberAwardBadge(member){
+  return window.memberAwardsView?.badge(member)||"";
+}
+
+function matchesMemberAwardFilter(member){
+  return window.memberAwardsView?.accepts(member)??true;
 }
 
 function renderMemberSchool(member){
@@ -299,7 +343,7 @@ function renderGrid(){
           +"<div class='kana'>"+escapeHtml(m.kana||"")+"</div>"
           +"<div class='kanji"+(girl?" girl":"")+"'><span class='gender-dot' style='background:"+dot+"'></span>"+escapeHtml(m.name)+"</div>"
           +renderMemberSchool(m)+renderMemberUniformBadges(m)
-          +"</div></td>";
+          +"</div>"+memberAwardBadge(m)+"</td>";
       } else {
         h += "<td><div class='name-cell empty' onclick=\"openNew('"+g+"',"+r+")\"></div></td>";
       }
@@ -315,7 +359,7 @@ function renderList(){
   var all = [];
   grades.forEach(function(g){
     (data[g]||[]).forEach(function(m,r){
-      if(m&&m.name){var assigned=uniformAssignmentsForMember(m);var lent=assigned.filter(function(u){return u.state==="lent";});var planned=assigned.filter(function(u){return u.state==="planned";});all.push({id:m.id,name:m.name,kana:m.kana||"",school:m.school||"",num:String((lent[0]||planned[0]||{}).num||m.num||""),uniforms:assigned,gender:m.gender,grade:g,row:r});}
+      if(m&&m.name&&matchesMemberAwardFilter(m)){var assigned=uniformAssignmentsForMember(m);var lent=assigned.filter(function(u){return u.state==="lent";});var planned=assigned.filter(function(u){return u.state==="planned";});all.push({id:m.id,name:m.name,kana:m.kana||"",school:m.school||"",num:String((lent[0]||planned[0]||{}).num||m.num||""),uniforms:assigned,gender:m.gender,grade:g,row:r});}
     });
   });
   if(currentSort==="kana")   all.sort(function(a,b){return a.kana.localeCompare(b.kana,"ja");});
@@ -333,9 +377,9 @@ function renderList(){
   } else {
     all.forEach(function(m){
       var girl = m.gender==="f";
-      h += "<tr onclick=\"openEdit('"+m.grade+"',"+m.row+")\">";
+      h += "<tr onclick=\"if(!event.target.closest('[data-member-award]'))openEdit('"+m.grade+"',"+m.row+")\">";
       if(showGrade) h += "<td style='text-align:center;color:var(--cyan);font-weight:700;font-size:.76rem'>"+m.grade+"</td>";
-      h += "<td style='font-weight:900;"+(girl?"color:#ff8888":"color:#fff")+"'>"+escapeHtml(m.name)+renderMemberSchool(m)+"</td>"
+      h += "<td style='font-weight:900;"+(girl?"color:#ff8888":"color:#fff")+"'>"+escapeHtml(m.name)+renderMemberSchool(m)+memberAwardBadge(m)+"</td>"
         +"<td style='font-size:.76rem;color:var(--ink-3)'>"+escapeHtml(m.kana)+"</td>"
         +"<td>"+renderMemberUniformBadges(m)+"</td>"
         +"<td style='text-align:center'>"+(girl?"<span style='color:#ff8888'>女</span>":"<span style='color:#88aaff'>男</span>")+"</td>"
@@ -353,7 +397,7 @@ function memberDisplayNumber(member){
 }
 function mobileMembersForGrade(grade){
   var members=[];
-  (data[grade]||[]).forEach(function(member,row){if(member&&member.name)members.push({member:member,row:row});});
+  (data[grade]||[]).forEach(function(member,row){if(member&&member.name&&matchesMemberAwardFilter(member))members.push({member:member,row:row});});
   if(currentSort==="kana")members.sort(function(a,b){return (a.member.kana||"").localeCompare(b.member.kana||"","ja");});
   if(currentSort==="num")members.sort(function(a,b){return (parseInt(memberDisplayNumber(a.member),10)||999)-(parseInt(memberDisplayNumber(b.member),10)||999)||(a.member.kana||"").localeCompare(b.member.kana||"","ja");});
   if(currentSort==="gender")members.sort(function(a,b){if(a.member.gender===b.member.gender)return (a.member.kana||"").localeCompare(b.member.kana||"","ja");return a.member.gender==="f"?-1:1;});
@@ -374,11 +418,12 @@ function renderMobileCards(){
     var open=mobileGradeOpen[grade]!==false,panelId="mobile-grade-panel-"+gradeIndex;
     var cards=members.map(function(entry){
       var member=entry.member,girl=member.gender==="f",genderLabel=girl?"女子":"男子",dot=girl?"#ff8888":"#6aaccc",number=memberDisplayNumber(member)||"—";
-      return "<article class=\"mobile-member-card\" role=\"button\" tabindex=\"0\" onclick='openEdit("+inlineArg(grade)+","+entry.row+")' onkeydown='openMemberCardFromKey(event,"+inlineArg(grade)+","+entry.row+")' aria-label=\""+escapeHtml(member.name)+"、"+genderLabel+"を編集\">"
+      var badge=memberAwardBadge(member);
+      return (badge?'<div class="mobile-award-member">':'')+"<article class=\"mobile-member-card\" role=\"button\" tabindex=\"0\" onclick='openEdit("+inlineArg(grade)+","+entry.row+")' onkeydown='openMemberCardFromKey(event,"+inlineArg(grade)+","+entry.row+")' aria-label=\""+escapeHtml(member.name)+"、"+genderLabel+"を編集\">"
         +"<span class=\"mobile-member-number\">#"+escapeHtml(number)+"</span>"
         +"<span class=\"mobile-member-kana\">"+escapeHtml(member.kana||"ふりがな未登録")+"</span>"
         +"<span class=\"mobile-member-name"+(girl?" girl":"")+"\"><span class=\"gender-dot\" aria-hidden=\"true\" style=\"background:"+dot+"\"></span><span>"+escapeHtml(member.name)+"</span><span class=\"mobile-gender-text\">"+genderLabel+"</span></span>"
-        +renderMemberSchool(member)+renderMemberUniformBadges(member)+"</article>";
+        +renderMemberSchool(member)+renderMemberUniformBadges(member)+"</article>"+(badge?badge+'</div>':'');
     }).join("")||'<div class="mobile-member-empty">この学年には団員がいません。</div>';
     sections.push("<section class=\"mobile-grade-section\"><button type=\"button\" class=\"mobile-grade-heading\" aria-expanded=\""+(open?"true":"false")+"\" aria-controls=\""+panelId+"\" onclick='toggleMobileGrade("+inlineArg(grade)+")'><span><span class=\"mobile-grade-title\">"+escapeHtml(grade)+"</span><span class=\"mobile-grade-count\">"+members.length+"名</span></span><span class=\"mobile-grade-toggle\">"+(open?"閉じる ▲":"開く ▼")+"</span></button><div class=\"mobile-grade-members\" id=\""+panelId+"\""+(open?"":" hidden")+">"+cards+"<button type=\"button\" class=\"mobile-add-member\" onclick='openNew("+inlineArg(grade)+","+nextMemberRow(grade)+")' aria-label=\""+escapeHtml(grade)+"に団員を追加\">＋ "+escapeHtml(grade)+"に団員を追加</button></div></section>");
   });
