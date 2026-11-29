@@ -19,7 +19,6 @@
 .court-grid-match+.court-grid-match{border-top:1px solid #b6c8db}
 .court-grid-team,.court-grid-score{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-items:center}
 .court-grid-score{grid-template-columns:1fr auto 1fr}
-.court-grid-peer a{color:#104d96}
 .tai-sheet.pdf-capture .court-grid-scroll{overflow:visible}
 .tai-sheet.pdf-capture .court-grid{table-layout:fixed}
 .tai-sheet.pdf-capture .court-grid th:first-child{position:static;width:55px}

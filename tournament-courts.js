@@ -53,10 +53,14 @@
     return common ? common + "が" + period + "に複数の試合に入っています。" : "";
   }
 
+  function eligibleCourtIndexes(config, eventId) {
+    return config.names.map((_, index) => index).filter(index =>
+      !config.allocation[index] || config.allocation[index] === eventId);
+  }
+
   function plan({ blocks, manual, disabledFinals, config, eventId, start, length, breakStart, breakLength }) {
     const names = config.names;
-    const eligible = names.map((_, index) => index).filter(index =>
-      !config.allocation[index] || config.allocation[index] === eventId);
+    const eligible = eligibleCourtIndexes(config, eventId);
     const kickoff = minute(start);
     const lunchStart = minute(breakStart);
     const hasLunch = Number.isFinite(lunchStart) && breakLength > 0;
@@ -156,7 +160,7 @@
       throw error;
     } finally { clearTimeout(timer); }
   }
-  const api = { defaultNames, festivalNames, normalize, clock, minute, settings, safeImage, mapSource, courtIndex, collision, plan, saveEntry };
+  const api = { defaultNames, festivalNames, normalize, clock, minute, settings, safeImage, mapSource, courtIndex, collision, eligibleCourtIndexes, plan, saveEntry };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SMCTournamentCourts = api;
 })(globalThis);

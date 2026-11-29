@@ -18,6 +18,10 @@ for(const count of [1,2,3,4]){
 }
 
 const shared={names:courts.festivalNames,allocation:["u9","u7","u7"],peer:"u9",map:"fureai-v2"};
+assert.deepEqual(courts.eligibleCourtIndexes(shared,"u7"),[1,2]);
+assert.deepEqual(courts.eligibleCourtIndexes(shared,"u9"),[0]);
+assert.deepEqual(courts.eligibleCourtIndexes({...shared,allocation:["u9","","u7"]},"u7"),[1,2]);
+assert.deepEqual(courts.eligibleCourtIndexes({...shared,allocation:["u9","","u7"]},"u9"),[0,1]);
 const moved={...block.matches[0],fixed:true,placement:{courtIndex:2,time:"11:15"}};
 const withFixed=plan({config:shared,blocks:[{...block,matches:[moved,...block.matches.slice(1)]}],breakStart:"10:00",breakLength:30});
 assert.deepEqual(withFixed.errors,[]);
