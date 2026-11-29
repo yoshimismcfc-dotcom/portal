@@ -13,9 +13,12 @@ const actionButtons = $("uniform-check-actions");
 const search = $("uniform-check-search");
 const unlisted = $("uniform-check-unlisted");
 const missing = $("uniform-check-missing");
+const memberId = new URLSearchParams(location.search).get("member");
+const focusPanel = $("uniform-member-focus");
+const changeButton = $("uniform-member-change");
 const selected = new Set();
 const returned = new Set();
-let member, inventory, roster, previousCheck, proposal, trigger, saving = false;
+let member, inventory, roster, previousCheck, proposal, saving = false, uniformOnline = false;
 
 function element(tag, value) {
   const el = document.createElement(tag);
@@ -93,15 +96,51 @@ function renderCatalog() {
   }
 }
 
-function open(button, id) {
+function renderMemberFocus() {
+  if (!memberId) return;
+  focusPanel.hidden = false;
+  const record = memberById(memberId);
+  const ready = _uniformCloudReady && _uniformMemberRosterReady;
+  const list = $("uniform-member-items");
+  changeButton.disabled = !ready || !record;
+  $("uniform-member-title").textContent = record ? record.name + "さんのユニフォーム" : "団員のユニフォーム";
+  list.replaceChildren();
+  const message = $("uniform-member-status");
+  if (!ready || !record) {
+    message.textContent = ready ? "団員が見つかりません。団員名簿から選び直してください。" : "貸出状況を確認しています…";
+    return;
+  }
+  const holdings = memberHoldings(_uniformPersistedSnapshot, record, _memberRecords);
+  const planned = _uniformPersistedSnapshot.filter(item => String(item.plannedMemberId || "") === memberId);
+  const check = confirmationStatus(holdings, record.uniformCheck);
+  message.textContent = {unconfirmed:"未確認", confirmed:"確認済み", review:"要確認"}[check];
+  for (const item of new Set([...holdings, ...planned])) {
+    const row = element("li");
+    const labels = [];
+    if (holdings.includes(item)) labels.push(item.whereaboutsUnconfirmed ? "所在要確認" : "貸出中");
+    if (planned.includes(item)) labels.push("貸出予定");
+    row.append(element("span", inventoryLabel(item) + " ・ " + labels.join("・")));
+    if (item.id) {
+      const button = element("button", "貸出状況を変更");
+      button.type = "button";
+      button.className = "btn btn-outline";
+      button.setAttribute("aria-label", inventoryLabel(item) + "の貸出状況を変更");
+      button.onclick = () => openUniformStatus(item.id);
+      row.append(button);
+    }
+    list.append(row);
+  }
+  if (!list.children.length) list.append(element("li", "貸出中・貸出予定の登録はありません。"));
+}
+
+function open() {
   if (dialog.open) return;
-  trigger = button;
-  roster = memberRecords;
-  const record = roster[id];
-  if (!record?.name) return;
-  member = {...record, id};
+  roster = _memberRecords;
+  const record = memberById(memberId);
+  if (!record?.name || !_uniformCloudReady || !_uniformMemberRosterReady) return;
+  member = record;
   previousCheck = record.uniformCheck;
-  inventory = uniformInventory;
+  inventory = _uniformPersistedSnapshot;
   proposal = null;
   form.reset();
   search.value = "";
@@ -112,16 +151,16 @@ function open(button, id) {
   returned.clear();
   current().filter(item => !item.whereaboutsUnconfirmed).forEach(item => selected.add(itemId(item)));
   $("uniform-check-title").textContent = member.name + "さんのユニフォーム";
-  const scheduled = inventory.filter(item => String(item.plannedMemberId || "") === id);
+  const scheduled = inventory.filter(item => String(item.plannedMemberId || "") === memberId);
   listInto($("uniform-check-current"), [
     ...current().map(describe),
     ...scheduled.map(item => inventoryLabel(item) + " ・ 貸出予定")
   ], "貸出の登録はありません。");
   $("uniform-check-last").textContent = previousCheck?.at
     ? "前回の確認 " + new Date(previousCheck.at).toLocaleString("ja-JP", {timeZone:"Asia/Tokyo"}) : "";
-  status.textContent = uniformInventoryReady ? "" : "在庫を読み込み中です。少し待ってから開き直してください。";
+  status.textContent = "";
   fields.hidden = summary.hidden = true;
-  actionButtons.hidden = !uniformInventoryReady;
+  actionButtons.hidden = false;
   $("uniform-check-start").hidden = false;
   dialog.showModal();
 }
@@ -156,7 +195,7 @@ function preview(mode) {
 }
 
 async function save() {
-  if (!proposal || saving || !uniformInventoryReady || !FIREBASE_DB) return;
+  if (!proposal || saving || !_uniformCloudReady || !FIREBASE_DB) return;
   if (!uniformOnline) {
     status.textContent = "クラウドに接続できません。通信が戻ってからもう一度お試しください。";
     return;
@@ -202,7 +241,7 @@ async function save() {
       } catch { historySaved = false; }
     }
 
-    const recordRef = db.ref(MEMBER_PATH + "/" + member.id);
+    const recordRef = db.ref("members_v2/" + member.id);
     await recordRef.once("value");
     const confirmation = {
       at:timestamp, signature:holdingSignature(memberHoldings(confirmedItems, member, roster)),
@@ -226,15 +265,9 @@ async function save() {
   }
 }
 
-document.addEventListener("click", event => {
-  const button = event.target.closest("[data-uniform-member]");
-  if (button) open(button, button.dataset.uniformMember);
-});
+changeButton.onclick = open;
 dialog.addEventListener("cancel", event => { if (saving) event.preventDefault(); });
-dialog.addEventListener("close", () => {
-  if (trigger?.isConnected) trigger.focus();
-  else [...document.querySelectorAll("[data-uniform-member]")].find(button => button.dataset.uniformMember === member.id && button.getClientRects().length)?.focus();
-});
+dialog.addEventListener("close", () => changeButton.focus());
 $("uniform-check-close").onclick = () => dialog.close();
 $("uniform-check-same").onclick = () => preview("same");
 $("uniform-check-change").onclick = () => {
@@ -259,8 +292,10 @@ search.addEventListener("input", renderCatalog);
 $("uniform-check-unlisted-toggle").onchange = event => { unlisted.hidden = !event.target.checked; };
 form.addEventListener("submit", event => event.preventDefault());
 
-window.memberUniformConfirmation = (member, holdings) => confirmationStatus(holdings, memberRecords[member.id]?.uniformCheck);
-onFirebaseReady(db => {
-  db.ref(".info/connected").on("value", snapshot => { uniformOnline = snapshot.val() === true; });
-});
-render();
+if (memberId) {
+  window.renderUniformMemberFocus = renderMemberFocus;
+  onFirebaseReady(db => {
+    db.ref(".info/connected").on("value", snapshot => { uniformOnline = snapshot.val() === true; });
+  });
+  renderMemberFocus();
+}

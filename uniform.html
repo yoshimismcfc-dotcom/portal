@@ -11,7 +11,29 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <script src="common.js"></script>
+  <script type="module" src="member-uniform-check-ui.mjs?v=20261129-2"></script>
   <style>
+    #uniform-check-dialog{color:var(--ink);background:var(--surface-lt);border:1px solid var(--line-2);border-radius:16px;width:min(540px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:16px;box-sizing:border-box}
+    #uniform-check-dialog::backdrop{background:rgba(0,0,0,.7)}
+    #uniform-check-dialog h2{font-size:1.12rem;margin-bottom:8px}
+    #uniform-check-dialog h3{font-size:1rem;margin-top:10px}
+    #uniform-check-dialog ul{padding-left:22px}
+    #uniform-check-dialog p,#uniform-check-dialog li{line-height:1.55}
+    #uniform-check-dialog fieldset{min-width:0;border:1px solid var(--line-2);border-radius:8px;padding:8px;margin:8px 0}
+    #uniform-check-dialog label{display:flex;align-items:center;gap:8px;min-height:44px}
+    #uniform-check-dialog input[type="checkbox"]{width:20px;height:20px;flex:none}
+    #uniform-check-dialog .form-control{min-height:44px;font-size:16px;width:100%}
+    #uniform-check-dialog .btn{min-height:44px}
+    #uniform-check-inventory{max-height:32dvh;overflow:auto;border:1px solid var(--line-2);border-radius:8px;padding:0 8px}
+    #uniform-check-dialog [hidden]{display:none!important}
+    #uniform-check-status:empty,#uniform-check-last:empty{display:none}
+    .uniform-member-focus{margin:12px 0;padding:14px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface-lt);color:var(--ink)}
+    .uniform-member-focus h2{font-size:1.1rem}
+    .uniform-member-focus ul{list-style:none;padding:0;margin:6px 0}
+    .uniform-member-focus li{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line-2)}
+    .uniform-member-focus .btn{min-height:44px}
+    .uniform-member-focus-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+    .uniform-member-focus [hidden]{display:none!important}
     /* ===== 統計バー ===== */
     .stat-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:16px}
     .uniform-recovery{display:none;gap:10px;align-items:center;margin:12px 0;padding:12px;border:2px solid #f2a532;border-radius:12px;background:rgba(242,165,50,.12)}
@@ -376,6 +398,15 @@
       <div class="hero-sub">ユニフォームが倉庫にあるか、どの選手が持っているかを分かりやすく管理します。</div>
     </div>
   </div>
+  <section class="uniform-member-focus" id="uniform-member-focus" aria-labelledby="uniform-member-title" hidden>
+    <h2 id="uniform-member-title">団員のユニフォーム</h2>
+    <p id="uniform-member-status" role="status">貸出状況を確認しています…</p>
+    <ul id="uniform-member-items"></ul>
+    <div class="uniform-member-focus-actions">
+      <button type="button" class="btn btn-primary" id="uniform-member-change" disabled>家にあるユニフォームを確認・変更</button>
+      <a class="btn btn-outline" href="members.html">団員名簿に戻る</a>
+    </div>
+  </section>
   <div class="notice-bar">☁️ データはFirebase（クラウド）で保存・共有されます。</div>
   <div class="uniform-sync-status" id="uniform-sync-status" role="status" aria-live="polite">クラウドの最新在庫を確認しています…</div>
   <div class="backup-health" id="uniform-backup-health">変更前の自動バックアップが有効です</div>
@@ -775,6 +806,43 @@
   </div>
 </div>
 
+<dialog id="uniform-check-dialog" aria-labelledby="uniform-check-title">
+  <h2 id="uniform-check-title"></h2>
+  <h3 id="uniform-check-start">現在の登録</h3>
+  <div id="uniform-check-current"></div>
+  <p id="uniform-check-last"></p>
+  <div id="uniform-check-actions" class="modal-btns">
+    <button type="button" class="btn btn-outline" id="uniform-check-same">登録どおり</button>
+    <button type="button" class="btn btn-primary" id="uniform-check-change">家にある分を選ぶ</button>
+    <button type="button" class="btn btn-outline" id="uniform-check-none">手元にない</button>
+  </div>
+  <form id="uniform-check-form">
+    <div id="uniform-check-fields" hidden>
+      <h3>選んだユニフォーム</h3>
+      <div id="uniform-check-selection"></div>
+      <label for="uniform-check-search">色・背番号・サイズで在庫を探す</label>
+      <input class="form-control" id="uniform-check-search" type="search" placeholder="例　白 赤 9">
+      <div id="uniform-check-inventory"></div>
+      <fieldset id="uniform-check-missing" hidden></fieldset>
+      <label><input type="checkbox" id="uniform-check-unlisted-toggle">在庫一覧で特定できないものがある</label>
+      <input class="form-control" id="uniform-check-unlisted" aria-label="特定できないユニフォームの特徴" placeholder="色や背番号など（任意）" maxlength="100" hidden>
+      <div class="modal-btns"><button type="button" class="btn btn-primary" id="uniform-check-review">変更内容を確認</button></div>
+    </div>
+    <div id="uniform-check-summary" hidden>
+      <h3>手元にあるユニフォーム</h3>
+      <div id="uniform-check-confirmed-selection"></div>
+      <h3>保存する内容</h3>
+      <div id="uniform-check-preview"></div>
+      <div class="modal-btns">
+        <button type="button" class="btn btn-outline" id="uniform-check-back">選び直す</button>
+        <button type="button" class="btn btn-primary" id="uniform-check-save">確認して保存</button>
+      </div>
+    </div>
+  </form>
+  <p id="uniform-check-status" role="status"></p>
+  <div class="modal-btns"><button type="button" class="btn btn-outline" id="uniform-check-close">閉じる</button></div>
+</dialog>
+
 <footer class="site-footer"></footer>
 <script>
 var KU="smc_uniform_v3",KH="smc_uniform_hist_v1",KT="smc_uniform_color_templates_v1",KFO="smc_uniform_folder_order_v1",KC="smc_uniform_color_categories_v1",KS="smc_uniform_socks_v1",KP="smc_uniform_pants_v1",KR="smc_uniform_recovery_snapshot_v1",KRB="smc_uniform_recovery_baseline_v1";
@@ -790,7 +858,7 @@ var _uniformView="color";
 var _pairPrimaryColor="",_pairSecondaryColor="";
 var _folderColorEditName="";
 var _templateReorderMode=false,_templateLongPressed=false,_folderReorderMode=false;
-var _memberRecords={},_memberPickerTarget="";
+var _memberRecords={},_memberPickerTarget="",_uniformMemberRosterReady=false;
 
 function memberList(){return Object.keys(_memberRecords).map(function(id){return Object.assign({id:id},_memberRecords[id]);}).filter(function(m){return m.name;});}
 function memberById(id){var m=_memberRecords[id];return m?Object.assign({id:id},m):null;}
@@ -2513,7 +2581,7 @@ function closeM(id){document.getElementById(id).classList.remove("open");}
 ["modal-add","modal-lend","modal-hist","modal-uniform-backup","modal-sock","modal-pants","modal-folder-color","modal-member-picker","modal-uniform-status"].forEach(function(id){
   document.getElementById(id).addEventListener("click",function(e){if(e.target.id===id)closeM(id);});
 });
-function render(){renderStats();renderFolders();renderNumberOverview();renderPants();renderSocks();renderUniformRecovery();}
+function render(){renderStats();renderFolders();renderNumberOverview();renderPants();renderSocks();renderUniformRecovery();window.renderUniformMemberFocus?.();}
 
 function startUniformSync(){
   // 描画に必要な色・関数の準備後に同期を開始する。
@@ -2568,7 +2636,7 @@ function startUniformSync(){
     _pantsData=Array.isArray(val)?val.filter(function(item){return item&&item.id&&typeof item==="object";}):[];
     renderPants();
   }, KP, []);
-  dbListen("members_v2",function(val){_memberRecords=val&&typeof val==="object"&&!Array.isArray(val)?val:{};if(document.getElementById("modal-member-picker").classList.contains("open"))renderMemberPicker();},null,{});
+  dbListen("members_v2",function(val,meta){_memberRecords=val&&typeof val==="object"&&!Array.isArray(val)?val:{};_uniformMemberRosterReady=Boolean(meta&&meta.authoritative);window.renderUniformMemberFocus?.();if(document.getElementById("modal-member-picker").classList.contains("open"))renderMemberPicker();},null,{});
 }
 startUniformSync();
 
