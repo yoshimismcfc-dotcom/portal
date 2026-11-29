@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { runInNewContext } from "node:vm";
+import courts from "../tournament-courts.js";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -19,7 +21,7 @@ assert.match(html, /id="guideline-venue-pdf"/);
 assert.doesNotMatch(html,/コート名に合う会場配置図を選んでください/);
 assert.match(html, /<option value="standard">吉見ふれあい広場/);
 assert.match(html, /<option value="festival">吉見フェス ver\.2/);
-assert.match(html, /<option value="auto">対戦表の配置図に合わせる/);
+assert.doesNotMatch(html, /<option value="auto">|対戦表の配置図に合わせる/);
 assert.match(html, /配置図を大会要項PDFの最後に追加します/);
 assert.match(html, /id="venue-map-choice-state"/);
 assert.match(html, /選択中："\+selection\.title/);
@@ -44,5 +46,21 @@ assert.match(map, /アップエリアのみ/);
 assert.match(map, /マット通路（3か所）/);
 assert.doesNotMatch(map, /<line x1="985" y1="470" x2="1435" y2="470"/);
 assert.doesNotMatch(map, /<circle cx="1210" cy="470"/);
+
+const restoreSource=html.match(/function restoreGuidelineVenueMap\(entryData,dateId\)\{[\s\S]*?\n\}/)[0];
+const custom="data:image/png;base64,AAAA";
+const prior={
+  festival:{type:"taisen",gameAdjustDateId:"u7",data:{courtSettings:JSON.stringify({map:"fureai-v2",peer:"u9"})}},
+  custom:{type:"taisen",gameAdjustDateId:"u11",data:{courtSettings:JSON.stringify({map:custom})}}
+};
+const restoreMap=runInNewContext(restoreSource+"\nrestoreGuidelineVenueMap",{
+  SMCTournamentCourts:courts,_allSaves:prior,
+  linkedEntries:dateId=>Object.entries(prior).filter(([,entry])=>entry.gameAdjustDateId===dateId)
+});
+assert.equal(restoreMap({"guideline-venue-map":"auto"},"u7").choice,"festival");
+assert.equal(restoreMap({},"u9").choice,"festival");
+assert.equal(restoreMap({"guideline-venue-map":"standard"},"u7").choice,"standard");
+assert.equal(restoreMap({"guideline-venue-map":"auto"},"u11").image,custom);
+assert.equal(restoreMap({},"other").choice,"standard");
 
 console.log("tournament venue map tests passed");
