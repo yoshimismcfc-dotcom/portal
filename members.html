@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="common.css">
   <script src="common.js"></script>
   <link rel="stylesheet" href="member-awards.css?v=20261129-1">
-  <script type="module" src="member-awards-ui.mjs?v=20261129-1"></script>
+  <script type="module" src="member-awards-ui.mjs?v=20261129-2"></script>
   <style>
     .roster-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--r8);border:1px solid var(--line-2);margin-bottom:10px}
     .roster-table{border-collapse:collapse;width:max-content;min-width:100%;font-size:.82rem}
@@ -142,9 +142,6 @@
   <section id="member-award-controls" class="member-award-controls" aria-label="個人賞の表示設定" hidden>
     <label>個人賞の年度<select id="member-award-year"></select></label>
     <label>個人賞の記録<select id="member-award-filter"><option value="">すべて</option><option value="received">受賞記録あり</option><option value="none">受賞記録なし</option></select></label>
-    <div><button type="button" class="btn btn-outline" id="member-award-login" hidden>非公開メモの管理</button>
-    <button type="button" class="btn btn-outline" id="member-award-logout" hidden>ログアウト</button>
-    <span id="member-award-auth-status" role="status"></span></div>
   </section>
 
   <!-- 凡例 -->
@@ -223,7 +220,6 @@
       <label>受賞日（任意）<input name="date" type="date"></label>
       <label>日付不明の場合の年度<input name="year" type="number" min="1900" max="2200" required></label>
       <label>大会・行事名（任意）<input name="event" maxlength="120"></label>
-      <label>編集者だけに見えるメモ（任意）<textarea name="memo" maxlength="240" rows="2"></textarea></label>
       <div class="member-award-actions">
         <button type="button" id="member-award-cancel" class="btn btn-outline">キャンセル</button>
         <button type="button" id="member-award-delete" class="btn btn-outline" hidden>この記録を削除</button>
