@@ -12,7 +12,7 @@ for (const required of [
   'item.memberId===id',
   'db.ref(MEMBER_PATH+"/"+id).update(changes)',
   "uniformAssignmentsForMember(memberRecords[editId]||{})",
-  "ユニフォーム貸出管理の「貸出予定」「貸出中」を自動表示します",
+  "家にあるユニフォームを確認・変更できます。",
 ]) if (!members.includes(required)) throw new Error("団員名簿連携が不足しています: " + required);
 
 for (const forbidden of [
@@ -66,7 +66,7 @@ for (const forbidden of [
 ]) if (uniform.includes(forbidden)) throw new Error("重複した貸出予定UIが残っています: " + forbidden);
 
 for (const required of [
-  'if(holderMatch)result.push(Object.assign({state:"lent"},base))',
+  'if(holderMatch)result.push(Object.assign({state:item.whereaboutsUnconfirmed?"review":"lent"},base))',
   'if(item.plannedMemberId===id)result.push(Object.assign({state:"planned"},base))',
 ]) if (!members.includes(required)) throw new Error("貸出中と次の貸出予定の同時表示が不足しています: " + required);
 

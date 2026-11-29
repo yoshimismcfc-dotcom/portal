@@ -1,0 +1,266 @@
+import {
+  applyMemberUniformCheck, confirmationStatus, holdingSignature, inventoryLabel,
+  memberHoldings, planMemberUniformCheck, uniformHolder
+} from "./member-uniform-check.mjs?v=20261129-1";
+
+const $ = id => document.getElementById(id);
+const dialog = $("uniform-check-dialog");
+const form = $("uniform-check-form");
+const summary = $("uniform-check-summary");
+const fields = $("uniform-check-fields");
+const status = $("uniform-check-status");
+const actionButtons = $("uniform-check-actions");
+const search = $("uniform-check-search");
+const unlisted = $("uniform-check-unlisted");
+const missing = $("uniform-check-missing");
+const selected = new Set();
+const returned = new Set();
+let member, inventory, roster, previousCheck, proposal, trigger, saving = false;
+
+function element(tag, value) {
+  const el = document.createElement(tag);
+  if (value !== undefined) el.textContent = value;
+  return el;
+}
+
+function listInto(target, lines, empty) {
+  const list = element("ul");
+  for (const line of lines) list.append(element("li", line));
+  target.replaceChildren(lines.length ? list : element("p", empty));
+}
+
+const current = () => memberHoldings(inventory, member, roster);
+const nameFor = (id, fallback) => roster[id]?.name || fallback || "氏名未設定";
+const norm = value => value.normalize("NFKC").toLowerCase();
+const itemId = item => String(item.id ?? "");
+const describe = item => [
+  inventoryLabel(item),
+  item.whereaboutsUnconfirmed ? "所在要確認" : uniformHolder(item) ? "貸出中 " + nameFor(item.memberId, uniformHolder(item)) : "倉庫保管",
+  item.plannedMemberId ? "貸出予定 " + nameFor(item.plannedMemberId, item.plannedMemberName) : ""
+].filter(Boolean).join(" ・ ");
+
+function checkLabel(text, checked, onChange) {
+  const label = element("label");
+  const input = element("input");
+  input.type = "checkbox";
+  input.checked = checked;
+  input.addEventListener("change", () => onChange(input.checked));
+  label.append(input, element("span", text));
+  return label;
+}
+
+function renderMissing() {
+  const omitted = current().filter(item => !selected.has(itemId(item)));
+  missing.hidden = !omitted.length;
+  missing.replaceChildren(element("legend", "手元にないユニフォーム"));
+  if (!omitted.length) return;
+  missing.append(element("p", "団の倉庫へ返却したものにだけチェックしてください。"));
+  for (const item of omitted) {
+    const id = itemId(item);
+    missing.append(checkLabel(inventoryLabel(item) + "　倉庫へ返却済み", returned.has(id), checked => {
+      if (checked) returned.add(id);
+      else returned.delete(id);
+    }));
+  }
+}
+
+function renderSelected() {
+  listInto($("uniform-check-selection"), inventory.filter(item => selected.has(itemId(item))).map(inventoryLabel), "選択なし");
+  renderMissing();
+}
+
+function renderCatalog() {
+  const target = $("uniform-check-inventory");
+  const terms = norm(search.value).split(/\s+/).filter(Boolean);
+  const matched = inventory.filter(item => terms.every(term => norm(describe(item)).includes(term)));
+  const visualCounts = new Map();
+  for (const item of inventory) {
+    const label = norm(inventoryLabel(item));
+    visualCounts.set(label, (visualCounts.get(label) || 0) + 1);
+  }
+  target.replaceChildren();
+  if (!matched.length) target.append(element("p", "一致する在庫がありません。"));
+  for (const item of matched) {
+    const id = itemId(item);
+    const ambiguous = visualCounts.get(norm(inventoryLabel(item))) > 1;
+    const label = checkLabel(describe(item) + (ambiguous ? " ・ 同じ表記の在庫あり" : ""), selected.has(id), checked => {
+      if (checked) { selected.add(id); returned.delete(id); }
+      else selected.delete(id);
+      renderSelected();
+    });
+    label.firstChild.disabled = !id || (ambiguous && !current().includes(item));
+    target.append(label);
+  }
+}
+
+function open(button, id) {
+  if (dialog.open) return;
+  trigger = button;
+  roster = memberRecords;
+  const record = roster[id];
+  if (!record?.name) return;
+  member = {...record, id};
+  previousCheck = record.uniformCheck;
+  inventory = uniformInventory;
+  proposal = null;
+  form.reset();
+  search.value = "";
+  unlisted.value = record.uniformCheck?.unlistedItem === "未特定" ? "" : record.uniformCheck?.unlistedItem || "";
+  $("uniform-check-unlisted-toggle").checked = Boolean(record.uniformCheck?.unlistedItem);
+  unlisted.hidden = !$("uniform-check-unlisted-toggle").checked;
+  selected.clear();
+  returned.clear();
+  current().filter(item => !item.whereaboutsUnconfirmed).forEach(item => selected.add(itemId(item)));
+  $("uniform-check-title").textContent = member.name + "さんのユニフォーム";
+  const scheduled = inventory.filter(item => String(item.plannedMemberId || "") === id);
+  listInto($("uniform-check-current"), [
+    ...current().map(describe),
+    ...scheduled.map(item => inventoryLabel(item) + " ・ 貸出予定")
+  ], "貸出の登録はありません。");
+  $("uniform-check-last").textContent = previousCheck?.at
+    ? "前回の確認 " + new Date(previousCheck.at).toLocaleString("ja-JP", {timeZone:"Asia/Tokyo"}) : "";
+  status.textContent = uniformInventoryReady ? "" : "在庫を読み込み中です。少し待ってから開き直してください。";
+  fields.hidden = summary.hidden = true;
+  actionButtons.hidden = !uniformInventoryReady;
+  $("uniform-check-start").hidden = false;
+  dialog.showModal();
+}
+
+function preview(mode) {
+  if (mode === "same") {
+    selected.clear();
+    returned.clear();
+    current().filter(item => !item.whereaboutsUnconfirmed).forEach(item => selected.add(itemId(item)));
+  }
+  if (mode === "none") selected.clear();
+  try {
+    proposal = planMemberUniformCheck(inventory, member, roster, selected, returned);
+  } catch (error) {
+    status.textContent = error.message;
+    return;
+  }
+  const lines = proposal.changes.map(({item, kind}) => {
+    const before = uniformHolder(item) ? nameFor(item.memberId, uniformHolder(item)) + "さん" : "倉庫保管";
+    const after = {claim:member.name + "さん", return:"倉庫保管", review:"所在要確認"}[kind];
+    const plan = !item.plannedMemberId ? "" : kind === "claim" && String(item.plannedMemberId) === member.id
+      ? "（本人への貸出予定を実施済みにします）" : "（貸出予定は " + nameFor(item.plannedMemberId, item.plannedMemberName) + "さんのまま）";
+    return inventoryLabel(item) + "　" + before + " → " + after + plan;
+  });
+  if ($("uniform-check-unlisted-toggle").checked) lines.push("在庫一覧で特定できないユニフォームを要確認として記録します。");
+  listInto($("uniform-check-confirmed-selection"), inventory.filter(item => selected.has(itemId(item))).map(inventoryLabel), "手元にあるユニフォームなし");
+  listInto($("uniform-check-preview"), lines, "貸出状況は変えず、確認日時を記録します。");
+  fields.hidden = actionButtons.hidden = $("uniform-check-start").hidden = true;
+  summary.hidden = false;
+  status.textContent = "";
+  $("uniform-check-save").focus();
+}
+
+async function save() {
+  if (!proposal || saving || !uniformInventoryReady || !FIREBASE_DB) return;
+  if (!uniformOnline) {
+    status.textContent = "クラウドに接続できません。通信が戻ってからもう一度お試しください。";
+    return;
+  }
+  saving = true;
+  for (const button of dialog.querySelectorAll("button")) button.disabled = true;
+  status.textContent = "クラウドに保存中…";
+  const timestamp = new Date().toISOString();
+  const db = FIREBASE_DB;
+  const ref = db.ref("uniform");
+  let inventorySaved = false;
+  let conflict = false;
+  try {
+    const latest = (await ref.once("value")).val() || [];
+    if (!Array.isArray(latest)) throw new Error("在庫データを確認できません。");
+    const initial = applyMemberUniformCheck(latest, member, roster, proposal, timestamp);
+    if (!initial) { conflict = true; throw new Error("別の端末から貸出状況が更新されました。開き直して確認してください。"); }
+    let confirmedItems = latest;
+    let historySaved = true;
+    if (proposal.changes.length) {
+      await db.ref("uniform_backups").push().set({
+        createdAt:timestamp, reason:"member_uniform_check", schemaVersion:2,
+        itemCount:latest.filter(Boolean).length, items:latest
+      });
+      let applied;
+      const result = await ref.transaction(value => {
+        if (!Array.isArray(value)) return;
+        applied = applyMemberUniformCheck(value, member, roster, proposal, timestamp);
+        return applied?.items;
+      }, undefined, false);
+      if (!result.committed) { conflict = true; throw new Error("保存中に貸出状況が変わりました。開き直して確認してください。"); }
+      inventorySaved = true;
+      confirmedItems = result.snapshot.val();
+      const historyRef = db.ref("uniform_hist");
+      try {
+        await historyRef.once("value");
+        const history = await historyRef.transaction(value => {
+          const entries = Array.isArray(value) ? value.slice() : [];
+          const ids = new Set(entries.filter(Boolean).map(row => row.operationId));
+          return entries.concat(applied.history.filter(row => !ids.has(row.operationId)));
+        }, undefined, false);
+        historySaved = history.committed;
+      } catch { historySaved = false; }
+    }
+
+    const recordRef = db.ref(MEMBER_PATH + "/" + member.id);
+    await recordRef.once("value");
+    const confirmation = {
+      at:timestamp, signature:holdingSignature(memberHoldings(confirmedItems, member, roster)),
+      unlistedItem:$("uniform-check-unlisted-toggle").checked ? unlisted.value.trim() || "未特定" : ""
+    };
+    const result = await recordRef.transaction(record => {
+      if (!record?.name || (record.uniformCheck?.at || "") !== (previousCheck?.at || "")) return;
+      return {...record, uniformCheck:confirmation};
+    }, undefined, false);
+    if (!result.committed) { conflict = true; throw new Error("確認状況が変わりました。開き直して確認してください。"); }
+    status.textContent = historySaved ? "確認内容を保存しました。" : "確認内容と貸出先を保存しました。貸出履歴への記録はできませんでした。";
+    summary.hidden = true;
+  } catch (error) {
+    status.textContent = inventorySaved ? "貸出状況は更新されました。確認日時を保存できなかったため、開き直して確認してください。"
+      : conflict ? error.message : "確認内容を保存できませんでした。通信と編集権限を確認してください。";
+    if (inventorySaved || conflict) summary.hidden = true;
+  } finally {
+    saving = false;
+    for (const button of dialog.querySelectorAll("button")) button.disabled = false;
+    if (summary.hidden) $("uniform-check-close").focus();
+  }
+}
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-uniform-member]");
+  if (button) open(button, button.dataset.uniformMember);
+});
+dialog.addEventListener("cancel", event => { if (saving) event.preventDefault(); });
+dialog.addEventListener("close", () => {
+  if (trigger?.isConnected) trigger.focus();
+  else [...document.querySelectorAll("[data-uniform-member]")].find(button => button.dataset.uniformMember === member.id && button.getClientRects().length)?.focus();
+});
+$("uniform-check-close").onclick = () => dialog.close();
+$("uniform-check-same").onclick = () => preview("same");
+$("uniform-check-change").onclick = () => {
+  actionButtons.hidden = true;
+  fields.hidden = false;
+  renderSelected();
+  renderCatalog();
+  search.focus();
+};
+$("uniform-check-none").onclick = () => {
+  selected.clear();
+  $("uniform-check-change").click();
+};
+$("uniform-check-review").onclick = () => preview();
+$("uniform-check-back").onclick = () => {
+  summary.hidden = true;
+  $("uniform-check-change").click();
+  $("uniform-check-start").hidden = false;
+};
+$("uniform-check-save").onclick = save;
+search.addEventListener("input", renderCatalog);
+$("uniform-check-unlisted-toggle").onchange = event => { unlisted.hidden = !event.target.checked; };
+form.addEventListener("submit", event => event.preventDefault());
+
+window.memberUniformConfirmation = (member, holdings) => confirmationStatus(holdings, memberRecords[member.id]?.uniformCheck);
+onFirebaseReady(db => {
+  db.ref(".info/connected").on("value", snapshot => { uniformOnline = snapshot.val() === true; });
+});
+render();

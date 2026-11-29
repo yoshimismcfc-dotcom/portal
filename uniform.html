@@ -821,10 +821,12 @@ function atomicUniformOperations(operations,reason){
         }else if(op.type==="lend"){
           if(holder)return;if(op.requirePlanned&&item.plannedMemberId!==op.memberId)return;
           item.memberId=op.memberId;item.lentTo=op.memberName;item.player=op.memberName;item.lentDate=op.date;item.storageLocation="player";clearPlannedFields(item);
+          delete item.whereaboutsUnconfirmed;item.holdingsChangedAt=today;
           pendingHistory.push({operationId:opId+"_"+op.id,type:"貸出",date:op.date,num:item.num,cname:uniformColorLabel(item),player:op.memberName,name:op.memberName,memberId:op.memberId,uniformId:item.id,retDate:""});
         }else if(op.type==="return"){
           if(!holder)return;pendingHistory.push({operationId:opId+"_"+op.id,type:"返却",date:op.date,num:item.num,cname:uniformColorLabel(item),player:holder,name:holder,memberId:item.memberId||"",uniformId:item.id,retDate:""});
           delete item.memberId;delete item.lentTo;delete item.lentDate;delete item.retDate;item.player="";item.storageLocation="warehouse";
+          delete item.whereaboutsUnconfirmed;item.holdingsChangedAt=today;
         }
         item.updatedAt=today;raw[index]=item;
       });
@@ -843,7 +845,9 @@ function openUniformStatus(id){
   var u=loadU().find(function(item){return String(item.id)===String(id);});if(!u)return;
   _statusUniformId=String(id);var holder=uniformHolderName(u),planned=!!u.plannedMemberId,plannedMember=memberById(u.plannedMemberId),plannedName=(plannedMember&&plannedMember.name)||u.plannedMemberName||"未設定";
   document.getElementById("status-change-current").innerHTML='<strong>' + escapeHtml(uniformColorLabel(u)||"色未設定")+'　#'+escapeHtml(u.num||"—")+'</strong><br>サイズ '+escapeHtml(u.size||"—")+(holder?'<br>現在：👕 貸出中（'+escapeHtml(holder)+'）':'<br>現在：'+(planned?'🗓 貸出予定（'+escapeHtml(plannedName)+'）':'🏠 倉庫保管'))+(holder&&planned?'<br>次：🗓 貸出予定（'+escapeHtml(plannedName)+'）':'');
-  document.getElementById("status-change-guide").textContent="変更したい内容を選んでください。";
+  document.getElementById("status-change-guide").textContent=u.whereaboutsUnconfirmed
+    ?"最後の貸出先は"+holder+"さんです。現物を確認し、団員名簿から最新の貸出先を登録してください。倉庫に戻った場合は返却できます。"
+    :"変更したい内容を選んでください。";
   document.getElementById("status-change-actions").innerHTML=holder
     ?'<button class="btn btn-primary" type="button" onclick="statusChangePlanMember()"><span>🗓</span><span class="status-change-copy"><strong>'+(planned?'次の貸出予定者を変更':'次の貸出予定者を登録')+'</strong><small>現在の貸出はそのまま残ります</small></span></button>'+(planned?'<button class="btn btn-outline" type="button" onclick="statusChangeToWarehouse()"><span>✕</span><span class="status-change-copy"><strong>次の貸出予定を解除</strong><small>現在の貸出はそのまま残ります</small></span></button>':'')+'<button class="btn btn-outline" type="button" onclick="statusChangeReturnCurrent()"><span>↩</span><span class="status-change-copy"><strong>現在の貸出を返却</strong><small>'+escapeHtml(holder)+'さんから返却</small></span></button>'
     :planned
@@ -891,7 +895,7 @@ function uniformIdentity(item,index){
 function uniformHolderName(item){
   return String(item&&(item.lentTo||item.player)||"").trim();
 }
-function uniformIsAvailable(item){return !uniformHolderName(item)&&!item.plannedMemberId;}
+function uniformIsAvailable(item){return !item.whereaboutsUnconfirmed&&!uniformHolderName(item)&&!item.plannedMemberId;}
 function normalizeUniformLoanRecords(items){
   var changed=false;
   items.forEach(function(item){
@@ -1347,9 +1351,13 @@ function restoreSelectedUniformBackup(){
 captureDeviceUniformSnapshot();
 setupUniformAdminAuth();
 function loadH(){ return _histData; }
-function saveH(d){
-  _histData=d;
-  dbSave("uniform_hist", d, KH, null);
+function appendUniformHistory(entry){
+  var ref=FIREBASE_DB.ref("uniform_hist");
+  return ref.once("value").then(function(){
+    return ref.transaction(function(value){return (Array.isArray(value)?value:[]).concat(entry);},undefined,false);
+  }).then(function(result){
+    if(!result.committed)throw new Error("history not saved");
+  }).catch(function(){alert("貸出状況は更新されましたが、貸出履歴を保存できませんでした。");});
 }
 function loadSocks(){return _sockData;}
 function saveSocks(items){_sockData=items;dbSave("uniform_socks",items,KS,null);}
@@ -1574,12 +1582,12 @@ function saveFolderColorChange(){
 }
 
 function renderStats(){
-  var d=loadU(),total=d.length,planned=d.filter(function(u){return !!u.plannedMemberId;}).length,free=d.filter(function(u){return !uniformHolderName(u)&&!u.plannedMemberId;}).length,lent=d.filter(function(u){return !!uniformHolderName(u);}).length;
+  var d=loadU(),total=d.length,planned=d.filter(function(u){return !!u.plannedMemberId;}).length,free=d.filter(uniformIsAvailable).length,lent=d.filter(function(u){return !!uniformHolderName(u)&&!u.whereaboutsUnconfirmed;}).length,review=d.filter(function(u){return !!u.whereaboutsUnconfirmed;}).length;
   document.getElementById("stat-row").innerHTML=
     '<div class="stat-card"><div class="sv">'+total+'</div><div class="sl">総在庫</div></div>'
     +'<div class="stat-card"><div class="sv" style="color:#00ff88">'+free+'</div><div class="sl">倉庫保管</div></div>'
     +'<div class="stat-card"><div class="sv" style="color:#ffd166">'+planned+'</div><div class="sl">貸出予定</div></div>'
-    +'<div class="stat-card"><div class="sv" style="color:#ff4466">'+lent+'</div><div class="sl">貸出中</div></div>';
+    +'<div class="stat-card"><div class="sv" style="color:#ff4466">'+lent+'</div><div class="sl">貸出中'+(review?' ／ 要確認 '+review:'')+'</div></div>';
 }
 
 function setUniformView(view){
@@ -1795,6 +1803,7 @@ function renderFolders(){
         ?'<button class="status-action is-lent" onclick="event.stopPropagation();openUniformStatus('+inlineJsArg(u.id)+')" aria-label="貸出中。タップして返却または次の予定を登録"><span class="status-main">貸出中</span><span class="status-next">'+(hasPlan?'次予定あり':'返却・次予定')+' ›</span></button>'
         :isPlanned?'<button class="status-action is-plan" onclick="event.stopPropagation();openUniformStatus('+inlineJsArg(u.id)+')" aria-label="貸出予定。タップして状態を変更"><span class="status-main">貸出予定</span><span class="status-next">変更する ›</span></button>'
         :'<button class="status-action is-free" onclick="event.stopPropagation();openUniformStatus('+inlineJsArg(u.id)+')" aria-label="倉庫保管。タップして状態を変更"><span class="status-main">倉庫</span><span class="status-next">変更する ›</span></button>';
+      if(u.whereaboutsUnconfirmed)statusCell='<button class="status-action is-plan" onclick="event.stopPropagation();openUniformStatus('+inlineJsArg(u.id)+')"><span class="status-main">所在要確認</span><span class="status-next">返却・次予定 ›</span></button>';
       return '<tr>'
         +'<td data-label="背番号"><span class="uniform-number">#'+escapeHtml(u.num)+'</span></td>'
         +'<td data-label="サイズ" class="uniform-size" style="text-align:center;white-space:nowrap">'+escapeHtml(u.size)+'</td>'
@@ -2413,23 +2422,27 @@ function saveUni(closeAfter){
     entry.lentDate=entry.lentDate||new Date().toISOString().slice(0,10);
     delete entry.retDate;
     entry.storageLocation="player";
+    if(String(exist&&exist.memberId||"")!==String(selectedMemberId)||previousHolder!==holderName){
+      delete entry.whereaboutsUnconfirmed;
+      entry.holdingsChangedAt=new Date().toISOString();
+    }
   }else{
     delete entry.memberId;delete entry.lentTo;delete entry.lentDate;delete entry.retDate;
     entry.storageLocation="warehouse";
+    delete entry.whereaboutsUnconfirmed;
+    if(previousHolder)entry.holdingsChangedAt=new Date().toISOString();
   }
   if(plannedMemberId){entry.plannedMemberId=plannedMemberId;entry.plannedMemberName=plannedMemberName;entry.plannedAt=String(plannedMemberId)===String(previousPlannedMemberId)&&entry.plannedAt?entry.plannedAt:new Date().toISOString();entry.plannedSource=entry.plannedSource||"manual";}
   else clearPlannedFields(entry);
   saveUniformEntryById(entry,expectedEntry,editing?"uniform_edit":"uniform_add").then(function(result){
     if(!result||!result.ok)return;
     if(previousHolder!==holderName){
-      var history=loadH();
-      history.push({
+      appendUniformHistory({
         type:holderName?"貸出":"返却",
         date:new Date().toISOString().slice(0,10),
         num:entry.num,cname:entry.cname,player:holderName||previousHolder,
         name:holderName||previousHolder,retDate:""
       });
-      saveH(history);
     }
     render();
     if(closeAfter||editing){closeM("modal-add");return;}
@@ -2482,7 +2495,7 @@ function doReturn(){
   atomicUniformOperations([{type:"return",id:lendId,date:new Date().toISOString().slice(0,10)}],"uniform_return").then(function(result){if(result&&result.ok){closeM("modal-lend");render();}});
 }
 function showHistory(){
-  var h=loadH().reverse();
+  var h=loadH().slice().reverse().sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""));});
   document.getElementById("hist-list").innerHTML=!h.length
     ?'<div style="color:var(--ink-3);text-align:center;padding:20px">履歴がありません。</div>'
     :h.map(function(x){
@@ -2575,7 +2588,7 @@ function exportUniformCSV(){
     rows.push([
       u.num||"",holder,u.size||"",conditionLabel(u.condition),u.mainColorName||u.cname||"",safeColor(u.mainColorCode||u.ccode,""),
       u.subColorName||"",safeColor(u.subColorCode,""),
-      holder?"選手に貸出中":u.plannedMemberId?"貸出予定":"倉庫保管",holder||u.plannedMemberName||"",u.lentDate||"",u.retDate||"",u.memo||""
+      u.whereaboutsUnconfirmed?"所在要確認":holder?"選手に貸出中":u.plannedMemberId?"貸出予定":"倉庫保管",holder||u.plannedMemberName||"",u.lentDate||"",u.retDate||"",u.memo||""
     ]);
   });
   if(rows.length===1){alert("出力するユニフォームデータがありません");return;}
