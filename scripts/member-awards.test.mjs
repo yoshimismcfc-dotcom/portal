@@ -16,24 +16,24 @@ test("sorts history and uses the Japanese fiscal year, including dates unknown",
     await awardId(awardFields("a",{title:"mvp",event:"テスト大会",year:2026}).record));
 });
 
-test("keeps one cloud record per award and rejects stale changes across clients",async()=>{
+test("allows shared award edits and deletes without exposing private memos",async()=>{
   const records=new Map();
   const snapshot=key=>({exists:records.has(key),data:()=>records.get(key)});
-  let editor=false;
+  let nextId=0;
   const db={
-    collection:name=>({doc:id=>({key:name+"/"+id})}),
+    collection:name=>({doc:(id=String(++nextId))=>({id,key:name+"/"+id})}),
     async runTransaction(action){
       const writes=[];
       await action({
-        get:async ref=>snapshot(ref.key),
+        get:async ref=>{
+          assert(!ref.key.startsWith("memberAwardNotes/"),"public operations must not read private memos");
+          return snapshot(ref.key);
+        },
         set:(ref,data)=>{
-          if(!editor&&records.has(ref.key))throw new Error("編集権限が必要です。");
+          if(ref.key.startsWith("memberAwardNotes/")&&records.has(ref.key))throw new Error("メモの編集権限が必要です。");
           writes.push(()=>records.set(ref.key,data));
         },
-        delete:ref=>{
-          if(!editor)throw new Error("編集権限が必要です。");
-          writes.push(()=>records.delete(ref.key));
-        },
+        delete:ref=>writes.push(()=>records.delete(ref.key)),
       });
       writes.forEach(write=>write());
     }
@@ -41,29 +41,32 @@ test("keeps one cloud record per award and rejects stale changes across clients"
   let time=0;
   const store=createAwardStore(db,()=>++time),other=createAwardStore(db,()=>++time);
   const {record}=awardFields("member_a",{title:"優秀選手賞",date:"2026-12-05"});
-  const id=await awardId(record);
+  const key=await awardId(record);
   await store.save(record,"共有しないメモ");
+  const id=records.get("memberAwardKeys/"+key).awardId;
+  const entry=()=>({...records.get("memberAwards/"+id),id});
+  const before=entry();
   assert.equal(records.get("memberAwardNotes/"+id).memo,"共有しないメモ");
-  assert(!("memo" in records.get("memberAwards/"+id)));
+  assert(!("memo" in before));
   await assert.rejects(()=>other.save(record,""),/登録済み/);
-  const before={...records.get("memberAwards/"+id),id};
-  await assert.rejects(()=>other.save(record,"更新",before),/編集権限/);
-  await assert.rejects(()=>store.remove(before),/編集権限/);
-  const noMemo={...record,title:"努力賞"};
-  await store.save(noMemo,"");
-  const noMemoId=await awardId(noMemo);
-  assert(records.has("memberAwards/"+noMemoId));
-  assert(!records.has("memberAwardNotes/"+noMemoId));
-  editor=true;
-  await store.remove({...records.get("memberAwards/"+noMemoId),id:noMemoId});
-  await other.save(record,"更新",before);
-  await assert.rejects(()=>store.remove(before),/別の端末/);
-  const current={...records.get("memberAwards/"+id),id};
+
   const renamed={...record,title:"敢闘賞"};
-  await store.save(renamed,"更新",current);
-  assert(!records.has("memberAwards/"+id));
-  assert(!records.has("memberAwardNotes/"+id));
-  const newId=await awardId(renamed);
-  await store.remove({...records.get("memberAwards/"+newId),id:newId});
+  await other.save(renamed,undefined,before);
+  const newKey=await awardId(renamed);
+  assert.equal(entry().title,"敢闘賞");
+  assert.equal(records.get("memberAwardKeys/"+newKey).awardId,id);
+  assert.equal(records.get("memberAwardNotes/"+id).memo,"共有しないメモ");
+  assert(!records.has("memberAwardKeys/"+key));
+  await assert.rejects(()=>store.save(renamed,undefined,before),/別の端末/);
+  await assert.rejects(()=>store.remove(before),/別の端末/);
+  await assert.rejects(()=>store.save(renamed,"変更不可",entry()),/メモの編集権限/);
+  await assert.rejects(()=>other.save(renamed,""),/登録済み/);
+
+  await store.remove(entry());
+  assert.equal(records.size,0);
+  await other.save(renamed,"");
+  const registeredAgain=records.get("memberAwardKeys/"+newKey).awardId;
+  assert(!records.has("memberAwardNotes/"+registeredAgain));
+  await other.remove({...records.get("memberAwards/"+registeredAgain),id:registeredAgain});
   assert.equal(records.size,0);
 });

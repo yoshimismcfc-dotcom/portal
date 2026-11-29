@@ -66,7 +66,7 @@ function showHistory(){
     const item=element("div");
     item.className="member-award-history-row";
     item.append(element("strong",row.title),element("span",[row.date||"日付不明",row.event].filter(Boolean).join(" ・ ")));
-    if(canEdit)item.append(action("修正",()=>openEditor(row)));
+    item.append(action("修正",()=>{if(!saving)void openEditor(row);}));
     history.append(item);
   }
   $("member-award-add").hidden=!available||!member;
@@ -74,20 +74,22 @@ function showHistory(){
 
 async function openEditor(row){
   const serial=++editorSerial;
-  if(!available||(row&&!canEdit)||!memberRecords[memberId])return;
+  if(!available||!memberRecords[memberId])return;
   form.reset();
   editing=row;
   form.elements.year.value=row?.year||year.value;
   form.elements.title.value=row?.title||"";
   form.elements.event.value=row?.event||"";
   form.elements.date.value=row?.date||"";
+  const loadMemo=Boolean(row&&canEdit);
+  form.elements.memo.closest("label").hidden=Boolean(row&&!canEdit);
   form.elements.memo.disabled=Boolean(row);
   $("member-award-delete").hidden=!row;
-  $("member-award-save").disabled=Boolean(row);
+  $("member-award-save").disabled=loadMemo;
   form.hidden=false;
-  state.textContent=row?"メモを読み込んでいます…":"";
+  state.textContent=loadMemo?"メモを読み込んでいます…":"";
   form.elements.title.focus();
-  if(!row)return;
+  if(!loadMemo)return;
   try{
     const memo=await store.getMemo(row.id);
     if(serial!==editorSerial||!canEdit)return;
@@ -143,14 +145,15 @@ dialog.addEventListener("close",()=>{
 $("member-award-add").onclick=()=>{if(!saving)void openEditor(null);};
 $("member-award-cancel").onclick=()=>{editorSerial++;form.hidden=true;state.textContent="";};
 $("member-award-delete").onclick=()=>{
-  if(canEdit&&editing&&confirm("「"+editing.title+"」の記録を削除しますか？"))void perform(()=>store.remove(editing));
+  if(editing&&confirm("「"+editing.title+"」の記録を削除しますか？"))void perform(()=>store.remove(editing));
 };
 form.addEventListener("submit",event=>{
   event.preventDefault();
-  if(!available||(editing&&!canEdit)||!memberRecords[memberId])return;
+  if(!available||!memberRecords[memberId])return;
   try{
-    const {record,memo}=awardFields(memberId,Object.fromEntries(new FormData(form)));
-    void perform(()=>store.save(record,memo,editing));
+    const input=Object.fromEntries(new FormData(form));
+    const {record,memo}=awardFields(memberId,input);
+    void perform(()=>store.save(record,input.memo===undefined?undefined:memo,editing));
   }catch(error){state.textContent=error.message;}
 });
 
@@ -187,8 +190,9 @@ onFirebaseReady(async()=>{
     let authSerial=0;
     auth.onAuthStateChanged(async user=>{
       const serial=++authSerial;
+      const wasEditor=canEdit;
       canEdit=false;
-      if(editing&&!form.hidden&&!saving){
+      if(wasEditor&&editing&&!form.hidden&&!saving){
         editorSerial++;
         form.hidden=true;
         state.textContent="";
@@ -200,7 +204,7 @@ onFirebaseReady(async()=>{
       try{if(user?.emailVerified)allowed=await store.canEdit(user.uid);}catch(error){}
       if(serial!==authSerial)return;
       canEdit=allowed;
-      $("member-award-auth-status").textContent=user?(allowed?"個人賞を編集できます。":"このアカウントには個人賞の編集権限がありません。"):"";
+      $("member-award-auth-status").textContent=user?(allowed?"非公開メモを確認・修正できます。":"このアカウントでは非公開メモを閲覧できません。"):"";
       if(dialog.open)showHistory();
     });
   }catch(error){controls.hidden=true;}

@@ -142,7 +142,7 @@
   <section id="member-award-controls" class="member-award-controls" aria-label="個人賞の表示設定" hidden>
     <label>個人賞の年度<select id="member-award-year"></select></label>
     <label>個人賞の記録<select id="member-award-filter"><option value="">すべて</option><option value="received">受賞記録あり</option><option value="none">受賞記録なし</option></select></label>
-    <div><button type="button" class="btn btn-outline" id="member-award-login" hidden>記録の修正・削除（編集者ログイン）</button>
+    <div><button type="button" class="btn btn-outline" id="member-award-login" hidden>非公開メモの管理</button>
     <button type="button" class="btn btn-outline" id="member-award-logout" hidden>ログアウト</button>
     <span id="member-award-auth-status" role="status"></span></div>
   </section>
@@ -214,7 +214,7 @@
 <dialog id="member-award-dialog" aria-labelledby="member-award-title">
   <h2 id="member-award-title">個人賞</h2>
   <div id="member-award-history"></div>
-  <p>ご家庭で確認した個人賞を、ログインせずに登録できます。</p>
+  <p>ご家庭で確認した個人賞を、ログインせずに登録・修正・削除できます。</p>
   <button type="button" id="member-award-add" class="btn btn-primary" hidden>個人賞を追加</button>
   <form id="member-award-form" hidden>
     <fieldset>

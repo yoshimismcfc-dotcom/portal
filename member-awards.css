@@ -7,7 +7,7 @@
 }
 
 .member-award-controls label,
-#member-award-form label {
+#member-award-form label:not([hidden]) {
   display: grid;
   gap: .3rem;
 }

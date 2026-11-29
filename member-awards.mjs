@@ -39,24 +39,27 @@ function sameVersion(current,previous) {
 
 export function createAwardStore(db,stamp) {
   const awards=db.collection("memberAwards"),notes=db.collection("memberAwardNotes");
+  const keys=db.collection("memberAwardKeys");
   return {
     listen(next,error){return awards.onSnapshot(snapshot=>next(snapshot.docs.map(doc=>({...doc.data(),id:doc.id}))),error);},
     async canEdit(uid){return (await db.collection("memberAwardEditors").doc(uid).get()).data()?.enabled===true;},
     async getMemo(id){return (await notes.doc(id).get()).data()?.memo||"";},
     async save(record,memo,previous){
-      const id=await awardId(record),target=awards.doc(id),original=previous&&awards.doc(previous.id);
+      const key=await awardId(record);
+      const target=previous?awards.doc(previous.id):awards.doc();
+      const index=keys.doc(key);
       await db.runTransaction(async tx=>{
-        const current=await tx.get(target);
-        if(current.exists&&(!previous||previous.id!==id))throw new Error("同じ団員・日付・大会・賞の記録が登録済みです。履歴を確認してください。");
-        const old=original&&(previous.id===id?current:await tx.get(original));
-        if(original&&!sameVersion(old,previous))throw new Error("別の端末で更新されています。履歴を開き直してください。");
-        tx.set(target,{...record,revision:current.exists?current.data().revision+1:1,updatedAt:stamp()});
-        if(memo)tx.set(notes.doc(id),{memo,updatedAt:stamp()});
-        else if(original&&previous.id===id)tx.delete(notes.doc(id));
-        if(original&&previous.id!==id){
-          tx.delete(original);
-          tx.delete(notes.doc(previous.id));
+        const current=previous&&await tx.get(target);
+        if(previous&&!sameVersion(current,previous))throw new Error("別の端末で更新されています。履歴を開き直してください。");
+        const keyChanged=!previous||previous.key!==key;
+        if(keyChanged&&(await tx.get(index)).exists)throw new Error("同じ団員・日付・大会・賞の記録が登録済みです。履歴を確認してください。");
+        tx.set(target,{...record,key,revision:previous?previous.revision+1:1,updatedAt:stamp()});
+        if(keyChanged){
+          tx.set(index,{awardId:target.id});
+          if(previous)tx.delete(keys.doc(previous.key));
         }
+        if(memo)tx.set(notes.doc(target.id),{memo,updatedAt:stamp()});
+        else if(previous&&memo==="")tx.delete(notes.doc(target.id));
       });
     },
     async remove(row){
@@ -65,6 +68,7 @@ export function createAwardStore(db,stamp) {
         const current=await tx.get(ref);
         if(!sameVersion(current,row))throw new Error("別の端末で更新されています。履歴を開き直してください。");
         tx.delete(ref);
+        tx.delete(keys.doc(row.key));
         tx.delete(notes.doc(row.id));
       });
     }
