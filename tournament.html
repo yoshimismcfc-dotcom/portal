@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261130-7">
+  <meta name="app-version" content="20261201-1">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -107,7 +107,7 @@
     .pdf-capture .pdf-screen-text{display:none!important}
     .pdf-capture .pdf-compact-text{display:inline!important}
     .req-sheet.pdf-capture{width:794px!important;max-width:none!important;padding:22px 26px 18px!important}
-    .tai-sheet.pdf-capture{width:794px!important;max-width:none!important;padding:14px 16px 10px!important;font-size:7.4pt!important;line-height:1.25!important}
+    .tai-sheet.pdf-capture{width:794px!important;max-width:none!important;padding:14px 16px 10px!important;font-size:7.4pt!important;line-height:1.4!important;-webkit-text-size-adjust:none;text-size-adjust:none}
     .tai-sheet.pdf-capture .courts-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
     .tai-sheet.pdf-capture.pdf-one-court{width:794px!important;max-width:none!important;padding:22px 26px 18px!important;font-size:9pt!important}
     /* PDF専用：入力画面とは分離した、配布資料向けの仕上げ */
@@ -177,6 +177,11 @@
     .tai-sheet.pdf-capture .rct{margin-bottom:4px!important}.tai-sheet.pdf-capture .rct th,.tai-sheet.pdf-capture .rct td{height:16px!important;padding:2px!important;font-size:5.7pt!important}
     .tai-sheet.pdf-capture .ceremony-banner{margin:3px 0 2px!important;padding:3px 6px!important;font-size:6.2pt!important}
     .tai-sheet.pdf-capture .pdf-footnote{margin-top:2px!important;padding-top:2px!important;font-size:5.8pt!important}
+    .tai-sheet.pdf-capture .tai-title{line-height:1.4!important;padding-bottom:10px!important;overflow-wrap:anywhere}
+    .tai-sheet.pdf-capture .tai-sub{line-height:1.4!important;padding-bottom:4px}
+    .tai-sheet.pdf-capture .block-hd,.tai-sheet.pdf-capture .round-title{line-height:1.4!important;padding-bottom:6px!important}
+    .tai-sheet.pdf-capture .rt .rank-th,.tai-sheet.pdf-capture .rt td,
+    .tai-sheet.pdf-capture .rct th,.tai-sheet.pdf-capture .rct td{line-height:1.35!important;padding:3px 3px 8px!important}
     .tai-sheet.pdf-capture .ranking-scroll,.tai-sheet.pdf-capture .round-scroll{overflow:visible!important}
 
     /* ====== 印刷共通 ====== */
@@ -2101,7 +2106,18 @@ async function exportA4Pdf(kind){
         logging:false,
         imageTimeout:15000,
         windowWidth:sheet.scrollWidth,
-        windowHeight:sheet.scrollHeight
+        windowHeight:sheet.scrollHeight,
+        onclone:isSchedule?function(clonedDocument,clonedSheet){
+          // Capture score values as ordinary text, with a fixed box for handwriting when blank.
+          clonedSheet.querySelectorAll(".score-input").forEach(function(input){
+            var score=clonedDocument.createElement("span");
+            score.className="score-input";
+            var value=clonedDocument.createElement("span");
+            value.textContent=input.value;
+            score.appendChild(value);
+            input.replaceWith(score);
+          });
+        }:undefined
       });
       if(!isSchedule){
         var sheetTop=sheet.getBoundingClientRect().top;
