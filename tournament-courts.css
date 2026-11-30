@@ -27,6 +27,18 @@
 .tai-sheet.pdf-capture .court-grid{table-layout:fixed}
 .tai-sheet.pdf-capture .court-grid th:first-child{position:static;width:55px}
 .tai-sheet.pdf-capture .court-grid td,.tai-sheet.pdf-capture .court-grid thead th:not(:first-child){width:auto;min-width:0}
+.tai-sheet.pdf-capture .court-grid th,.tai-sheet.pdf-capture .court-grid td{padding:5px 7px 8px;overflow-wrap:anywhere}
+.tai-sheet.pdf-capture .court-grid-match{padding:2px 0 0}
+.tai-sheet.pdf-capture .court-grid-match small{line-height:1.4;margin-bottom:3px}
+.tai-sheet.pdf-capture .court-grid-team,.tai-sheet.pdf-capture .court-grid-score{
+  grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr);
+  gap:0;
+  line-height:1.4;
+}
+.tai-sheet.pdf-capture .court-grid-team{margin-bottom:8px;font-weight:700}
+.tai-sheet.pdf-capture .court-grid-team span:last-child{grid-column:3}
+.tai-sheet.pdf-capture .court-grid-score .score-input{box-sizing:border-box}
+.tai-sheet.pdf-capture .court-grid-score span:not(.score-input){position:relative;top:-4px}
 .tai-sheet.pdf-capture .court-grid-match .game-fixed{display:none}
 .court-move-dialog{width:min(92vw,28rem);border:1px solid var(--line-2);border-radius:12px;padding:16px;color:var(--ink);background:var(--surface)}
 .court-move-dialog form,.court-move-dialog label{display:grid;gap:8px}
