@@ -1261,10 +1261,6 @@ document.addEventListener("DOMContentLoaded", function(){
     if(value===""||value===null||value===undefined)return false;
     var number=Number(value);return Number.isInteger(number)&&number>=0;
   }
-  function coachResultKey(blockIndex,home,away){
-    var teams=[String(home||""),String(away||"")].sort(function(a,b){return a.localeCompare(b,"ja");});
-    return ("b"+blockIndex+"|"+encodeURIComponent(teams[0])+"|"+encodeURIComponent(teams[1])).replace(/\./g,"%2E");
-  }
   function resultProgressFor(item){
     var key="date_"+encodeURIComponent(String(item&&item.id||"")).replace(/\./g,"%2E");
     var set=coachState.tournamentResults&&coachState.tournamentResults[key];
@@ -1273,7 +1269,7 @@ document.addEventListener("DOMContentLoaded", function(){
     try{
       var schedule=latest&&latest.data&&latest.data.optimizedSchedule?JSON.parse(latest.data.optimizedSchedule):null;
       if(schedule&&Array.isArray(schedule.blocks))schedule.blocks.forEach(function(block,blockIndex){
-        (Array.isArray(block.matches)?block.matches:[]).forEach(function(match){expectedKeys.push(coachResultKey(blockIndex,match.home,match.away));});
+        (Array.isArray(block.matches)?block.matches:[]).forEach(function(match){expectedKeys.push(SMCTournamentScheduler.matchResultKey(blockIndex,match.home,match.away,match.round));});
       });
     }catch(error){expectedKeys=[];}
     var resultKeys=expectedKeys.length?expectedKeys:Object.keys(results);

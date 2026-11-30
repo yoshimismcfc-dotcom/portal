@@ -20,6 +20,12 @@
     };
   }
 
+  function matchResultKey(blockIndex,home,away,round){
+    var teams=[String(home||""),String(away||"")].sort(function(a,b){return a.localeCompare(b,"ja");});
+    var suffix=Number.isInteger(round)&&round>1?"|r"+round:"";
+    return ("b"+blockIndex+"|"+encodeURIComponent(teams[0])+"|"+encodeURIComponent(teams[1])+suffix).replace(/\./g,"%2E");
+  }
+
   function createRoundRobin(teams){
     var clean=(teams||[]).map(function(team){return String(team||"").trim();}).filter(Boolean);
     var matches=[];
@@ -207,6 +213,7 @@
 
   return {
     createRoundRobin:createRoundRobin,
+    matchResultKey:matchResultKey,
     optimize:optimize,
     evaluate:evaluate,
     validate:validate,
