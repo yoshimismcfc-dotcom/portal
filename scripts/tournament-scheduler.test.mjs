@@ -123,3 +123,16 @@ assert.deepEqual(u9.map(match=>parallel.clock(match.start)),["09:10","10:00"]);
 assert.deepEqual(parallel.conflicts(kickoff.concat(u9)),[]);
 assert.match(parallel.conflicts(kickoff.concat({...u9[0],court:"B1面"}))[0],/B1面/);
 assert.ok(parallel.conflicts(kickoff.concat({...kickoff[0],court:"C面"})).some(message=>/重複しています/.test(message)));
+
+{
+  const first={id:"0-1",home:"吉見SMC",away:"滑川",round:1};
+  const second={...first,id:"r2-0-1",round:2};
+  const key=match=>scheduler.matchResultKey(0,match.home,match.away,match.round);
+  assert.equal(key(first),scheduler.matchResultKey(0,first.home,first.away));
+  assert.notEqual(key(first),key(second));
+  assert.equal(key(second),scheduler.matchResultKey(0,second.away,second.home,2));
+  const results=new Map([[key(first),{homeScore:2,awayScore:0}],[key(second),{homeScore:1,awayScore:1}]]);
+  const standings=scheduler.calculateStandings([first.home,first.away],[first,second],
+    Object.fromEntries([first,second].map(match=>[match.id,results.get(key(match))])));
+  assert.deepEqual(standings.map(team=>[team.team,team.played,team.points]),[[first.home,2,4],[first.away,2,1]]);
+}

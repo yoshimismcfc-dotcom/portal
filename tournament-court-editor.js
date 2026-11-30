@@ -289,10 +289,11 @@ function courtScheduleHtml(rows,config,eventId){
     columns.forEach(function(index){
       html+='<td>';
       games.filter(function(row){return row.courtIndex===index;}).forEach(function(row){
-        var key=row.kind==="manual"?manualMatchResultKey(row.id):matchResultKey(row.kind==="final"?"final":row.block,row.home,row.away);
+        var key=row.kind==="manual"?manualMatchResultKey(row.id):matchResultKey(row.kind==="final"?"final":row.block,row.home,row.away,row.round);
         var scores=storedMatchResult(key,row.home,row.away)||{};
         var klass=row.kind==="manual"?" manual-game-row":row.kind==="final"?" final-game-row":"";
-        html+='<div class="taisen-game-row court-grid-match'+klass+'" data-match-id="'+esc3(row.id)+'" data-result-key="'+esc3(key)+'" data-home="'+esc3(row.home)+'" data-away="'+esc3(row.away)+'" data-time="'+start+'" data-court="'+esc3(row.court)+'">';
+        html+='<div class="taisen-game-row court-grid-match'+klass+'" data-match-id="'+esc3(row.id)+'" data-result-key="'+esc3(key)+'" data-home="'+esc3(row.home)+'" data-away="'+esc3(row.away)+'" data-time="'+start+'" data-court="'+esc3(row.court)+'" data-round="'+esc3(row.round)+'">';
+        if(row.round)html+='<small>'+escapeHtml(row.round)+'巡目</small>';
         html+='<div class="court-grid-team"><span>'+escapeHtml(row.home)+'</span><span>'+escapeHtml(row.away)+'</span></div>';
         html+='<div class="court-grid-score">'+scoreInputHtml(key,"home",row.home,scores.homeScore??"")+'<span>－</span>'+scoreInputHtml(key,"away",row.away,scores.awayScore??"")+'</div>';
         if(row.note)html+='<small>'+escapeHtml(row.note)+'</small>';
@@ -316,17 +317,23 @@ function courtRankingsHtml(blocks){
       html+='<tr class="rank-row" data-team="'+esc3(team)+'"><td data-stat="rank"></td><td class="td-name">'+escapeHtml(team)+'</td>'+
         ["played","wins","draws","losses","gf","ga","gd","points"].map(function(key){return '<td data-stat="'+key+'"></td>';}).join("")+'</tr>';
     });
-    html+='</tbody></table></div><div class="round-title">'+escapeHtml(label)+'総当たり表</div><div class="round-scroll"><table class="rct"><thead><tr><th class="round-th-h"></th>';
-    block.teams.forEach(function(team){html+='<th class="round-th-t">'+escapeHtml(team)+'</th>';});
-    html+='</tr></thead><tbody>';
-    block.teams.forEach(function(home){
-      html+='<tr><th class="round-th-h">'+escapeHtml(home)+'</th>';
-      block.teams.forEach(function(away){
-        html+=home===away?'<td class="td-self">－</td>':'<td class="td-score round-result" data-result-key="'+esc3(matchResultKey(block.idx,home,away))+'" data-row-team="'+esc3(home)+'" data-opponent="'+esc3(away)+'"></td>';
-      });
-      html+='</tr>';
-    });
     html+='</tbody></table></div>';
+    var rounds=Array.from(new Set(block.matches.map(function(match){return match.round||1;}))).sort(function(a,b){return a-b;});
+    if(!rounds.length)rounds=[1];
+    rounds.forEach(function(round){
+      var heading=label+"総当たり表"+(rounds.length>1||round>1?"（"+round+"巡目）":"");
+      html+='<div class="round-title">'+escapeHtml(heading)+'</div><div class="round-scroll"><table class="rct"><thead><tr><th class="round-th-h"></th>';
+      block.teams.forEach(function(team){html+='<th class="round-th-t">'+escapeHtml(team)+'</th>';});
+      html+='</tr></thead><tbody>';
+      block.teams.forEach(function(home){
+        html+='<tr><th class="round-th-h">'+escapeHtml(home)+'</th>';
+        block.teams.forEach(function(away){
+          html+=home===away?'<td class="td-self">－</td>':'<td class="td-score round-result" data-result-key="'+esc3(matchResultKey(block.idx,home,away,round))+'" data-row-team="'+esc3(home)+'" data-opponent="'+esc3(away)+'"></td>';
+        });
+        html+='</tr>';
+      });
+      html+='</tbody></table></div>';
+    });
   });
   return html;
 }

@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261130-6">
+  <meta name="app-version" content="20261130-7">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -1344,9 +1344,8 @@ function openScoreEntryPreview(){
   saveTaisenForScoreShare(function(url){window.open(url,"_blank","noopener");});
 }
 
-function matchResultKey(blockIndex,home,away){
-  var teams=[String(home||""),String(away||"")].sort(function(a,b){return a.localeCompare(b,"ja");});
-  return ("b"+blockIndex+"|"+encodeURIComponent(teams[0])+"|"+encodeURIComponent(teams[1])).replace(/\./g,"%2E");
+function matchResultKey(blockIndex,home,away,round){
+  return SMCTournamentScheduler.matchResultKey(blockIndex,home,away,round);
 }
 function tournamentResultSetKey(){
   if(_activeGameAdjustDateId)return "date_"+encodeURIComponent(_activeGameAdjustDateId).replace(/\./g,"%2E");
@@ -1413,7 +1412,7 @@ function handleScoreInput(input){
 function resultsForBlock(blockIndex,block){
   var results={};
   block.matches.forEach(function(match){
-    var stored=storedMatchResult(matchResultKey(blockIndex,match.home,match.away),match.home,match.away);
+    var stored=storedMatchResult(matchResultKey(blockIndex,match.home,match.away,match.round),match.home,match.away);
     if(stored)results[match.id]={homeScore:stored.homeScore,awayScore:stored.awayScore};
   });
   return results;
@@ -1554,7 +1553,7 @@ function buildTaisen(forceNew,stayHere){
   var sameTeams=previous&&previous.signature===signature;
   var protectedMatches=previous&&previous.blocks.some(function(block,index){
     return block.matches.some(function(match){
-      return match.fixed||match.placement||_matchResults[matchResultKey(index,match.home,match.away)];
+      return match.fixed||match.placement||_matchResults[matchResultKey(index,match.home,match.away,match.round)];
     });
   });
   if(protectedMatches&&!sameTeams){
@@ -1661,7 +1660,7 @@ function getTaisenText(){
   if(rows.length){
     t+="\n";
     rows.forEach(function(r){
-      var time=[r.dataset.time,r.dataset.court].filter(Boolean).join(" ");
+      var time=[r.dataset.time,r.dataset.court,r.dataset.round?r.dataset.round+"巡目":""].filter(Boolean).join(" ");
       var home=r.dataset.home||"",away=r.dataset.away||"";
       var homeScore=r.querySelector('[data-side="home"]'),awayScore=r.querySelector('[data-side="away"]');
       var complete=homeScore&&awayScore&&homeScore.value!==""&&awayScore.value!=="";
