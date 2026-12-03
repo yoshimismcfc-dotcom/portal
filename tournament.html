@@ -16,8 +16,8 @@
   <script src="tournament-scheduler.js"></script>
   <script src="tournament-guidelines.js"></script>
   <link rel="stylesheet" href="tournament-courts.css">
-  <script src="tournament-courts.js"></script>
-  <script src="tournament-court-editor.js"></script>
+  <script src="tournament-courts.js?v=20261203-1"></script>
+  <script src="tournament-court-editor.js?v=20261203-1"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <style>
@@ -806,6 +806,16 @@
       <div class="form-group"><label class="form-label" for="manual-match-home">ホーム</label><select class="form-control" id="manual-match-home"></select></div>
       <div class="form-group"><label class="form-label" for="manual-match-away">アウェイ</label><select class="form-control" id="manual-match-away"></select></div>
     </div>
+    <div class="form-group"><label class="form-label" for="manual-match-format">試合区分</label><select class="form-control" id="manual-match-format">
+      <option value="standard">通常試合</option><option value="friendly">交流戦（1本）</option>
+    </select></div>
+    <div id="manual-match-friendly" hidden>
+      <div class="fg2">
+        <div class="form-group"><label class="form-label" for="manual-match-play">試合時間（分）</label><input class="form-control" id="manual-match-play" type="number" min="1" max="180" step="1" value="15"></div>
+        <div class="form-group"><label class="form-label" for="manual-match-changeover">入れ替え時間（分）</label><input class="form-control" id="manual-match-changeover" type="number" min="0" max="180" step="1" value="0"></div>
+      </div>
+      <p id="manual-match-timing" role="status"></p>
+    </div>
     <div class="form-group"><label class="form-label" for="manual-match-note">表示する説明（任意）</label><input class="form-control" id="manual-match-note" maxlength="40" placeholder="例：交流戦、3位決定戦"></div>
     <div class="modal-btns">
       <button class="btn btn-outline" type="button" onclick="closeManualMatchModal()">← 対戦表へ戻る</button>
@@ -1185,19 +1195,72 @@ function setMatchEditorFeedback(text){
   window.clearTimeout(_matchEditorFeedbackTimer);box.textContent=text||"";
   if(text)_matchEditorFeedbackTimer=window.setTimeout(function(){box.textContent="";},2600);
 }
-function nextManualMatchTime(){
-  var end=Math.max(0,...tournamentTimeline.map(function(match){return match.end;}));
-  return end&&end<1440?SMCTournamentCourts.clock(end):gv("t-start")||"08:30";
+function manualMatchFields(){
+  var match={home:gv("manual-match-home"),away:gv("manual-match-away")};
+  if(gv("manual-match-format")==="friendly"){
+    match.format="friendly";
+    match.playMinutes=Number(gv("manual-match-play")||NaN);
+    match.changeoverMinutes=Number(gv("manual-match-changeover")||NaN);
+  }
+  return match;
 }
+function updateManualMatchTiming(){
+  var match=manualMatchFields();
+  document.getElementById("manual-match-friendly").hidden=match.format!=="friendly";
+  if(match.format!=="friendly")return;
+  var timing=SMCTournamentCourts.matchTiming(match,Number(gv("t-min")));
+  var start=SMCTournamentCourts.minute(gv("manual-match-time")),end=start+timing.slot;
+  document.getElementById("manual-match-timing").textContent=Number.isFinite(end)&&end<=1440
+    ?"試合終了 "+SMCTournamentCourts.clock(start+timing.play)+" ／ 次の試合は "+SMCTournamentCourts.clock(end)+" から"
+    :"開始時刻と試合・入れ替え時間を確認してください。";
+}
+function suggestManualMatchTime(){
+  var match=manualMatchFields(),courtIndex=Number(gv("manual-match-court"));
+  var config=currentCourtConfig();
+  var rows=tournamentTimeline.concat(savedPeerTimeline(config));
+  var onCourt=rows.filter(function(row){return row.court===config.names[courtIndex];});
+  var lastFriendly=onCourt.filter(function(row){return row.format==="friendly"&&!row.peer;}).at(-1);
+  var kickoff=SMCTournamentCourts.minute(gv("t-start"));
+  var start=match.format==="friendly"&&lastFriendly?lastFriendly.end:Math.max(kickoff,...onCourt.map(function(row){return row.end;}));
+  var candidates=[start,...rows.map(function(row){return row.end;})];
+  if(document.getElementById("lunch-enable").checked){
+    candidates.push(SMCTournamentCourts.minute(gv("lunch-start"))+(Number(gv("lunch-min"))||60));
+  }
+  var next=Array.from(new Set(candidates)).filter(function(time){return time>=start&&time<1440;})
+    .sort(function(a,b){return a-b;}).map(SMCTournamentCourts.clock).find(function(time){
+      return !proposedCourtPlacement(match,time,courtIndex,rows);
+    });
+  document.getElementById("manual-match-time").value=next||"";
+  updateManualMatchTiming();
+}
+["format","court","home","away"].forEach(function(field){
+  document.getElementById("manual-match-"+field).addEventListener("change",function(){
+    if(!document.getElementById("manual-match-time").value||!manualMatchTimeEdited)suggestManualMatchTime();
+    else updateManualMatchTiming();
+  });
+});
+var manualMatchTimeEdited=false;
+document.getElementById("manual-match-time").addEventListener("input",function(){manualMatchTimeEdited=true;updateManualMatchTiming();});
+["play","changeover"].forEach(function(field){
+  document.getElementById("manual-match-"+field).addEventListener("input",function(){
+    if(manualMatchTimeEdited)updateManualMatchTiming();
+    else suggestManualMatchTime();
+  });
+});
 function openManualMatchModal(){
-  if(!_lastTournamentSchedule&&buildTaisen(true)===false)return;
+  if(buildTaisen(!_lastTournamentSchedule,true)===false)return;
   var teams=availableTournamentTeams();
   if(teams.length<2){alert("先にチーム名を2チーム以上入力してください。");return;}
   var teamOptions=teams.map(function(team){return '<option value="'+esc3(team)+'">'+escapeHtml(team)+'</option>';}).join("");
   var home=document.getElementById("manual-match-home"),away=document.getElementById("manual-match-away");
   home.innerHTML=teamOptions;away.innerHTML=teamOptions;if(teams.length>1)away.value=teams[1];
   document.getElementById("manual-match-court").replaceChildren(...eligibleCourtOptions());
-  document.getElementById("manual-match-time").value=nextManualMatchTime();
+  var previous=manualMatches().filter(function(match){return match.format==="friendly";}).at(-1);
+  document.getElementById("manual-match-format").value=previous?"friendly":"standard";
+  document.getElementById("manual-match-play").value=previous?.playMinutes??15;
+  document.getElementById("manual-match-changeover").value=previous?.changeoverMinutes??0;
+  manualMatchTimeEdited=false;
+  suggestManualMatchTime();
   document.getElementById("manual-match-note").value="";
   document.getElementById("modal-manual-match").classList.add("open");
   window.setTimeout(function(){document.getElementById("manual-match-time").focus();},100);
@@ -1209,11 +1272,11 @@ function addManualMatch(){
   if(!home||!away){alert("ホームとアウェイを選んでください。");return;}
   if(home===away){alert("ホームとアウェイは別のチームを選んでください。");return;}
   if(!_lastTournamentSchedule&&buildTaisen(true)===false)return;
-  var courtIndex=Number(court),issue=proposedCourtPlacement({home:home,away:away},time,courtIndex);
+  var match=manualMatchFields(),courtIndex=Number(court),issue=proposedCourtPlacement(match,time,courtIndex);
   if(issue){alert(issue);return;}
   _scheduleUndo=cloneScheduleState(_lastTournamentSchedule);
   if(!Array.isArray(_lastTournamentSchedule.manualMatches))_lastTournamentSchedule.manualMatches=[];
-  _lastTournamentSchedule.manualMatches.push({id:"manual_"+Date.now().toString(36),time:time,courtIndex:courtIndex,court:currentCourtConfig().names[courtIndex],home:home,away:away,note:note});
+  _lastTournamentSchedule.manualMatches.push({...match,id:"manual_"+Date.now().toString(36),time:time,courtIndex:courtIndex,court:currentCourtConfig().names[courtIndex],note:note});
   document.getElementById("schedule-undo").disabled=false;
   markTournamentDirty("taisen");closeManualMatchModal();buildTaisen(false);
   var details=document.getElementById("match-editor-details");if(details)details.open=true;
@@ -1665,7 +1728,7 @@ function getTaisenText(){
   if(rows.length){
     t+="\n";
     rows.forEach(function(r){
-      var time=[r.dataset.time,r.dataset.court,r.dataset.round?r.dataset.round+"巡目":""].filter(Boolean).join(" ");
+      var time=[r.dataset.time,r.dataset.court,r.dataset.format,r.dataset.round?r.dataset.round+"巡目":""].filter(Boolean).join(" ");
       var home=r.dataset.home||"",away=r.dataset.away||"";
       var homeScore=r.querySelector('[data-side="home"]'),awayScore=r.querySelector('[data-side="away"]');
       var complete=homeScore&&awayScore&&homeScore.value!==""&&awayScore.value!=="";
