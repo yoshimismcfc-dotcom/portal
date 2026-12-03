@@ -698,3 +698,20 @@ for (const group of ["players","coaches"]) {
 assert.deepEqual(rosterForOrder.map(person=>person.id), ["0","1","2","3","4","5"]);
 
 assert.match(preview.scheduleSummaryRow([holidayDay()], [athlete]), /class="board-schedule-label">祝日出欠(?:（参考）)?<\/span>/);
+
+const priorityPlayer = { id:"priority-player", grade:"2年", name:"検証用選手", gender:"m" };
+const ownMatch = { id:"own-u8", date:"2027-01-09", kind:"match", category:"U8", targetGrades:["2年"] };
+const invitedMatch = { id:"invited-u9", date:ownMatch.date, kind:"match", category:"U9", targetGrades:["3年"] };
+const priorityDay = { date:ownMatch.date, practice:[], activities:[], matches:[ownMatch,invitedMatch] };
+preview.state.answers[ownMatch.id] = { players:{ [priorityPlayer.id]:{value:"attending"} } };
+preview.setRecruitment([[invitedMatch.id,{decisions:{[priorityPlayer.id]:"include"}}]]);
+assert.deepEqual(Array.from(preview.editableDayEvents(priorityDay,priorityPlayer,"players"), event=>event.id),[invitedMatch.id]);
+assert.equal(preview.countAnswers([ownMatch],[priorityPlayer],priorityDay,"players").eligible,0);
+assert.equal(preview.countAnswers([invitedMatch],[priorityPlayer],priorityDay,"players").eligible,1);
+assert.equal(preview.countAnswers([ownMatch],[priorityPlayer],priorityDay,"coaches").eligible,1);
+assert.doesNotMatch(preview.dayButton(priorityDay,priorityPlayer),/U8 ○/);
+assert.equal(preview.countAnswers([ownMatch],[priorityPlayer],{...priorityDay,matches:[ownMatch,{...invitedMatch,date:"2027-01-10"}]},"players").attending,1);
+assert.equal(preview.countAnswers([ownMatch],[priorityPlayer],{...priorityDay,matches:[ownMatch,{...invitedMatch,calendarInactive:true}]},"players").attending,1);
+assert.equal(preview.countAnswers([ownMatch],[priorityPlayer],{...priorityDay,matches:[ownMatch,{...invitedMatch,title:"女子のみ"}]},"players").attending,1);
+preview.setRecruitment([]);
+assert.equal(preview.countAnswers([ownMatch],[priorityPlayer],priorityDay,"players").attending,1);
