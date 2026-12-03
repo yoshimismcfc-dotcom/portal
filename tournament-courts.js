@@ -40,6 +40,16 @@
     const named = names.indexOf(match.court);
     return named >= 0 ? named : defaultNames.indexOf(match.court);
   }
+  function matchTiming(match, standardLength) {
+    if (match.format !== "friendly") return { play: standardLength, slot: standardLength };
+    const play = Number(match.playMinutes);
+    const changeover = Number(match.changeoverMinutes);
+    if (!Number.isInteger(play) || play < 1 || play > 180 ||
+        !Number.isInteger(changeover) || changeover < 0 || changeover > 180) {
+      return { play: NaN, slot: NaN };
+    }
+    return { play, slot: play + changeover };
+  }
   function overlaps(a, b) {
     return a.start < b.end && b.start < a.end;
   }
@@ -72,11 +82,13 @@
     if (!eligible.length) return { rows, errors: ["この大会で使うコートを割り当ててください。"], end: kickoff };
 
     function row(match, kind, block, court, time) {
-      return { ...match, kind, block, courtIndex: court, court: names[court], start: time, end: time + length };
+      const timing = matchTiming(match, length);
+      return { ...match, kind, block, courtIndex: court, court: names[court], start: time,
+        playEnd: time + timing.play, end: time + timing.slot };
     }
     function add(match) {
       const label = match.home + " 対 " + match.away;
-      if (!eligible.includes(match.courtIndex) || !Number.isFinite(match.start) || match.end > 1440) {
+      if (!eligible.includes(match.courtIndex) || !Number.isFinite(match.start) || !Number.isFinite(match.end) || match.end > 1440) {
         errors.add(label + "のコート・開始時刻を確認してください。");
         return;
       }
@@ -160,7 +172,7 @@
       throw error;
     } finally { clearTimeout(timer); }
   }
-  const api = { defaultNames, festivalNames, normalize, clock, minute, settings, safeImage, mapSource, courtIndex, collision, eligibleCourtIndexes, plan, saveEntry };
+  const api = { defaultNames, festivalNames, normalize, clock, minute, settings, safeImage, mapSource, courtIndex, collision, matchTiming, eligibleCourtIndexes, plan, saveEntry };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SMCTournamentCourts = api;
 })(globalThis);

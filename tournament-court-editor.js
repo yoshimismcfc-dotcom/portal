@@ -292,7 +292,10 @@ function courtScheduleHtml(rows,config,eventId){
         var key=row.kind==="manual"?manualMatchResultKey(row.id):matchResultKey(row.kind==="final"?"final":row.block,row.home,row.away,row.round);
         var scores=storedMatchResult(key,row.home,row.away)||{};
         var klass=row.kind==="manual"?" manual-game-row":row.kind==="final"?" final-game-row":"";
-        html+='<div class="taisen-game-row court-grid-match'+klass+'" data-match-id="'+esc3(row.id)+'" data-result-key="'+esc3(key)+'" data-home="'+esc3(row.home)+'" data-away="'+esc3(row.away)+'" data-time="'+start+'" data-court="'+esc3(row.court)+'" data-round="'+esc3(row.round)+'">';
+        var friendly=row.format==="friendly"?"交流戦・"+row.playMinutes+"分×1本":"";
+        var timeLabel=friendly?start+"〜"+SMCTournamentCourts.clock(row.playEnd):start;
+        html+='<div class="taisen-game-row court-grid-match'+klass+'" data-match-id="'+esc3(row.id)+'" data-result-key="'+esc3(key)+'" data-home="'+esc3(row.home)+'" data-away="'+esc3(row.away)+'" data-time="'+timeLabel+'" data-format="'+friendly+'" data-court="'+esc3(row.court)+'" data-round="'+esc3(row.round)+'">';
+        if(friendly)html+='<small>'+escapeHtml(timeLabel+" "+friendly)+'</small>';
         if(row.round)html+='<small>'+escapeHtml(row.round)+'巡目</small>';
         html+='<div class="court-grid-team"><span>'+escapeHtml(row.home)+'</span><span>'+escapeHtml(row.away)+'</span></div>';
         html+='<div class="court-grid-score">'+scoreInputHtml(key,"home",row.home,scores.homeScore??"")+'<span>－</span>'+scoreInputHtml(key,"away",row.away,scores.awayScore??"")+'</div>';
@@ -403,8 +406,8 @@ function eligibleCourtOptions(){
   });
 }
 
-function proposedCourtPlacement(row,time,courtIndex){
-  var start=SMCTournamentCourts.minute(time),length=Number(gv("t-min"));
+function proposedCourtPlacement(row,time,courtIndex,timeline){
+  var start=SMCTournamentCourts.minute(time),length=SMCTournamentCourts.matchTiming(row,Number(gv("t-min"))).slot;
   if(!Number.isFinite(start)||!Number.isInteger(length)||length<1||start+length>1440)return "開始時刻と試合枠を確認してください。";
   var config=currentCourtConfig(),court=config.names[courtIndex],ownId=String(_activeGameAdjustDateId||"");
   if(!court||(config.allocation[courtIndex]&&config.allocation[courtIndex]!==ownId))return "この大会が使用できるコートを選んでください。";
@@ -413,8 +416,8 @@ function proposedCourtPlacement(row,time,courtIndex){
     var lunch=SMCTournamentCourts.minute(gv("lunch-start"));
     if(start<lunch+(Number(gv("lunch-min"))||60)&&proposed.end>lunch)return "昼食休憩と重なっています。";
   }
-  var others=tournamentTimeline.filter(match=>!(match.kind===row.kind&&String(match.id)===String(row.id)&&match.block===row.block))
-    .concat(savedPeerTimeline(config));
+  var others=(timeline||tournamentTimeline.concat(savedPeerTimeline(config))).filter(match=>
+    match.peer||!(match.kind===row.kind&&String(match.id)===String(row.id)&&match.block===row.block));
   return others.map(other=>SMCTournamentCourts.collision(proposed,other,!other.peer||SMCTournamentCourts.normalize(other.category)===SMCTournamentCourts.normalize(courtCategory(ownId)))).find(Boolean)||"";
 }
 

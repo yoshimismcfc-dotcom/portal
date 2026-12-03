@@ -55,3 +55,19 @@ try{
   assert.equal(requests.length,3);
 }finally{globalThis.fetch=actualFetch;}
 console.log("tournament court allocation, map and conditional save tests passed");
+
+const friendly = {id:"friendly",format:"friendly",playMinutes:15,changeoverMinutes:5,
+  time:"09:40",courtIndex:0,home:"吉見",away:"対戦相手"};
+const standard = {id:"standard",time:"10:00",courtIndex:0,home:"吉見",away:"別チーム"};
+const full = {start:"09:00",length:40,config:courts.settings(null,1),blocks:[]};
+const saved = JSON.parse(JSON.stringify([friendly,standard]));
+const mixed = plan({...full,manual:saved});
+assert.deepEqual(mixed.errors,[]);
+assert.deepEqual(mixed.rows.map(row=>[row.start,row.playEnd,row.end]),[[580,595,600],[600,640,640]]);
+assert.match(plan({...full,manual:[friendly,{...standard,time:"09:55"}]}).errors[0],/09:55〜10:00/);
+assert.deepEqual(plan({...full,manual:[{...friendly,changeoverMinutes:0},{...standard,time:"09:55"}]}).errors,[]);
+assert.match(plan({...full,manual:[{...friendly,playMinutes:0}]}).errors[0],/確認/);
+const priorLeague={...standard,placement:{time:"09:00",courtIndex:0}};
+const withLeague=plan({...full,blocks:[{teams:["吉見","別チーム"],matches:[priorLeague]}],manual:[friendly]});
+assert.deepEqual(withLeague.errors,[]);
+assert.deepEqual(withLeague.rows.map(row=>[row.kind,row.start,row.end]),[["league",540,580],["manual",580,600]]);
