@@ -241,7 +241,8 @@
     var day=groupBoardDays(getBoardEvents().filter(function(item){return item.date===event.date;}))[0];
     $("saved-event-answers").innerHTML=groups.map(function(group){
       var people=getPeople(group).filter(function(person){
-        return !eligibility(event,person,group)||Boolean(answerValue(event,person,group)||matchContact(event.id,person.id,group));
+        return !(event.kind==="match"&&group==="players"&&higherInvitedMatch(event,person,day))&&
+          (!eligibility(event,person,group)||Boolean(answerValue(event,person,group)||matchContact(event.id,person.id,group)));
       });
       return '<h3>'+(group==="players"?"団員":"コーチ")+'</h3>'+matchAttendanceTable(event,people,group,day);
     }).join("");
@@ -467,10 +468,34 @@
     return "";
   }
 
+  function categoryAge(event){
+    var category=String(event.category||"").normalize("NFKC").trim();
+    var match=/^U\s*[-−]?\s*(7|8|9|10|11|12)$/i.exec(category);
+    return match?Number(match[1]):0;
+  }
+
+  function higherInvitedMatch(event,person,day){
+    var age=categoryAge(event),preferred=null;
+    if(!age||!day)return null;
+    day.matches.forEach(function(match){
+      if(match.date!==event.date||match.calendarInactive||manuallyExcluded(match)||
+        categoryAge(match)<=(preferred?categoryAge(preferred):age)||
+        recruitmentDecision(match,person)!=="include"||matchRestriction(match,person,"include"))return;
+      preferred=match;
+    });
+    return preferred;
+  }
+
   function responseRestriction(event,person,day,group){
     group=group||audience;
-    return eligibility(event,person,group)||
-      (group==="players"&&event.kind!=="match"&&event.kind!=="activity"&&day?.matches.some(function(match){return !eligibility(match,person,group);})?"試合優先":"");
+    var restriction=eligibility(event,person,group);
+    if(restriction||group!=="players")return restriction;
+    if(event.kind==="match"){
+      var preferred=higherInvitedMatch(event,person,day);
+      return preferred?preferred.category+"の個別招集を優先":"";
+    }
+    return event.kind!=="activity"&&day?.matches.some(function(match){return !eligibility(match,person,group);})
+      ?"試合優先":"";
   }
 
   function cancelledMatchPracticeUpdates(days, cancelled, roster, hasPracticeAnswer){
@@ -538,7 +563,7 @@
   }
 
   function needsMatchReview(match,person,day){
-    return audience==="players"&&!eligibility(match,person)&&!answerValue(match,person)&&
+    return audience==="players"&&canAnswer(match,person,day)&&!answerValue(match,person)&&
       day.practice.some(function(practice){return !eligibility(practice,person)&&answerValue(practice,person)==="attending";});
   }
 
@@ -731,7 +756,7 @@
     var practice=practiceEvents.map(function(event){return attendanceValue(event,person,day);}).filter(Boolean);
     var activityValues=activities.map(function(event){return answerValue(event,person);}).filter(Boolean);
     var activityMarks=activityValues.map(answerMark).join(" ");
-    var eligible=day.matches.filter(function(event){return !eligibility(event,person);});
+    var eligible=day.matches.filter(function(event){return canAnswer(event,person,day);});
     var answered=eligible.map(function(event){
       return {label:event.category||"試合",value:answerValue(event,person)};
     }).filter(function(answer){return answer.value;});
@@ -1138,7 +1163,8 @@
   function openRecruitment(event){
     if(!recruitmentReady)return;
     var record=recruitmentRows.get(event.id);
-    recruitmentEdit={event:event,revision:record?.revision||0,initial:new Map(),draft:new Map()};
+    var day={matches:eventForDate(event.date).filter(function(item){return item.kind==="match";})};
+    recruitmentEdit={event:event,day:day,revision:record?.revision||0,initial:new Map(),draft:new Map()};
     $("recruitment-event").textContent=dateLabel(event.date)+" "+eventName(event);
     $("recruitment-search").value="";
     $("recruitment-save-status").textContent="";
@@ -1146,6 +1172,7 @@
       var decision=recruitmentDecision(event,person);
       var restriction=matchRestriction(event,person,"default");
       var base=!restriction;
+      var preferred=higherInvitedMatch(event,person,day);
       var answer=answerValue(event,person,"players");
       var hasRecord=Boolean(answer||matchComment(matchContact(event.id,person.id,"players")));
       recruitmentEdit.initial.set(person.id,decision);
@@ -1158,7 +1185,8 @@
       }
       return '<label class="recruitment-member" data-recruit-person="'+esc(person.id)+'" data-search="'+
         esc(normalizeRecruitmentSearch([person.grade,person.name,person.kana].join(" ")))+'"><span>'+
-        esc(person.grade+" "+person.name)+(hasRecord?"<small>回答・連絡あり</small>":"")+'</span>'+
+        esc(person.grade+" "+person.name)+(hasRecord?"<small>回答・連絡あり</small>":"")+
+        (preferred?"<small>"+esc(preferred.category+"の個別招集を優先")+"</small>":"")+'</span>'+
         '<select aria-label="'+esc(person.name+"の招集区分")+'">'+options.map(function(option){
           return '<option value="'+option[0]+'"'+(decision===option[0]?" selected":"")+'>'+option[1]+'</option>';
         }).join("")+'</select></label>';
@@ -1185,7 +1213,7 @@
     var edit=recruitmentEdit;
     function total(decisions){
       return members.filter(function(person){
-        return !matchRestriction(edit.event,person,decisions.get(person.id));
+        return !matchRestriction(edit.event,person,decisions.get(person.id))&&!higherInvitedMatch(edit.event,person,edit.day);
       }).length;
     }
     $("recruitment-count").textContent="対象 "+total(edit.initial)+"名 → "+total(new Map([...edit.initial,...edit.draft]))+"名";
