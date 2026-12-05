@@ -1331,6 +1331,12 @@
   }
 }
 
+.role-count-button > .board-review {
+  grid-column: 1 / -1;
+  justify-self: center;
+  white-space: nowrap;
+}
+
 .event-role-counts .role-count-button + .role-count-button {
   border-block-start: 1px solid var(--board-line);
 }
