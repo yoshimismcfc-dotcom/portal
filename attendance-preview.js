@@ -562,9 +562,18 @@
     return !responseRestriction(event,person,day);
   }
 
+  function practiceReference(match,person,day,group=audience){
+    if(group!=="players"||match.kind!=="match"||!day||responseRestriction(match,person,day,group)||answerValue(match,person,group))return "";
+    var marks=day.practice.flatMap(function(practice){
+      if(eligibility(practice,person,group))return [];
+      var mark=answerMark(answerValue(practice,person,group));
+      return mark?[mark]:[];
+    });
+    return Array.from(new Set(marks)).join("・");
+  }
+
   function needsMatchReview(match,person,day){
-    return audience==="players"&&canAnswer(match,person,day)&&!answerValue(match,person)&&
-      day.practice.some(function(practice){return !eligibility(practice,person)&&answerValue(practice,person)==="attending";});
+    return Boolean(practiceReference(match,person,day));
   }
 
   function attendanceValue(event,person,day,group){
@@ -582,6 +591,7 @@
         var value=attendanceValue(event,person,day,group);
         total.eligible++;
         if(ANSWERS.some(function(answer){return answer.value===value;}))total[value]++;
+        else if(practiceReference(event,person,day,group))total.review=(total.review||0)+1;
       });
     });
     return total;
@@ -651,11 +661,13 @@
             (group==="coaches"?staffCoachesReady:rosterState.startsWith("名簿から")));
           var total=countAnswers([event],roster,day,group);
           var label=title+"の"+roleName(group)+"の出欠集計。"+(ready?
-            (group==="players"?"対象 "+total.eligible+"人、":"")+responseCountText(total):"集計待ち");
+            (group==="players"?"対象 "+total.eligible+"人、":"")+responseCountText(total)+
+              (total.review?"、試合の回答要確認 "+total.review+"人":""):"集計待ち");
           return '<button type="button" class="category-count-button role-count-button" data-count-event="'+esc(event.id)+
             '" data-count-date="'+esc(day.date)+'" data-count-kind="'+kind+'" data-count-group="'+group+
             '" aria-haspopup="dialog" aria-label="'+esc(label)+'"><span class="role-count-label">'+roleName(group)+'</span>'+
-            '<span class="category-count-values" aria-hidden="true">'+(ready?compactCountMarks(total):"集計待ち")+'</span></button>';
+             '<span class="category-count-values" aria-hidden="true">'+(ready?compactCountMarks(total):"集計待ち")+'</span>'+
+            (ready&&total.review?'<small class="board-review" aria-hidden="true">要確認 '+total.review+'人</small>':"")+'</button>';
         }).join("")+'</div>';
     }).join("");
   }
@@ -1044,12 +1056,12 @@
         var eventHeading=match?calendarLink(event.date,calendarIcon+'<span>'+esc(title)+'</span>',"entry-match-link",event.id,title+"の詳細をカレンダーで開く"):esc(title);
         var coachPractice=audience==="coaches"&&!match&&event.kind!=="activity"&&day.matches.length>0;
         var practiceLocked=coachPractice&&day.matches.some(function(item){return answerValue(item,person)==="attending";});
-        var review=match&&needsMatchReview(event,person,day);
+        var review=match?practiceReference(event,person,day):"";
         var choices=ANSWERS.concat({value:"",label:"未回答"});
         return '<article class="response-entry-card '+(match?"is-match":"")+'"'+(review?' data-needs-review="true"':"")+'>'+
           '<div class="entry-card-heading"><span class="entry-kind">'+eventKindLabel(event)+'</span><h4>'+eventHeading+'</h4></div>'+
           (event.startTime||event.descriptionTime||event.place?'<p class="entry-card-meta">'+esc([event.startTime||event.descriptionTime,event.place].filter(Boolean).join(" ・ "))+'</p>':"")+
-          (review?'<p class="entry-review"><strong>要確認</strong> 練習に○で回答済みです。試合の出欠を入力してください。</p>':"")+
+          (review?'<p class="entry-review"><strong>試合の出欠を確認</strong> 先に入力した練習の回答は '+esc(review)+' です。下から試合の出欠を選んでください。</p>':"")+
           (coachPractice?'<p class="entry-review" data-coach-practice-note role="status"'+
             (practiceLocked?"":" hidden")+'><strong>× 不参加</strong> 同じ日の試合に参加するため、練習は自動で不参加になります。</p>':"")+
           '<div class="entry-answer-options" role="group" aria-label="'+esc(title+"の出欠")+'"'+
@@ -1435,6 +1447,8 @@
       return '<tr class="match-attendance-total"><th scope="row">'+esc((answerMark(answer.value)+" "+answer.label).trim())+
         '</th><td>'+count+'人</td><td></td></tr>';
     }).join("");
+    var reviewCount=peopleByAnswer.get("").filter(function(person){return Boolean(practiceReference(event,person,day,group));}).length;
+    if(reviewCount)totals+='<tr class="match-attendance-total"><th scope="row">試合の回答要確認</th><td>'+reviewCount+'人</td><td>未回答の内数</td></tr>';
     var rows=answers.flatMap(function(answer){
       return peopleByAnswer.get(answer.value).map(function(person){
         var value=answer.value,label=answer.label;
@@ -1446,8 +1460,10 @@
             '" data-participant-group="'+group+'" aria-label="'+esc(person.name+"の出欠を編集")+'">'+name+'</button>';
         }
         var contact=matchComment(matchContact(event.id,person.id,group));
+        var reference=practiceReference(event,person,day,group);
         return '<tr><th scope="row" class="match-attendance-name">'+name+
-          '</th><td data-value="'+esc(value)+'" aria-label="'+esc(label)+'">'+esc(answerMark(value)?answerMark(value)+" "+label:label)+'</td>'+
+          '</th><td data-value="'+esc(value)+'" aria-label="'+esc(label+(reference?"、要確認（練習 "+reference+"）":""))+'">'+esc(answerMark(value)?answerMark(value)+" "+label:label)+
+            (reference?'<br><small>要確認（練習 '+esc(reference)+'）</small>':"")+'</td>'+
           '<td class="participant-contact-cell">'+(contact?
             '<details class="participant-contact"><summary>'+esc(contact)+'</summary></details>':"—")+'</td></tr>';
       });

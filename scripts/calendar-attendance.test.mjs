@@ -715,3 +715,20 @@ assert.equal(preview.countAnswers([ownMatch],[priorityPlayer],{...priorityDay,ma
 assert.equal(preview.countAnswers([ownMatch],[priorityPlayer],{...priorityDay,matches:[ownMatch,{...invitedMatch,title:"女子のみ"}]},"players").attending,1);
 preview.setRecruitment([]);
 assert.equal(preview.countAnswers([ownMatch],[priorityPlayer],priorityDay,"players").attending,1);
+
+const referenceMatch={id:"added-u12",kind:"match",category:"U12",date:"2026-12-12",targetGrades:["6年","5年"],title:"U12 試合"};
+const referencePractice={id:"day_2026-12-12",kind:"practice",date:referenceMatch.date};
+const referenceDay={date:referenceMatch.date,matches:[referenceMatch],practice:[referencePractice],activities:[]};
+const referencePlayers=["6年","5年","5年"].map((grade,index)=>({id:"reference-"+index,grade,name:"練習回答 "+index}));
+preview.useGroup("players");
+preview.state.answers[referencePractice.id]={players:Object.fromEntries(referencePlayers.map((person,index)=>
+  [person.id,{value:["attending","maybe","absent"][index]}]))};
+assert.equal(preview.countAnswers([referencePractice],referencePlayers,referenceDay,"players").eligible,0);
+assert.deepEqual({...preview.countAnswers([referenceMatch],referencePlayers,referenceDay,"players")},
+  {eligible:3,attending:0,maybe:0,absent:0,review:3});
+assert.match(preview.matchAttendanceTable(referenceMatch,referencePlayers,"players",referenceDay,true),/試合の回答要確認[\s\S]*?練習 ○[\s\S]*?練習 △[\s\S]*?練習 ×/);
+assert.match(preview.renderEntryDay(referenceDay,referencePlayers[2],true),/練習の回答は × です/);
+preview.state.answers[referenceMatch.id]={players:{[referencePlayers[0].id]:{value:"attending"}}};
+assert.deepEqual({...preview.countAnswers([referenceMatch],referencePlayers,referenceDay,"players")},
+  {eligible:3,attending:1,maybe:0,absent:0,review:2});
+assert.equal(preview.state.answers[referencePractice.id].players[referencePlayers[0].id].value,"attending");
