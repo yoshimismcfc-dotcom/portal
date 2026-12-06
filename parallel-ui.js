@@ -2,7 +2,7 @@
   "use strict";
   const model=window.SMCParallelTournament;
   const keyPrefix="parallel_";
-  const mapUrl="assets/yoshimi-fureai-venue-guide-v2.svg";
+  const mapUrl="assets/yoshimi-fureai-venue-3-courts.svg";
   const el=(tag,content)=>Object.assign(document.createElement(tag),content===undefined?{}:{textContent:content});
   function add(parent,tag,content){const item=el(tag,content);parent.append(item);return item;}
   function button(parent,label,action){
@@ -120,7 +120,7 @@
     const filter=select(menu,"カテゴリー",[["all","すべて"],...categories.map(c=>[c.id,c.name])],"all");
     button(menu,"進行表を設定",()=>edit(group,key));
     if(group.venueMap==="fureai-v2"){
-      const map=link(menu,"会場配置図 ver.2",mapUrl);map.target="_blank";map.rel="noopener";
+      const map=link(menu,"会場配置図（3面）",mapUrl);map.target="_blank";map.rel="noopener";
     }
     const panel=add(root,"div");
     const print=button(menu,"印刷・PDF",()=>{const table=panel.querySelector("table");if(table)printBoard(group,table);});
@@ -179,7 +179,7 @@
       add(dialog,"h2","全体の進行表を設定");
       const form=add(dialog,"form");
       const title=field(form,"進行表の名前","text",draft.title);title.required=true;title.maxLength=100;
-      const map=select(form,"会場配置図",[["none","なし"],["fureai-v2","吉見ふれあい広場 ver.2（A・B1・B2面）"]],draft.venueMap||"none");
+      const map=select(form,"会場配置図",[["none","なし"],["fureai-v2","吉見ふれあい広場（3面｜A・B1・B2）"]],draft.venueMap||"none");
       const cards=add(form,"div");
       const editors=[];
       const status=add(form,"p");status.setAttribute("role","status");
@@ -289,7 +289,7 @@
     button(slot,"＋ カテゴリーを追加",()=>edit(fresh(),key));
     if(preset){
       button(slot,"吉見フェスの3面設定を使う",()=>edit({...fresh(),...preset},key));
-      const map=link(slot,"会場配置図 ver.2",mapUrl);map.target="_blank";map.rel="noopener";
+      const map=link(slot,"会場配置図（3面）",mapUrl);map.target="_blank";map.rel="noopener";
     }
   }
   window.SMCParallelDashboard={setup};
