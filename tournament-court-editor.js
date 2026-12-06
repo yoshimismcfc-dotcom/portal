@@ -5,7 +5,6 @@ var tournamentCourtOwner="";
 var tournamentTeamBlockCount=2;
 var tournamentTimeline=[];
 var tournamentCourtIssues=[];
-var tournamentMapTemplate;
 
 function currentCourtConfig(){
   return tournamentCourtConfig;
@@ -207,25 +206,6 @@ function savedPeerTimeline(config){
   }catch(error){return [];}
 }
 
-async function resolveCourtMapImage(src,metadata){
-  if(!src.endsWith("yoshimi-fureai-venue-guide-v2.svg"))return src;
-  if(!tournamentMapTemplate){
-    tournamentMapTemplate=fetch(src+"?v=20261130-2").then(function(response){
-      if(!response.ok)throw Error("吉見フェスの配置図を読み込めませんでした。");
-      return response.text();
-    }).catch(function(error){tournamentMapTemplate=null;throw error;});
-  }
-  var svg=new DOMParser().parseFromString(await tournamentMapTemplate,"image/svg+xml");
-  ["a","b1","b2"].forEach(function(id,index){
-    var label=svg.getElementById("category-"+id);
-    if(label){
-      var category=metadata.courts[index]?.category||"";
-      label.textContent=id==="b1"&&category?category+"・本部側":category;
-    }
-  });
-  return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(svg.documentElement));
-}
-
 function readCourtMapImage(src){
   return new Promise(function(resolve,reject){
     var image=new Image();
@@ -235,12 +215,18 @@ function readCourtMapImage(src){
   });
 }
 async function drawCourtMapPdfPage(pdf,src,metadata){
-  var image=await readCourtMapImage(await resolveCourtMapImage(src,metadata));
+  var image=await readCourtMapImage(src);
   if(document.fonts?.ready)await document.fonts.ready;
   var canvas=document.createElement("canvas");
   canvas.width=2800;canvas.height=1980;
   var ctx=canvas.getContext("2d",{alpha:false});
   ctx.fillStyle="#fff";ctx.fillRect(0,0,2800,1980);
+  if(Object.values(SMCTournamentCourts.venueMaps).includes(src)){
+    // 共通会場図はA4横の完成レイアウトをそのまま1ページに配置する。
+    ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    pdf.addImage(canvas.toDataURL("image/jpeg",.98),"JPEG",0,0,297,210);
+    return;
+  }
   ctx.fillStyle="#142846";
   ctx.fillRect(80,80,2640,12);
   var imageBox={x:80,y:150,width:1660,height:1740};

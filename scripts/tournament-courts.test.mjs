@@ -30,7 +30,8 @@ assert.deepEqual([...new Set(withFixed.rows.map(row=>row.court))].sort(),["B1面
 assert.equal(withFixed.rows.find(row=>row.id===moved.id).start,courts.minute("11:15"));
 assert.equal(withFixed.rows.find(row=>row.id===moved.id).court,"B2面");
 assert.ok(withFixed.rows.every(row=>row.end<=600||row.start>=630));
-assert.match(courts.mapSource(shared),/venue-guide-v2\.svg$/);
+assert.match(courts.mapSource(shared),/venue-3-courts\.svg$/);
+assert.match(courts.mapSource({map:"fureai-v1",names:["A面","B面"]}),/venue-2-courts\.svg$/);
 assert.equal(courts.mapSource({...shared,names:["A面","B面","C面"]}),"");
 assert.equal(courts.safeImage("data:image/svg+xml;base64,AAAA"),"");
 

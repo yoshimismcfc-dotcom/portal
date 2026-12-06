@@ -2,7 +2,10 @@
   "use strict";
   const defaultNames = ["A面", "B面", "C面", "D面"];
   const festivalNames = ["A面", "B1面", "B2面"];
-  const presetMap = "assets/yoshimi-fureai-venue-guide-v2.svg";
+  const venueMaps = Object.freeze({
+    "fureai-v1": "assets/yoshimi-fureai-venue-2-courts.svg",
+    "fureai-v2": "assets/yoshimi-fureai-venue-3-courts.svg",
+  });
   const normalize = value => String(value || "").normalize("NFKC").replace(/\s+/g, "").toLowerCase();
   const clock = minutes => String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
   function minute(value) {
@@ -30,9 +33,9 @@
       /^data:image\/(?:jpeg|png);base64,[a-z\d+/]+={0,2}$/i.test(value) ? value : "";
   }
   function mapSource(config) {
-    if(config.map==="fureai-v1")return config.names.join("|")==="A面|B面"?"assets/yoshimi-fureai-venue-guide.png":"";
+    if(config.map==="fureai-v1")return config.names.join("|")==="A面|B面"?venueMaps[config.map]:"";
     if (config.map !== "fureai-v2") return safeImage(config.map);
-    return config.names.join("|") === festivalNames.join("|") ? presetMap : "";
+    return config.names.join("|") === festivalNames.join("|") ? venueMaps[config.map] : "";
   }
   function courtIndex(match, names) {
     if (Number.isInteger(match.courtIndex)) return match.courtIndex;
@@ -172,7 +175,7 @@
       throw error;
     } finally { clearTimeout(timer); }
   }
-  const api = { defaultNames, festivalNames, normalize, clock, minute, settings, safeImage, mapSource, courtIndex, collision, matchTiming, eligibleCourtIndexes, plan, saveEntry };
+  const api = { defaultNames, festivalNames, normalize, clock, minute, settings, safeImage, venueMaps, mapSource, courtIndex, collision, matchTiming, eligibleCourtIndexes, plan, saveEntry };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SMCTournamentCourts = api;
 })(globalThis);

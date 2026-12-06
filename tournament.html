@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261201-1">
+  <meta name="app-version" content="20261206-1">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -16,8 +16,8 @@
   <script src="tournament-scheduler.js"></script>
   <script src="tournament-guidelines.js"></script>
   <link rel="stylesheet" href="tournament-courts.css">
-  <script src="tournament-courts.js?v=20261203-1"></script>
-  <script src="tournament-court-editor.js?v=20261203-1"></script>
+  <script src="tournament-courts.js?v=20261206-1"></script>
+  <script src="tournament-court-editor.js?v=20261206-1"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <style>
@@ -616,8 +616,8 @@
       <div class="venue-map-choice-heading">🗺️ PDFに会場案内図を付けますか？</div>
       <label class="guideline-venue-select" for="guideline-venue-map">会場配置図を選ぶ
         <select class="form-control" id="guideline-venue-map" onchange="chooseGuidelineVenueMap()">
-          <option value="standard">吉見ふれあい広場（標準 A・B面）</option>
-          <option value="festival">吉見フェス ver.2（A・B1・B2面）</option>
+          <option value="standard">吉見ふれあい広場（2面｜A・B）</option>
+          <option value="festival">吉見ふれあい広場（3面｜A・B1・B2）</option>
           <option value="custom" disabled>選んだ画像</option>
         </select>
       </label>
@@ -1919,23 +1919,18 @@ var _guidelineMapPreviewUrl="";
 var _guidelineMapPreviewSrc="";
 
 function guidelineVenueMapSelection(){
-  var config=currentCourtConfig(),choice=gv("guideline-venue-map"),metadata=currentMapMetadata();
-  metadata.title=gv("y-title");
-  metadata.date=fmtDate(guidelineStandardContent("meta","date")||gv("t-date"));
-  metadata.venue=guidelineStandardContent("meta","place")||metadata.venue;
+  var choice=gv("guideline-venue-map"),maps=SMCTournamentCourts.venueMaps;
   if(choice==="festival"){
-    var src=SMCTournamentCourts.mapSource({names:SMCTournamentCourts.festivalNames,map:"fureai-v2"});
-    if(config.names.join("|")!==SMCTournamentCourts.festivalNames.join("|")||!config.allocation.some(Boolean)){
-      metadata.courts=SMCTournamentCourts.festivalNames.map(function(name,index){
-        return {name:name,category:index===0?"U9":"U7"};
-      });
-    }
-    return {title:"吉見フェス ver.2（A・B1・B2面）",src:src,portrait:false,metadata:metadata};
+    return {title:"吉見ふれあい広場（3面｜A・B1・B2）",src:maps["fureai-v2"],filename:"吉見ふれあい広場_会場配置図_3面_A4横.pdf"};
   }
   if(choice==="custom"){
-    return {title:"選んだ画像",src:SMCTournamentCourts.safeImage(gv("guideline-venue-image")),portrait:false,metadata:metadata};
+    var metadata=currentMapMetadata();
+    metadata.title=gv("y-title");
+    metadata.date=fmtDate(guidelineStandardContent("meta","date")||gv("t-date"));
+    metadata.venue=guidelineStandardContent("meta","place")||metadata.venue;
+    return {title:"選んだ画像",src:SMCTournamentCourts.safeImage(gv("guideline-venue-image")),metadata:metadata};
   }
-  return {title:"吉見ふれあい広場（標準 A・B面）",src:"assets/yoshimi-fureai-venue-guide.png",portrait:true,metadata:metadata};
+  return {title:"吉見ふれあい広場（2面｜A・B）",src:maps["fureai-v1"],filename:"吉見ふれあい広場_会場配置図_2面_A4横.pdf"};
 }
 
 function chooseGuidelineVenueMap(){
@@ -1986,7 +1981,7 @@ async function exportGuidelineVenueMapPdf(){
     if(!window.jspdf?.jsPDF)throw Error("PDF作成機能が読み込まれていません。");
     var pdf=new window.jspdf.jsPDF({format:"a4",orientation:"landscape",unit:"mm",compress:true});
     await drawCourtMapPdfPage(pdf,selection.src,selection.metadata);
-    showPdfReadyModal(pdf.output("blob"),safePdfFilename(selection.metadata.title)+"_会場配置図_A4横.pdf","A4横・1ページ");
+    showPdfReadyModal(pdf.output("blob"),selection.filename||safePdfFilename(selection.metadata.title)+"_会場配置図_A4横.pdf","A4横・1ページ");
   }catch(error){alert(error.message);}
   finally{
     button.removeAttribute("aria-busy");
@@ -2009,7 +2004,7 @@ async function updateGuidelineMapPreview(selection,enabled){
   }
   status.textContent="配置図を読み込んでいます…";
   try{
-    var src=await resolveCourtMapImage(selection.src,selection.metadata);
+    var src=selection.src;
     if(request!==_guidelineMapPreviewRequest)return;
     var url=src;
     if(src.startsWith("data:")){
@@ -2025,7 +2020,7 @@ async function updateGuidelineMapPreview(selection,enabled){
     }
     image.src=url;link.href=url;
     image.hidden=false;link.hidden=false;
-    status.textContent=(selection.portrait?"A4縦":"A4横")+"でPDFの最後に追加します。";
+    status.textContent="A4横でPDFの最後に追加します。";
   }catch(error){
     if(request===_guidelineMapPreviewRequest)status.textContent="配置図を表示できませんでした。通信状態を確認してください。";
   }
@@ -2047,35 +2042,10 @@ function updateVenueMapOption(){
   if(state)state.textContent=enabled?"選択中："+selection.title:"現在：大会要項のみ";
   if(button)button.textContent=enabled?"📄 要項＋会場配置図をPDFで作成":"📄 要項をA4縦PDFで作成";
 }
-function loadVenueMapImage(){
-  return new Promise(function(resolve,reject){
-    var image=new Image();
-    image.decoding="async";
-    image.onload=function(){resolve(image);};
-    image.onerror=function(){reject(new Error("会場案内図を読み込めませんでした。通信状態を確認して、もう一度お試しください。"));};
-    // SVGは一部端末のダークモードで配色が変換されるため、白背景を固定した印刷用PNGを使う。
-    image.src="assets/yoshimi-fureai-venue-guide.png?v=20260810-20";
-  });
-}
 async function addVenueMapPage(pdf,selection=guidelineVenueMapSelection()){
   if(!selection.src)throw new Error("大会要項の欄で会場配置図を選んでください。");
-  if(!selection.portrait){
-    pdf.addPage("a4","landscape");
-    await drawCourtMapPdfPage(pdf,selection.src,selection.metadata);
-    return;
-  }
-  var image=await loadVenueMapImage();
-  var canvas=document.createElement("canvas");
-  canvas.width=2480;canvas.height=3508;
-  var context=canvas.getContext("2d",{alpha:false});
-  context.globalCompositeOperation="copy";
-  context.fillStyle="#fff";context.fillRect(0,0,canvas.width,canvas.height);
-  context.globalCompositeOperation="source-over";
-  context.imageSmoothingEnabled=true;context.imageSmoothingQuality="high";
-  context.drawImage(image,0,0,canvas.width,canvas.height);
-  pdf.addPage("a4","portrait");
-  pdf.setFillColor(255,255,255);pdf.rect(0,0,210,297,"F");
-  pdf.addImage(canvas.toDataURL("image/jpeg",.98),"JPEG",0,0,210,297,undefined,"FAST");
+  pdf.addPage("a4","landscape");
+  await drawCourtMapPdfPage(pdf,selection.src,selection.metadata);
 }
 function showPdfReadyModal(blob,filename,pageLabel){
   if(_pdfReadyUrl)URL.revokeObjectURL(_pdfReadyUrl);
@@ -2229,7 +2199,7 @@ async function exportA4Pdf(kind){
       pdf.addImage(canvas.toDataURL("image/jpeg",.94),"JPEG",x,margin,drawWidth,drawHeight,undefined,"FAST");
     }
     if(includeVenueMap)await addVenueMapPage(pdf,venueMap);
-    var filename=safePdfFilename(isSchedule?gv("t-title"):gv("y-title"))+(isSchedule?"_対戦表・順位表_A4縦1枚.pdf":(includeVenueMap?"_大会要項・会場案内_A4縦.pdf":"_大会要項_A4縦.pdf"));
+    var filename=safePdfFilename(isSchedule?gv("t-title"):gv("y-title"))+(isSchedule?"_対戦表・順位表_A4縦1枚.pdf":(includeVenueMap?"_大会要項・会場案内_A4.pdf":"_大会要項_A4縦.pdf"));
     var finalPageLabel=includeVenueMap?"A4・全"+pdf.getNumberOfPages()+"ページ":pageLabel;
     showPdfReadyModal(pdf.output("blob"),filename,finalPageLabel);
   }catch(error){
