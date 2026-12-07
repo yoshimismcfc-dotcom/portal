@@ -38,6 +38,7 @@ function openAgendaEditor(title,fields,job){
 }
 $("agendaCancel").onclick=()=>{if(!agendaPending){$("agendaDialog").close();agendaJob=null;}};
 $("agendaDialog").addEventListener("cancel",e=>{if(agendaPending)e.preventDefault();else agendaJob=null});
+$("agendaDialog").addEventListener("close",()=>{if(!agendaPending)refreshAgenda();});
 $("agendaEditForm").onsubmit=async e=>{
  e.preventDefault();if(!canAgendaWrite()||!agendaJob||agendaJob.meeting!==meeting||agendaJob.ref!==agendaRef)return;
  const values=Object.fromEntries(new FormData(e.target));agendaPending=true;updateAgendaStatus();$("agendaError").textContent="保存中…";
@@ -99,7 +100,7 @@ function refreshAgenda(){
  });
  addedEntries().forEach(([id,a],idx)=>{
  const d=el("details");d.className="mtopic added-topic";d.dataset.agendaId=id;d.open=oldOpen.has(id);
- const summary=el("summary",(topics.length+idx+1)+"．"+a.title);const state=el("span",a.status||"未協議");state.className="agenda-state";summary.append(state);d.append(summary);
+ const summary=el("summary",(topics.length+idx+1)+"．"+a.title);const state=el("span",a.status||"未協議");state.className="agenda-state";const count=el("span");count.className="topic-count";count.id="addedCount-"+id;summary.append(state,count);d.append(summary);
  const p=el("p",a.body||"まだ内容はありません。");p.className="added-body";d.append(p);
  if(agendaEditing){const b=el("button","議題を編集");b.type="button";b.className="no-print";b.onclick=()=>editAgenda(id,a.title,a.body||"",a.status||"未協議",true);d.append(b)}
  const actions=el("div");actions.className="doc-feedback no-print";const b=el("button","この議題に意見を追加");b.onclick=()=>{if(pending||editId)return;if($("body").value.trim()&&!confirm("入力中の内容を維持して対象議題を変更しますか？"))return;topicSelect.value=id;$("composer").scrollIntoView({behavior:"smooth"});};const view=el("button","意見を見る");view.className="secondary";view.onclick=()=>{filter.value=id;render();$("shared").scrollIntoView({behavior:"smooth"})};actions.append(b,view);d.append(actions);$("topics").append(d);[topicSelect,filter].forEach(sel=>sel.append(option(id,a.title)));
@@ -128,7 +129,7 @@ function renderDoc(i,original){
  });
  const source=el("details");source.className="doc-original";source.append(el("summary","原資料の文章を確認"),el("p",original));root.append(source);return root;
 }
-function initTopics(){topics.forEach((t,i)=>{const d=el("details");d.className="mtopic";d.dataset.agendaId=String(i);const summary=el("summary",(i+1)+"．"+t[0]);const count=el("span","意見・協議結果：読み込み中");count.className="topic-count";count.id="topicCount"+i;const state=el("span","未協議");state.className="agenda-state";summary.append(state,count);d.append(summary,renderDoc(i,t[1]));if(i===1){const panel=el("div");panel.innerHTML='<h3>団費シミュレーション</h3><label>年会費（円）<input id="annual" type="number" min="0" max="100000" value="2000"></label><label>年長人数（36名のうち）<input id="kids" type="number" min="0" max="36" value="0"></label><label>年長の年会費（円）<input id="ka" type="number" min="0" max="100000" value="0"></label><label>年長の保険料等（円）<input id="ki" type="number" min="0" max="100000" value="0"></label><label>兄弟割引対象の小学生数<input id="siblings" type="number" min="0" max="36" value="0"></label><label>一人あたり割引額（円）<input id="discount" type="number" min="0" max="100000" value="1000"></label><p id="calc" class="metric"></p><p id="calc2"></p>';d.append(panel)}const b=el("button","この議題に意見を追加");b.onclick=()=>{if(pending)return;if(editId || $("body").value.trim()){if(!confirm("入力中の内容を維持したまま対象議題を変更しますか？"))return;}if(editId)return;$("topic").value=String(i);$("composer").scrollIntoView({behavior:"smooth"})};b.className="no-print";const actions=el("div");actions.className="doc-feedback no-print";actions.append(b);const view=el("button","この議題の意見を見る");view.type="button";view.className="secondary";view.onclick=()=>{$("filter").value=String(i);render();$("shared").scrollIntoView({behavior:"smooth"})};actions.append(view);d.append(actions);$("topics").append(d);$("topic").append(option(String(i),t[0]));$("filter").append(option(String(i),t[0]))});$("topic").append(option("new","新しい議題"));$("filter").prepend(option("all","すべて"));$("filter").append(option("new","追加議題"));$("filter").value="all";const calc=()=>{const n=(id,max)=>Math.max(0,Math.min(max,Math.floor(Number($(id).value)||0)));const k=n("kids",36),p=36-k,a=n("annual",100000),s=n("siblings",p),disc=Math.min(a,n("discount",100000))*s,op=p*(12000+a)+k*n("ka",100000)-disc,ins=p*1000+k*n("ki",100000);$("calc").textContent="運営収入 "+op.toLocaleString()+"円";$("calc2").textContent="集金総額 "+(op+ins).toLocaleString()+"円（保険料等 "+ins.toLocaleString()+"円、割引 "+disc.toLocaleString()+"円）"};["annual","kids","ka","ki","siblings","discount"].forEach(id=>$(id).addEventListener("input",calc));calc()}initTopics();
+function initTopics(){topics.forEach((t,i)=>{const d=el("details");d.className="mtopic";d.dataset.agendaId=String(i);const summary=el("summary",(i+1)+"．"+t[0]);const count=el("span","意見・協議結果：読み込み中");count.className="topic-count";count.id="topicCount"+i;const state=el("span","未協議");state.className="agenda-state";summary.append(state,count);d.append(summary,renderDoc(i,t[1]));if(i===1){const panel=el("div");panel.innerHTML='<h3>団費シミュレーション</h3><label>年会費（円）<input id="annual" type="number" min="0" max="100000" value="2000"></label><label>年長人数（36名のうち）<input id="kids" type="number" min="0" max="36" value="0"></label><label>年長の年会費（円）<input id="ka" type="number" min="0" max="100000" value="0"></label><label>年長の保険料等（円）<input id="ki" type="number" min="0" max="100000" value="0"></label><label>兄弟割引対象の小学生数<input id="siblings" type="number" min="0" max="36" value="0"></label><label>一人あたり割引額（円）<input id="discount" type="number" min="0" max="100000" value="1000"></label><p id="calc" class="metric"></p><p id="calc2"></p>';d.append(panel)}const b=el("button","この議題に意見を追加");b.onclick=()=>{if(pending)return;if(editId || $("body").value.trim()){if(!confirm("入力中の内容を維持したまま対象議題を変更しますか？"))return;}if(editId)return;$("topic").value=String(i);$("composer").scrollIntoView({behavior:"smooth"})};b.className="no-print";const actions=el("div");actions.className="doc-feedback no-print";actions.append(b);const view=el("button","この議題の意見を見る");view.type="button";view.className="secondary";view.onclick=()=>{$("filter").value=String(i);render();$("shared").scrollIntoView({behavior:"smooth"})};actions.append(view);d.append(actions);$("topics").append(d);$("topic").append(option(String(i),t[0]));$("filter").append(option(String(i),t[0]))});$("topic").append(option("new","旧追加議題・その他"));$("filter").prepend(option("all","すべて"));$("filter").append(option("new","追加議題"));$("filter").value="all";const calc=()=>{const n=(id,max)=>Math.max(0,Math.min(max,Math.floor(Number($(id).value)||0)));const k=n("kids",36),p=36-k,a=n("annual",100000),s=n("siblings",p),disc=Math.min(a,n("discount",100000))*s,op=p*(12000+a)+k*n("ka",100000)-disc,ins=p*1000+k*n("ki",100000);$("calc").textContent="運営収入 "+op.toLocaleString()+"円";$("calc2").textContent="集金総額 "+(op+ins).toLocaleString()+"円（保険料等 "+ins.toLocaleString()+"円、割引 "+disc.toLocaleString()+"円）"};["annual","kids","ka","ki","siblings","discount"].forEach(id=>$(id).addEventListener("input",calc));calc()}initTopics();
 $("expandTopics").onclick=()=>document.querySelectorAll(".mtopic").forEach(d=>d.open=true);
 $("collapseTopics").onclick=()=>document.querySelectorAll(".mtopic").forEach(d=>d.open=false);
 try { $("name").value = localStorage.getItem("smc-meeting-display-name") || ""; } catch (_) {}
@@ -147,6 +148,7 @@ function render() {
   const all=Object.values(records).filter(p=>p && typeof p==="object");
   $("newCount").textContent=agendaLoaded?String(addedEntries().length):"—";
   $("resultCount").textContent=loaded?String(all.filter(p=>p.kind==="協議結果").length):"—";
+  addedEntries().forEach(([id])=>{const count=$("addedCount-"+id);if(count)count.textContent=loaded?"意見・協議結果："+all.filter(p=>p.topic===id).length+"件":"意見・協議結果：未取得";});
   topics.forEach((_,i)=>$("topicCount"+i).textContent=loaded?"意見・協議結果："+all.filter(p=>p.topic===String(i)).length+"件":"意見・協議結果：未取得");
   if(loaded){const results=all.filter(p=>p.kind==="協議結果");if(!results.length)decisions.append(el("p","まだ協議結果はありません。"));results.forEach(p=>{const card=el("article");card.className="post";card.append(el("strong",topicLabel(p.topic)),el("p",p.body),el("p","担当："+(p.owner||"未定")+" ／ 期限："+(p.due||"未定")));decisions.append(card);});}else decisions.append(el("p",loadFailed?"読み込めませんでした。":"読み込み中…"));
   if (!loaded) {
@@ -243,7 +245,8 @@ function listen() {
 }
 
 function openMeeting(id) {
-  if(agendaPending||$("agendaDialog").open){$("meetingid").value=meeting;return;}
+  if(pending||agendaPending||$("agendaDialog").open){$("meetingid").value=meeting;return;}
+  if(id!==meeting&&($("body").value.trim()||editId)&&!confirm("入力中の投稿を破棄して別の会議を開きますか？")){$("meetingid").value=meeting;return;}
   meeting = id;
   const select = $("meetingid");
   if (!Array.from(select.options).some(item => item.value === id)) select.append(option(id, id));
@@ -333,6 +336,7 @@ onFirebaseReady(database => {
 });
 setTimeout(() => {
   if (!db) {
+    agendaFailed=true;updateAgendaStatus();
     loadFailed = true;
     render();
     updateConnection();
