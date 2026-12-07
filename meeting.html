@@ -1,5 +1,203 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>コーチミーティング｜吉見SMC</title><script src="firebase-config.js"></script><link rel="stylesheet" href="common.css"><script src="common.js" defer></script><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>コーチミーティング｜吉見SMC</title><script src="firebase-config.js"></script><link rel="stylesheet" href="common.css"><script src="common.js"></script><style>
 .meeting{max-width:850px;margin:auto;padding:16px;line-height:1.7;color:var(--ink,#eef4fa)}.meeting *{box-sizing:border-box}.meeting h1{font-size:1.65rem;margin:0}.meeting h2{font-size:1.15rem}.mhero{background:#204d3d;color:white;border-radius:16px;padding:20px;margin:12px 0}.mpanel,.mtopic{background:var(--surface-lt,#243144);border:1px solid var(--line-2,#526475);border-radius:12px;padding:16px;margin:12px 0;overflow-wrap:anywhere}.meeting label{display:block;font-weight:bold;margin:12px 0 4px}.meeting input,.meeting textarea,.meeting select{width:100%;font:inherit;font-size:16px;color:inherit;background:var(--surface,#152336);border:1px solid var(--line-2,#8191a2);border-radius:8px;padding:10px;min-height:44px}.meeting button{font:inherit;font-weight:700;min-height:44px;padding:9px 14px;border-radius:8px;border:1px solid #719685;background:#204d3d;color:white;cursor:pointer;margin:4px 3px 4px 0}.meeting button:disabled{opacity:.5;cursor:not-allowed}.meeting summary{cursor:pointer;font-weight:bold;min-height:44px;display:list-item;padding:8px 0}.meeting .muted{font-size:.87rem;opacity:.85}.meeting .post{border-top:1px solid var(--line-2,#526475);padding:12px 0;white-space:pre-wrap}.meeting .nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.meeting .metric{font-size:1.5rem;font-weight:800}.meeting .tablewrap{overflow-x:auto}.meeting table{width:100%;border-collapse:collapse;font-size:.9rem}.meeting td,.meeting th{padding:8px;border:1px solid var(--line-2,#526475);text-align:left}.meeting th{background:#204d3d;color:white}body[data-theme=light] .meeting{color:#183529}body[data-theme=light] .meeting input,body[data-theme=light] .meeting textarea,body[data-theme=light] .meeting select{background:white;color:#183529}body[data-theme=light] .meeting .mpanel,body[data-theme=light] .meeting .mtopic{background:#fff;border-color:#c9d9d1}@media print{header,footer,.no-print,#gate,#composer,button{display:none!important}.meeting{color:#111!important;max-width:none;padding:0}.mpanel,.mtopic{background:white!important;break-inside:avoid;color:#111!important}.mhero{background:white;color:#111}.meeting summary{color:#111}} 
-</style></head><body><header class="site-header"></header><main class="meeting"><a href="index.html">ホームに戻る</a><div class="mhero"><small>YOSHIMI SMC · 2027年度</small><h1>コーチミーティング</h1><p>提案・協議資料（案）｜決定事項ではありません</p></div><section class="mpanel" id="gate"><h2>コーチ専用ログイン</h2><p>内部資料と投稿を保護するため、許可されたコーチアカウントでログインしてください。</p><form id="login"><label for="email">メールアドレス</label><input id="email" type="email" autocomplete="username" required><label for="password">パスワード</label><input id="password" type="password" autocomplete="current-password" required><button>ログイン</button></form><p id="authstatus" role="status">接続を確認中…</p></section><section id="app" hidden><div class="mpanel no-print"><strong id="sync" role="status">接続確認中</strong><p><button id="share">URLを共有</button><button id="print">印刷・PDF保存</button><button id="logout">ログアウト</button></p><label for="meetingid">会議</label><select id="meetingid"><option value="2027-planning">2027年度運営に向けた会議</option></select><label for="newid">別の会議を開く（英数字・ハイフン）</label><input id="newid" maxlength="40" placeholder="例：2027-04"><button id="openmeeting">開く</button></div><div id="topics"></div><section class="mpanel" id="composer"><h2>意見・議題・協議結果を追加</h2><form id="postform"><label for="topic">対象議題</label><select id="topic"></select><label for="kind">種類</label><select id="kind"><option>意見・提案</option><option>確認事項</option><option>賛成</option><option>反対</option><option>保留</option><option>協議結果</option></select><label for="name">コーチ名</label><input id="name" maxlength="50" required><label for="body">内容（追加議題の場合は題名も記入）</label><textarea id="body" rows="5" maxlength="3000" required></textarea><label for="owner">担当者（任意）</label><input id="owner" maxlength="100"><label for="due">期限（任意）</label><input id="due" type="date"><button id="save" disabled>クラウドに保存</button><button id="cancel" type="button" hidden>編集を取り消す</button><p id="saveStatus" role="status"></p></form></section><section class="mpanel"><h2>共有された意見・議事録</h2><label for="filter">表示する議題</label><select id="filter"></select><div id="posts"></div></section></section></main><footer class="site-footer"></footer><script>
-"use strict";const $=id=>document.getElementById(id);const topics=[["備品購入","GKユニフォーム：正・副各2着、基本4着40,000円、高・低学年別なら最大8着80,000円。テント同一型式2張60,000円、救急セット3組15,000円、暑さ対策10,000円。ビブスは個人所有のため購入対象外。仮予算合計125,000円／165,000円。サイズ、色、既存備品、見積担当、保管・補充方法を協議。"],["団費・年会費","小学生月額1,000円、年長団費無料。年会費2,000円を基本とし、収支不足と兄弟割引は年会費で調整。保険料等1,000円程度は別管理。半年集金案。36名全員小学生・割引前の現行集金582,000円（高学年21名、低学年15名の仮定）。A案540,000円、B案558,000円、C案576,000円。年会費・保険料の実費、年長の取扱い、前年度決算、途中入退団を確認。"],["運営・担当コーチ体制","代表：団全体統括・対外調整。監督：指導方針・配置。主催大会会計：収支・報告。高学年・低学年コーチ：指導・試合調整。審判部：手配・資格支援。事務局：登録・連絡・大会申込・情報管理。顧問：助言・地域連携。団会計担当、兼任、主担当・サポート、同日複数試合、欠席時代替を協議。役職・氏名は担当フォルダで確認。予定人数36名（新6年3、新5年4、新4年14、新3年9、新2年5、新1年・年長1、内訳要確認）。"],["団員募集・体験会","新1年・年長を最優先、新6・5・2年も重点募集。4〜5月と秋の体験会案、友達参加デー、SNS、チラシ、女子募集、当番・費用・送迎の案内。募集担当、目標人数、体験後の案内を協議。"],["春合宿・卒団式・年間行事","2026年度末：2027年3月13〜14日、伊香保温泉とどろき（既存予約）。選手20名・大人10名予定、選手10,000円・大人15,000円案、参加費収入350,000円。補助60,000円・特別支出18,600円は要確認。配車、引率、救護、部屋割り、アレルギー、卒団式の日程・記念品・担当を協議。2027年度：春の体験会・親子サッカー、夏季行事、秋の体験会・自主大会、12月マラソン・蹴り納め、2028年1月初蹴り、3月合宿・卒団式（時期案）。"]];let db,auth,user,ref,records={},editId=null,online=false,allowed=false,admin=false,session=0;const base="coachMeetingsV1";let meeting="2027-planning";function el(tag,txt){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e}function option(v,t){const e=el("option",t);e.value=v;return e}function initTopics(){topics.forEach((t,i)=>{const d=el("details");d.className="mtopic";d.append(el("summary",(i+1)+"．"+t[0]),el("p",t[1]));if(i===1){const panel=el("div");panel.innerHTML='<h3>団費シミュレーション</h3><label>年会費（円）<input id="annual" type="number" min="0" max="100000" value="2000"></label><label>年長人数（36名のうち）<input id="kids" type="number" min="0" max="36" value="0"></label><label>年長の年会費（円）<input id="ka" type="number" min="0" max="100000" value="0"></label><label>年長の保険料等（円）<input id="ki" type="number" min="0" max="100000" value="0"></label><label>兄弟割引対象の小学生数<input id="siblings" type="number" min="0" max="36" value="0"></label><label>一人あたり割引額（円）<input id="discount" type="number" min="0" max="100000" value="1000"></label><p id="calc" class="metric"></p><p id="calc2"></p>';d.append(panel)}const b=el("button","この議題に意見を追加");b.onclick=()=>{$("topic").value=String(i);$("composer").scrollIntoView({behavior:"smooth"})};b.className="no-print";d.append(b);$("topics").append(d);$("topic").append(option(String(i),t[0]));$("filter").append(option(String(i),t[0]))});$("topic").append(option("new","新しい議題"));$("filter").prepend(option("all","すべて"));$("filter").append(option("new","追加議題"));$("filter").value="all";const calc=()=>{const n=(id,max)=>Math.max(0,Math.min(max,Math.floor(Number($(id).value)||0)));const k=n("kids",36),p=36-k,a=n("annual",100000),s=n("siblings",p),disc=Math.min(a,n("discount",100000))*s,op=p*(12000+a)+k*n("ka",100000)-disc,ins=p*1000+k*n("ki",100000);$("calc").textContent="運営収入 "+op.toLocaleString()+"円";$("calc2").textContent="集金総額 "+(op+ins).toLocaleString()+"円（保険料等 "+ins.toLocaleString()+"円、割引 "+disc.toLocaleString()+"円）"};["annual","kids","ka","ki","siblings","discount"].forEach(id=>$(id).addEventListener("input",calc));calc()}initTopics();function updateSave(){$("save").disabled=!(allowed&&online&&ref)}function render(){const list=$("posts");list.replaceChildren();const f=$("filter").value;const entries=Object.entries(records).filter(([k,p])=>f==="all"||p.topic===f).sort((a,b)=>(a[1].createdAt||0)-(b[1].createdAt||0));if(!entries.length)list.append(el("p","まだ投稿はありません。"));entries.forEach(([id,p])=>{const d=el("article");d.className="post";d.append(el("strong",(topics[Number(p.topic)]?.[0]||"追加議題")+" ｜ "+p.kind),el("p",p.name+" ｜ "+(p.updatedAt?new Date(p.updatedAt).toLocaleString("ja-JP"):"日時未確定")),el("p",p.body));if(p.owner||p.due)d.append(el("p","担当："+(p.owner||"未定")+"　期限："+(p.due||"未定")));if(user&&(p.uid===user.uid||admin)){const e=el("button","編集");e.onclick=()=>{editId=id;["topic","kind","name","body","owner","due"].forEach(k=>$(k).value=p[k]||"");$("cancel").hidden=false;$("composer").scrollIntoView({behavior:"smooth"})};const x=el("button","削除");x.onclick=async()=>{if(!online||!confirm("この投稿を削除しますか？"))return;try{await ref.child(id).remove();$("saveStatus").textContent="削除しました"}catch(e){$("saveStatus").textContent="削除できませんでした。"}};d.append(e,x)}list.append(d)})}function reset(){editId=null;$("body").value="";$("owner").value="";$("due").value="";$("cancel").hidden=true}function listen(){if(ref)ref.off();records={};reset();render();ref=db.ref(base+"/meetings/"+meeting+"/posts");ref.on("value",s=>{records=s.val()||{};render();$("sync").textContent=online?"クラウド同期中":"オフライン";updateSave()},()=>{allowed=false;records={};render();$("sync").textContent="閲覧権限を確認してください";updateSave()});updateSave()}$("filter").onchange=render;$("cancel").onclick=reset;$("openmeeting").onclick=()=>{const v=$("newid").value.trim();if(!/^[a-zA-Z0-9-]{1,40}$/.test(v))return alert("英数字とハイフンで入力してください");meeting=v;if(!Array.from($("meetingid").options).some(o=>o.value===v))$("meetingid").append(option(v,v));$("meetingid").value=v;listen()};$("meetingid").onchange=()=>{meeting=$("meetingid").value;listen()};$("share").onclick=async()=>{const url=new URL(location.href);url.searchParams.set("meeting",meeting);try{if(navigator.share)await navigator.share({title:document.title,url:url.href});else{await navigator.clipboard.writeText(url.href);alert("URLをコピーしました")}}catch(e){if(e.name!=="AbortError")prompt("URLをコピーしてください",url.href)}};$("print").onclick=()=>{document.querySelectorAll("details").forEach(d=>d.open=true);window.print()};$("logout").onclick=()=>auth.signOut();$("login").onsubmit=async e=>{e.preventDefault();if(!auth)return;$("authstatus").textContent="認証中…";try{await auth.signInWithEmailAndPassword($("email").value,$("password").value);$("password").value=""}catch(e){$("authstatus").textContent="ログインできません。アカウントまたは設定を確認してください。"}};$("postform").onsubmit=async e=>{e.preventDefault();if(!allowed||!online||!ref||!user)return;const p={uid:user.uid,topic:$("topic").value,kind:$("kind").value,name:$("name").value.trim(),body:$("body").value.trim(),owner:$("owner").value.trim(),due:$("due").value,updatedAt:firebase.database.ServerValue.TIMESTAMP};if(!p.name||!p.body)return;const id=editId, target=id?ref.child(id):ref.push();$("save").disabled=true;$("saveStatus").textContent="保存中…";try{if(id){const old=records[id];if(!old)throw Error("missing");p.uid=old.uid;await target.update(p)}else{p.createdAt=firebase.database.ServerValue.TIMESTAMP;await target.set(p)}$("saveStatus").textContent="クラウドに保存しました";reset()}catch(e){$("saveStatus").textContent="保存できませんでした。入力内容は残っています。権限・通信を確認してください。"}finally{updateSave()}};onFirebaseReady(async d=>{db=d;auth=FIREBASE_AUTH;if(!auth){$("authstatus").textContent="認証SDKが利用できません";return}$("authstatus").textContent="許可されたアカウントでログインしてください";db.ref(".info/connected").on("value",s=>{online=s.val()===true;if(allowed)$("sync").textContent=online?"クラウド接続中":"オフライン：保存不可";updateSave()});auth.onAuthStateChanged(async u=>{const token=++session;user=u;allowed=false;admin=false;if(ref)ref.off();ref=null;records={};reset();$("app").hidden=true;$("gate").hidden=false;updateSave();if(!u)return;try{const snap=await db.ref(base+"/access/"+u.uid).once("value");if(token!==session)return;const role=snap.val();if(role!=="coach"&&role!=="admin")throw Error("not allowed");allowed=true;admin=role==="admin";$("gate").hidden=true;$("app").hidden=false;const q=new URLSearchParams(location.search).get("meeting");if(q&&/^[a-zA-Z0-9-]{1,40}$/.test(q)){meeting=q;if(q!=="2027-planning")$("meetingid").append(option(q,q));$("meetingid").value=q}listen()}catch(e){if(token!==session)return;$("authstatus").textContent="コーチ権限が未設定です。管理者に確認してください。";await auth.signOut()}})});setTimeout(()=>{if(!auth)$("authstatus").textContent="接続できません。通信環境を確認してください。"},12000);
+</style></head><body><header class="site-header"></header><main class="meeting"><a href="index.html">ホームに戻る</a><div class="mhero"><small>YOSHIMI SMC · 2027年度</small><h1>コーチミーティング</h1><p>提案・協議資料（案）｜決定事項ではありません</p></div><section id="app"><div class="mpanel no-print"><strong id="sync" role="status">クラウドに接続中…</strong><p>共有URLを知っている人は、議題の閲覧・投稿・編集・削除ができます。投稿には連絡先などの個人情報を入れないでください。</p><p><button id="share">URLを共有</button><button id="print">印刷・PDF保存</button></p><label for="meetingid">会議</label><select id="meetingid"><option value="2027-planning">2027年度運営に向けた会議</option></select><label for="newid">別の会議を開く（英数字・ハイフン）</label><input id="newid" maxlength="40" placeholder="例：2027-04"><button id="openmeeting">開く</button></div><div id="topics"></div><section class="mpanel" id="composer"><h2>意見・議題・協議結果を追加</h2><form id="postform"><label for="topic">対象議題</label><select id="topic"></select><label for="kind">種類</label><select id="kind"><option>意見・提案</option><option>確認事項</option><option>賛成</option><option>反対</option><option>保留</option><option>協議結果</option></select><label for="name">コーチ名</label><input id="name" maxlength="50" required><label for="body">内容（追加議題の場合は題名も記入）</label><textarea id="body" rows="5" maxlength="3000" required></textarea><label for="owner">担当者（任意）</label><input id="owner" maxlength="100"><label for="due">期限（任意）</label><input id="due" type="date"><button id="save" disabled>クラウドに保存</button><button id="cancel" type="button" hidden>編集を取り消す</button><p id="saveStatus" role="status"></p></form></section><section class="mpanel"><h2>共有された意見・議事録</h2><label for="filter">表示する議題</label><select id="filter"></select><div id="posts"><p>投稿を読み込んでいます…</p></div></section></section></main><footer class="site-footer"></footer><script>
+"use strict";const $=id=>document.getElementById(id);const topics=[["備品購入","GKユニフォーム：正・副各2着、基本4着40,000円、高・低学年別なら最大8着80,000円。テント同一型式2張60,000円、救急セット3組15,000円、暑さ対策10,000円。ビブスは個人所有のため購入対象外。仮予算合計125,000円／165,000円。サイズ、色、既存備品、見積担当、保管・補充方法を協議。"],["団費・年会費","小学生月額1,000円、年長団費無料。年会費2,000円を基本とし、収支不足と兄弟割引は年会費で調整。保険料等1,000円程度は別管理。半年集金案。36名全員小学生・割引前の現行集金582,000円（高学年21名、低学年15名の仮定）。A案540,000円、B案558,000円、C案576,000円。年会費・保険料の実費、年長の取扱い、前年度決算、途中入退団を確認。"],["運営・担当コーチ体制","代表：団全体統括・対外調整。監督：指導方針・配置。主催大会会計：収支・報告。高学年・低学年コーチ：指導・試合調整。審判部：手配・資格支援。事務局：登録・連絡・大会申込・情報管理。顧問：助言・地域連携。団会計担当、兼任、主担当・サポート、同日複数試合、欠席時代替を協議。役職・氏名は担当フォルダで確認。予定人数36名（新6年3、新5年4、新4年14、新3年9、新2年5、新1年・年長1、内訳要確認）。"],["団員募集・体験会","新1年・年長を最優先、新6・5・2年も重点募集。4〜5月と秋の体験会案、友達参加デー、SNS、チラシ、女子募集、当番・費用・送迎の案内。募集担当、目標人数、体験後の案内を協議。"],["春合宿・卒団式・年間行事","2026年度末：2027年3月13〜14日、伊香保温泉とどろき（既存予約）。選手20名・大人10名予定、選手10,000円・大人15,000円案、参加費収入350,000円。補助60,000円・特別支出18,600円は要確認。配車、引率、救護、部屋割り、アレルギー、卒団式の日程・記念品・担当を協議。2027年度：春の体験会・親子サッカー、夏季行事、秋の体験会・自主大会、12月マラソン・蹴り納め、2028年1月初蹴り、3月合宿・卒団式（時期案）。"]];let db, ref, records = {}, editId = null;
+let online = false, loaded = false, pending = false, loadFailed = false;
+const base = "coachMeetingsV1";
+const validMeeting = id => /^[a-zA-Z0-9-]{1,40}$/.test(id || "");
+let meeting = "2027-planning";
+function el(tag,txt){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e}function option(v,t){const e=el("option",t);e.value=v;return e}function initTopics(){topics.forEach((t,i)=>{const d=el("details");d.className="mtopic";d.append(el("summary",(i+1)+"．"+t[0]),el("p",t[1]));if(i===1){const panel=el("div");panel.innerHTML='<h3>団費シミュレーション</h3><label>年会費（円）<input id="annual" type="number" min="0" max="100000" value="2000"></label><label>年長人数（36名のうち）<input id="kids" type="number" min="0" max="36" value="0"></label><label>年長の年会費（円）<input id="ka" type="number" min="0" max="100000" value="0"></label><label>年長の保険料等（円）<input id="ki" type="number" min="0" max="100000" value="0"></label><label>兄弟割引対象の小学生数<input id="siblings" type="number" min="0" max="36" value="0"></label><label>一人あたり割引額（円）<input id="discount" type="number" min="0" max="100000" value="1000"></label><p id="calc" class="metric"></p><p id="calc2"></p>';d.append(panel)}const b=el("button","この議題に意見を追加");b.onclick=()=>{if(pending)return;$("topic").value=String(i);$("composer").scrollIntoView({behavior:"smooth"})};b.className="no-print";d.append(b);$("topics").append(d);$("topic").append(option(String(i),t[0]));$("filter").append(option(String(i),t[0]))});$("topic").append(option("new","新しい議題"));$("filter").prepend(option("all","すべて"));$("filter").append(option("new","追加議題"));$("filter").value="all";const calc=()=>{const n=(id,max)=>Math.max(0,Math.min(max,Math.floor(Number($(id).value)||0)));const k=n("kids",36),p=36-k,a=n("annual",100000),s=n("siblings",p),disc=Math.min(a,n("discount",100000))*s,op=p*(12000+a)+k*n("ka",100000)-disc,ins=p*1000+k*n("ki",100000);$("calc").textContent="運営収入 "+op.toLocaleString()+"円";$("calc2").textContent="集金総額 "+(op+ins).toLocaleString()+"円（保険料等 "+ins.toLocaleString()+"円、割引 "+disc.toLocaleString()+"円）"};["annual","kids","ka","ki","siblings","discount"].forEach(id=>$(id).addEventListener("input",calc));calc()}initTopics();function updateSave() {
+  $("save").disabled = !online || !loaded || pending;
+  $("meetingid").disabled = pending;
+  $("openmeeting").disabled = pending;
+  $("postform").querySelectorAll("input, select, textarea, #cancel").forEach(field => field.disabled = pending);
+}
+
+function render() {
+  const list = $("posts");
+  list.replaceChildren();
+  if (!loaded) {
+    list.append(el("p", loadFailed ? "投稿を読み込めませんでした。" : "投稿を読み込んでいます…"));
+    return;
+  }
+  const filter = $("filter").value;
+  const entries = Object.entries(records)
+    .filter(([, post]) => post && typeof post === "object" && (filter === "all" || post.topic === filter))
+    .sort(([, a], [, b]) => (a.createdAt || 0) - (b.createdAt || 0));
+  if (!entries.length) list.append(el("p", "まだ投稿はありません。"));
+
+  entries.forEach(([id, post]) => {
+    const card = el("article");
+    card.className = "post";
+    const label = topics[Number(post.topic)]?.[0] || "追加議題";
+    const time = post.updatedAt
+      ? new Date(post.updatedAt).toLocaleString("ja-JP", {timeZone: "Asia/Tokyo"})
+      : "日時未確定";
+    card.append(el("strong", label + " ｜ " + post.kind), el("p", post.name + " ｜ " + time), el("p", post.body));
+    if (post.owner || post.due) {
+      card.append(el("p", "担当 " + (post.owner || "未定") + "　期限 " + (post.due || "未定")));
+    }
+    const edit = el("button", "編集");
+    edit.onclick = () => {
+      if (pending) return;
+      editId = id;
+      ["topic", "kind", "name", "body", "owner", "due"].forEach(key => $(key).value = post[key] || "");
+      $("cancel").hidden = false;
+      $("composer").scrollIntoView({behavior: "smooth"});
+    };
+    const remove = el("button", "削除");
+    remove.onclick = async () => {
+      if (!online || !loaded || pending || !confirm("この投稿を削除しますか？")) return;
+      pending = true;
+      updateSave();
+      $("saveStatus").textContent = "削除中…";
+      try {
+        await ref.child(id).remove();
+        if (editId === id) reset();
+        $("saveStatus").textContent = "削除しました";
+      } catch (error) {
+        $("saveStatus").textContent = "削除できませんでした。接続を確認してください。";
+      } finally {
+        pending = false;
+        updateSave();
+      }
+    };
+    card.append(edit, remove);
+    list.append(card);
+  });
+}
+
+function reset() {
+  editId = null;
+  for (const key of ["body", "owner", "due"]) $(key).value = "";
+  $("cancel").hidden = true;
+}
+
+function updateConnection() {
+  $("sync").textContent = loadFailed ? "クラウドから投稿を読み込めません。"
+    : !online ? "クラウドに接続できていません。入力は画面に残ります。"
+    : loaded ? "クラウド接続中" : "クラウドから投稿を読み込み中…";
+  updateSave();
+}
+
+function listen() {
+  if (ref) ref.off();
+  records = {};
+  loaded = false;
+  loadFailed = false;
+  reset();
+  render();
+  if (!db) return;
+  const current = db.ref(base + "/meetings/" + meeting + "/posts");
+  ref = current;
+  current.on("value", snapshot => {
+    if (ref !== current) return;
+    records = snapshot.val() || {};
+    loaded = true;
+    render();
+    updateConnection();
+  }, () => {
+    if (ref !== current) return;
+    records = {};
+    loaded = false;
+    loadFailed = true;
+    render();
+    updateConnection();
+  });
+  updateConnection();
+}
+
+function openMeeting(id) {
+  meeting = id;
+  const select = $("meetingid");
+  if (!Array.from(select.options).some(item => item.value === id)) select.append(option(id, id));
+  select.value = id;
+  listen();
+}
+
+$("filter").onchange = render;
+$("cancel").onclick = () => { if (!pending) reset(); };
+$("openmeeting").onclick = () => {
+  const id = $("newid").value.trim();
+  if (!validMeeting(id)) return alert("英数字とハイフンで入力してください。");
+  openMeeting(id);
+};
+$("meetingid").onchange = () => openMeeting($("meetingid").value);
+$("share").onclick = async () => {
+  const url = new URL(location.href);
+  url.searchParams.set("meeting", meeting);
+  try {
+    if (navigator.share) await navigator.share({title: document.title, url: url.href});
+    else {
+      await navigator.clipboard.writeText(url.href);
+      alert("URLをコピーしました");
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") prompt("URLをコピーしてください", url.href);
+  }
+};
+$("print").onclick = () => {
+  document.querySelectorAll("details").forEach(item => item.open = true);
+  window.print();
+};
+
+$("postform").onsubmit = async event => {
+  event.preventDefault();
+  if (!online || !loaded || pending) return;
+  const post = {
+    topic: $("topic").value,
+    kind: $("kind").value,
+    name: $("name").value.trim(),
+    body: $("body").value.trim(),
+    owner: $("owner").value.trim(),
+    due: $("due").value,
+    updatedAt: firebase.database.ServerValue.TIMESTAMP
+  };
+  if (!post.name || !post.body) {
+    $("saveStatus").textContent = "コーチ名と内容を入力してください。";
+    return;
+  }
+  const id = editId;
+  pending = true;
+  updateSave();
+  $("saveStatus").textContent = "保存中…";
+  try {
+    if (id) {
+      const result = await ref.child(id).transaction(current => current ? {...current, ...post} : undefined);
+      if (!result.committed) {
+        $("saveStatus").textContent = "編集対象の投稿は削除されています。必要なら新しい投稿として保存してください。";
+        editId = null;
+        $("cancel").hidden = true;
+        return;
+      }
+    } else {
+      await ref.push().set({...post, createdAt: firebase.database.ServerValue.TIMESTAMP});
+    }
+    $("saveStatus").textContent = "クラウドに保存しました";
+    reset();
+  } catch (error) {
+    $("saveStatus").textContent = "保存できませんでした。入力内容は残っています。接続を確認してください。";
+  } finally {
+    pending = false;
+    updateSave();
+  }
+};
+
+const requested = new URLSearchParams(location.search).get("meeting");
+if (validMeeting(requested)) openMeeting(requested);
+onFirebaseReady(database => {
+  db = database;
+  db.ref(".info/connected").on("value", snapshot => {
+    online = snapshot.val() === true;
+    updateConnection();
+  });
+  listen();
+});
+setTimeout(() => {
+  if (!db) {
+    loadFailed = true;
+    render();
+    updateConnection();
+  }
+}, 12000);
 </script></body></html>
