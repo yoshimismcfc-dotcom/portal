@@ -22,3 +22,8 @@ console.log("eight-a-side guide: topic coverage, toss combinations, restart posi
 for(const id of ["r8-main-extra","r8-check-extra","r8-local-extra","r8-changes-extra","r8-search-results"])assert.ok(html.includes('id="'+id+'"'));
 assert.ok(!html.includes('data-r8-mode='));
 assert.ok(html.indexOf('class="tab-list referee-tab-list"')<html.indexOf('id="eight-guide"'));
+
+const guideJs=fs.readFileSync(new URL("../referee-eight.js",import.meta.url),"utf8");
+for(const id of ["ceremony","kickoff","flow","fouls","freekick","drop","eight"])assert.ok(guideJs.includes("figure(cards."+id+","));
+assert.ok(guideJs.includes("初心者向け用語集"));
+assert.ok(guideJs.includes("teachSteps(d,"));
