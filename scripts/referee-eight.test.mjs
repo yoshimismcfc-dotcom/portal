@@ -18,3 +18,7 @@ const html=fs.readFileSync(new URL("../referee.html",import.meta.url),"utf8");
 assert.match(html,/referee-eight.js/);for(const id of ["tab-main-ref","tab-assist-ref","tab-fourth-ref","tab-check","tab-local","tab-changes"])assert.ok(html.includes('id="'+id+'"'));
 assert.ok(fs.readFileSync(new URL("../sw.js",import.meta.url),"utf8").includes("./referee-eight.js"));
 console.log("eight-a-side guide: topic coverage, toss combinations, restart positions, rule versions, legacy tabs and cache OK");
+
+for(const id of ["r8-main-extra","r8-check-extra","r8-local-extra","r8-changes-extra","r8-search-results"])assert.ok(html.includes('id="'+id+'"'));
+assert.ok(!html.includes('data-r8-mode='));
+assert.ok(html.indexOf('class="tab-list referee-tab-list"')<html.indexOf('id="eight-guide"'));
