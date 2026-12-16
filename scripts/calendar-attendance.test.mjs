@@ -750,3 +750,16 @@ preview.setRecruitment([[decU7.id,{decisions:{[decPlayer.id]:"include"}}],[decU9
 assert.deepEqual(Array.from(preview.editableDayEvents(decDay,decPlayer,"players"),e=>e.id),[decU9.id]);
 preview.setRecruitment([]);
 assert.equal(preview.countAnswers([decU9],[decPlayer],decDay,"players").attending,1);
+
+const lowerInvite={...decU7,category:"その他",calendarLabel:"",title:"Ｕ７（１年以下）吉見フェスティバル"};
+const regularU9={...decU9,category:"U9（3年以下）",targetGrades:["2年","3年"]};
+const twoInvited=["fixture-a","fixture-b"].map(id=>({id,grade:"2年",gender:"m",name:"検証用"}));
+const actualShapeDay={...decDay,matches:[lowerInvite,regularU9]};
+preview.setRecruitment([[lowerInvite.id,{decisions:Object.fromEntries(twoInvited.map(p=>[p.id,"include"]))}]]);
+for(const p of twoInvited){
+ assert.deepEqual(Array.from(preview.editableDayEvents(actualShapeDay,p,"players"),e=>e.id),[lowerInvite.id]);
+ assert.equal(preview.countAnswers([regularU9],[p],actualShapeDay,"players").eligible,0);
+}
+assert.equal(preview.countAnswers([lowerInvite],twoInvited,actualShapeDay,"players").eligible,2);
+assert.equal(preview.countAnswers([{...regularU9,category:"その他",title:"交流試合"}],twoInvited,{...actualShapeDay,matches:[lowerInvite,{...regularU9,category:"その他",title:"交流試合"}]},"players").eligible,0);
+preview.setRecruitment([]);
