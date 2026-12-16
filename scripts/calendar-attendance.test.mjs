@@ -763,3 +763,24 @@ for(const p of twoInvited){
 assert.equal(preview.countAnswers([lowerInvite],twoInvited,actualShapeDay,"players").eligible,2);
 assert.equal(preview.countAnswers([{...regularU9,category:"その他",title:"交流試合"}],twoInvited,{...actualShapeDay,matches:[lowerInvite,{...regularU9,category:"その他",title:"交流試合"}]},"players").eligible,0);
 preview.setRecruitment([]);
+
+ // A named grade is authoritative for a fixture, including stale broad metadata.
+const allGrades=["6年","5年","4年","3年","2年","1年","年長"];
+const scopeU9={...decU9,title:"U9（3年）吉見フェスティバル",targetGrades:allGrades,description:"【対象】全学年"};
+const scopeU7={...decU7,title:"U7（1年以下）吉見フェスティバル",targetGrades:allGrades};
+const scopeDay={...decDay,matches:[scopeU7,scopeU9]};
+const scopeRoster=allGrades.map((grade,i)=>({id:"scope-"+i,grade,name:"検証用"+i,gender:"m"}));
+const third=scopeRoster[3],second=scopeRoster[4],first=scopeRoster[5],youngest=scopeRoster[6];
+preview.setRecruitment([[scopeU7.id,{decisions:{[second.id]:"include"}}]]);
+assert.equal(preview.countAnswers([scopeU9],scopeRoster,scopeDay,"players").eligible,1);
+assert.equal(preview.countAnswers([scopeU7],scopeRoster,scopeDay,"players").eligible,3);
+assert.deepEqual(Array.from(preview.editableDayEvents(scopeDay,second,"players"),e=>e.id),[scopeU7.id]);
+assert.deepEqual(Array.from(preview.editableDayEvents(scopeDay,first,"players"),e=>e.id),[scopeU7.id]);
+assert.deepEqual(Array.from(preview.editableDayEvents(scopeDay,third,"players"),e=>e.id),[scopeU9.id]);
+assert.equal(preview.eligibility({...scopeU9,targetOverride:allGrades},first,"players"),"対象外");
+assert.equal(preview.eligibility({...scopeU9,targetOverride:["3年","2年"]},second,"players"),"対象外");
+assert.equal(preview.eligibility({...scopeU7,targetOverride:["1年"]},youngest,"players"),"対象外");
+preview.setRecruitment([[scopeU9.id,{decisions:{[first.id]:"include"}}]]);
+assert.equal(preview.countAnswers([scopeU9],scopeRoster,scopeDay,"players").eligible,2);
+assert.equal(preview.countAnswers([scopeU7],scopeRoster,scopeDay,"players").eligible,1);
+preview.setRecruitment([]);
