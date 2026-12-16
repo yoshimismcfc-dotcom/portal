@@ -241,8 +241,8 @@
     var day=groupBoardDays(getBoardEvents().filter(function(item){return item.date===event.date;}))[0];
     $("saved-event-answers").innerHTML=groups.map(function(group){
       var people=getPeople(group).filter(function(person){
-        return !(event.kind==="match"&&group==="players"&&preferredInvitedMatch(event,person,day))&&
-          (!eligibility(event,person,group)||Boolean(answerValue(event,person,group)||matchContact(event.id,person.id,group)));
+        if(event.kind==="match"&&group==="players")return !responseRestriction(event,person,day,group);
+        return !eligibility(event,person,group)||Boolean(answerValue(event,person,group)||matchContact(event.id,person.id,group));
       });
       return '<h3>'+(group==="players"?"団員":"コーチ")+'</h3>'+matchAttendanceTable(event,people,group,day);
     }).join("");
@@ -421,9 +421,18 @@
   }
 
   function targetGrades(event){
-    if(event.targetOverride)return event.targetOverride;
-    if(event.targetGrades)return event.targetGrades;
-    return window.SMCCalendarAttendance.targetGrades(event.description,event.title);
+    var parser=window.SMCCalendarAttendance.targetGrades;
+    // A named grade in a match title is an explicit scope, not a category-wide age ceiling.
+    // Stored metadata or a device-local override may narrow that scope, never silently widen it.
+    var named=event.kind==="match"?parser("",event.title):null;
+    var declared=parser(event.description,event.title);
+    var stored=Array.isArray(event.targetOverride)?event.targetOverride:
+      Array.isArray(event.targetGrades)?event.targetGrades:declared;
+    if(named){
+      if(Array.isArray(event.targetOverride))return named.filter(function(grade){return event.targetOverride.includes(grade);});
+      return named;
+    }
+    return stored;
   }
 
   function normalizedGrade(person){
@@ -1158,8 +1167,9 @@
 
   function matchTargetLabel(event){
     var grades=targetGrades(event);
+    var day={matches:eventForDate(event.date).filter(function(item){return item.kind==="match";})};
     var individual=members.filter(function(person){
-      return recruitmentDecision(event,person)==="include"&&!eligibility(event,person,"players");
+      return recruitmentDecision(event,person)==="include"&&!responseRestriction(event,person,day,"players");
     }).length;
     return (grades?"対象学年 "+grades.join("・"):"対象学年未設定")+(isGirlsMatch(event)?"／女子のみ":"")+
       (individual?"（個別招集 "+individual+"名）":"");
@@ -1199,7 +1209,7 @@
       recruitmentEdit.initial.set(person.id,decision);
       var alternate=base?"exclude":"include";
       var genderRestriction=matchGenderRestriction(event,person);
-      var options=[["default",base?"対象済み":restriction]];
+      var options=[["default",preferred?"他試合優先":base?"対象済み":restriction]];
       if(!genderRestriction)options.push([alternate,base?"招集しない":"個別招集"]);
       if(!options.some(function(option){return option[0]===decision;})){
         options.push([decision,decision==="include"?(genderRestriction?"個別招集（対象外）":"個別招集"):"招集しない"]);
@@ -1497,11 +1507,12 @@
   }
 
   function targetGradeEditor(event,grades){
+    var named=event.kind==="match"?window.SMCCalendarAttendance.targetGrades("",event.title):null;
     var fields=GRADES.map(function(grade){
-      return '<label><input type="checkbox" value="'+esc(grade)+'"'+(grades?.includes(grade)?" checked":"")+'>'+esc(grade)+'</label>';
+      return '<label><input type="checkbox" value="'+esc(grade)+'"'+(grades?.includes(grade)?" checked":"")+(named&&!named.includes(grade)?" disabled":"")+'>'+esc(grade)+'</label>';
     }).join("");
     return '<details class="match-target-editor"><summary>団員の対象学年を変更</summary>'+
-      '<div class="match-target-fields">'+fields+'</div><div class="match-target-buttons">'+
+      (named?'<p class="small-note">試合名の対象学年を基準にします。対象外の選手は個別招集で追加してください。</p>':'')+'<div class="match-target-fields">'+fields+'</div><div class="match-target-buttons">'+
       '<button type="button" class="secondary-button" data-target-action="save">対象学年を保存</button>'+
       (event.targetOverride?'<button type="button" class="secondary-button" data-target-action="auto">自動判定に戻す</button>':"")+
       '</div></details>';
