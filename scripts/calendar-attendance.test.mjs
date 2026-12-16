@@ -732,3 +732,21 @@ preview.state.answers[referenceMatch.id]={players:{[referencePlayers[0].id]:{val
 assert.deepEqual({...preview.countAnswers([referenceMatch],referencePlayers,referenceDay,"players")},
   {eligible:3,attending:1,maybe:0,absent:0,review:2});
 assert.equal(preview.state.answers[referencePractice.id].players[referencePlayers[0].id].value,"attending");
+
+ // Dec 19: a U9 regular player explicitly recruited to U7 must appear only in U7.
+const decPlayer={id:"dec19-invited",grade:"3年",name:"検証用選手",gender:"m"};
+const decU7={id:"dec19-u7",date:"2026-12-19",kind:"match",category:"U7",targetGrades:["1年"]};
+const decU9={id:"dec19-u9",date:decU7.date,kind:"match",category:"U9",targetGrades:["3年"]};
+const decDay={date:decU7.date,practice:[],activities:[],matches:[decU7,decU9]};
+preview.setRecruitment([[decU7.id,{decisions:{[decPlayer.id]:"include"}}]]);
+preview.state.answers[decU9.id]={players:{[decPlayer.id]:{value:"attending"}}};
+assert.deepEqual(Array.from(preview.editableDayEvents(decDay,decPlayer,"players"),e=>e.id),[decU7.id]);
+assert.equal(preview.countAnswers([decU9],[decPlayer],decDay,"players").eligible,0);
+assert.equal(preview.countAnswers([decU7],[decPlayer],decDay,"players").eligible,1);
+assert.equal(preview.state.answers[decU9.id].players[decPlayer.id].value,"attending");
+assert.equal(preview.countAnswers([decU9],[decPlayer],decDay,"coaches").eligible,1);
+assert.equal(preview.countAnswers([decU9],[decPlayer],{...decDay,matches:[{...decU7,calendarInactive:true},decU9]},"players").eligible,1);
+preview.setRecruitment([[decU7.id,{decisions:{[decPlayer.id]:"include"}}],[decU9.id,{decisions:{[decPlayer.id]:"include"}}]]);
+assert.deepEqual(Array.from(preview.editableDayEvents(decDay,decPlayer,"players"),e=>e.id),[decU9.id]);
+preview.setRecruitment([]);
+assert.equal(preview.countAnswers([decU9],[decPlayer],decDay,"players").attending,1);

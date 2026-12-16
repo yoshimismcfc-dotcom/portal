@@ -241,7 +241,7 @@
     var day=groupBoardDays(getBoardEvents().filter(function(item){return item.date===event.date;}))[0];
     $("saved-event-answers").innerHTML=groups.map(function(group){
       var people=getPeople(group).filter(function(person){
-        return !(event.kind==="match"&&group==="players"&&higherInvitedMatch(event,person,day))&&
+        return !(event.kind==="match"&&group==="players"&&preferredInvitedMatch(event,person,day))&&
           (!eligibility(event,person,group)||Boolean(answerValue(event,person,group)||matchContact(event.id,person.id,group)));
       });
       return '<h3>'+(group==="players"?"団員":"コーチ")+'</h3>'+matchAttendanceTable(event,people,group,day);
@@ -474,12 +474,17 @@
     return match?Number(match[1]):0;
   }
 
-  function higherInvitedMatch(event,person,day){
+  // Explicit recruitment takes precedence over ordinary grade eligibility.
+  // If explicitly recruited to two different categories, retain the higher-category rule.
+  function preferredInvitedMatch(event,person,day,decision){
     var age=categoryAge(event),preferred=null;
     if(!age||!day)return null;
+    var explicit=(decision??recruitmentDecision(event,person))==="include";
     day.matches.forEach(function(match){
-      if(match.date!==event.date||match.calendarInactive||manuallyExcluded(match)||
-        categoryAge(match)<=(preferred?categoryAge(preferred):age)||
+      var candidateAge=categoryAge(match);
+      if(match.id===event.id||match.date!==event.date||match.calendarInactive||manuallyExcluded(match)||
+        !candidateAge||candidateAge===age||(explicit&&candidateAge<age)||
+        (preferred&&candidateAge<=categoryAge(preferred))||
         recruitmentDecision(match,person)!=="include"||matchRestriction(match,person,"include"))return;
       preferred=match;
     });
@@ -491,7 +496,7 @@
     var restriction=eligibility(event,person,group);
     if(restriction||group!=="players")return restriction;
     if(event.kind==="match"){
-      var preferred=higherInvitedMatch(event,person,day);
+      var preferred=preferredInvitedMatch(event,person,day);
       return preferred?preferred.category+"の個別招集を優先":"";
     }
     return event.kind!=="activity"&&day?.matches.some(function(match){return !eligibility(match,person,group);})
@@ -1184,7 +1189,7 @@
       var decision=recruitmentDecision(event,person);
       var restriction=matchRestriction(event,person,"default");
       var base=!restriction;
-      var preferred=higherInvitedMatch(event,person,day);
+      var preferred=preferredInvitedMatch(event,person,day);
       var answer=answerValue(event,person,"players");
       var hasRecord=Boolean(answer||matchComment(matchContact(event.id,person.id,"players")));
       recruitmentEdit.initial.set(person.id,decision);
@@ -1225,7 +1230,7 @@
     var edit=recruitmentEdit;
     function total(decisions){
       return members.filter(function(person){
-        return !matchRestriction(edit.event,person,decisions.get(person.id))&&!higherInvitedMatch(edit.event,person,edit.day);
+        return !matchRestriction(edit.event,person,decisions.get(person.id))&&!preferredInvitedMatch(edit.event,person,edit.day,decisions.get(person.id));
       }).length;
     }
     $("recruitment-count").textContent="対象 "+total(edit.initial)+"名 → "+total(new Map([...edit.initial,...edit.draft]))+"名";
