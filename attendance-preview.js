@@ -469,21 +469,25 @@
   }
 
   function categoryAge(event){
-    var category=String(event.category||"").normalize("NFKC").trim();
-    var match=/^U\s*[-−]?\s*(7|8|9|10|11|12)$/i.exec(category);
-    return match?Number(match[1]):0;
+    for(var value of [event.category,event.calendarLabel,event.title]){
+      var match=/(?:^|[^A-Z0-9])U\s*[-−]?\s*(1[0-2]|[7-9])(?![0-9])/i.exec(String(value||"").normalize("NFKC").trim());
+      if(match)return Number(match[1]);
+    }
+    return 0;
   }
 
-  // Explicit recruitment takes precedence over ordinary grade eligibility.
-  // If explicitly recruited to two different categories, retain the higher-category rule.
+  // A single explicit invitation overrides ordinary eligibility, including
+  // fixtures with legacy or missing category labels. Multiple explicit
+  // invitations retain the higher-age priority when both ages are known.
   function preferredInvitedMatch(event,person,day,decision){
     var age=categoryAge(event),preferred=null;
-    if(!age||!day)return null;
+    if(!day)return null;
     var explicit=(decision??recruitmentDecision(event,person))==="include";
     day.matches.forEach(function(match){
       var candidateAge=categoryAge(match);
       if(match.id===event.id||match.date!==event.date||match.calendarInactive||manuallyExcluded(match)||
-        !candidateAge||candidateAge===age||(explicit&&candidateAge<age)||
+        (age&&candidateAge===age)||
+        (explicit&&(!age||!candidateAge||candidateAge<=age))||
         (preferred&&candidateAge<=categoryAge(preferred))||
         recruitmentDecision(match,person)!=="include"||matchRestriction(match,person,"include"))return;
       preferred=match;
@@ -497,7 +501,7 @@
     if(restriction||group!=="players")return restriction;
     if(event.kind==="match"){
       var preferred=preferredInvitedMatch(event,person,day);
-      return preferred?preferred.category+"の個別招集を優先":"";
+      return preferred?(categoryAge(preferred)?"U"+categoryAge(preferred):eventName(preferred))+"の個別招集を優先":"";
     }
     return event.kind!=="activity"&&day?.matches.some(function(match){return !eligibility(match,person,group);})
       ?"試合優先":"";
@@ -917,7 +921,7 @@
       store.recruitment.listen(function(records){
         recruitmentRows=records;
         recruitmentReady=true;
-        renderEventList();renderResponse(true);
+        renderEventList();renderResponse(true);renderSavedEvent();
         refreshSharedMatchSummary();refreshCsvIfOpen();
       },function(){recruitmentReady=false;refreshSharedMatchSummary();});
       store.listen(function(records){
@@ -1203,7 +1207,7 @@
       return '<label class="recruitment-member" data-recruit-person="'+esc(person.id)+'" data-search="'+
         esc(normalizeRecruitmentSearch([person.grade,person.name,person.kana].join(" ")))+'"><span>'+
         esc(person.grade+" "+person.name)+(hasRecord?"<small>回答・連絡あり</small>":"")+
-        (preferred?"<small>"+esc(preferred.category+"の個別招集を優先")+"</small>":"")+'</span>'+
+        (preferred?"<small>"+esc((categoryAge(preferred)?"U"+categoryAge(preferred):eventName(preferred))+"の個別招集を優先")+"</small>":"")+'</span>'+
         '<select aria-label="'+esc(person.name+"の招集区分")+'">'+options.map(function(option){
           return '<option value="'+option[0]+'"'+(decision===option[0]?" selected":"")+'>'+option[1]+'</option>';
         }).join("")+'</select></label>';
