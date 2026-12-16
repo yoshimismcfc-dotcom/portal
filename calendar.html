@@ -127,7 +127,8 @@
     .calendar-attendance-close:focus-visible,.calendar-attendance-open:focus-visible{
       outline:2px solid currentColor;outline-offset:2px;
     }
-  </style>
+  .calendar-tools{display:grid;gap:10px;padding:12px;margin:12px 0;background:var(--surface-lt);border:1px solid var(--line-2);border-radius:12px}.calendar-tool-row{display:flex;gap:8px;flex-wrap:wrap}.calendar-tools button,.calendar-tools a,.calendar-tools select,.calendar-tools input{font:inherit;min-height:48px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface-lt);color:var(--ink);padding:9px}.calendar-tools label{display:grid;gap:4px}.calendar-tools a{display:inline-flex;align-items:center;text-decoration:none;font-weight:bold}.calendar-month-date{min-height:44px;display:grid!important;place-items:center}.calendar-month-day{min-height:90px}.calendar-selected-events summary{font-size:1rem}.calendar-selected-events p{font-size:1rem;line-height:1.65}.calendar-selected-events a{overflow-wrap:anywhere}.view-tab-btn{min-height:48px}@media(max-width:430px){.calendar-month-event{font-size:.7rem}.calendar-month-day{padding:2px}.calendar-tools{padding:10px}}
+</style>
 </head>
 <body>
 <header class="site-header"></header>
@@ -173,6 +174,11 @@
     </div>
   </div>
 
+  <section class="calendar-tools" aria-label="予定管理">
+    <div class="calendar-tool-row"><button id="smc-calendar-today" type="button">今日</button><button id="smc-calendar-reload" type="button">更新</button><a id="smc-calendar-admin" href="calendar-admin-setup.html">🔒 予定・資料の管理</a></div>
+    <label>カテゴリー<select id="smc-calendar-filter"><option value="">すべて</option><option value="全体">全体</option><option value="U12">U12</option><option value="U11">U11</option><option value="U10">U10</option><option value="U9">U9</option><option value="U8">U8</option><option value="U7">U7</option><option value="その他">年長・その他</option><option value="祝日">祝日</option></select></label>
+    <label>月表示の検索<input id="smc-calendar-search" type="search" placeholder="大会名・会場など"></label>
+  </section>
   <!-- ビュー切り替え -->
   <div class="view-tab-bar">
     <button class="view-tab-btn active" onclick="setView('month',this)">📅 月表示</button>
@@ -215,7 +221,7 @@
   </div>
 
   <div class="tip-bar">
-    💡 <div>予定の追加・変更は運営メニューの「Googleカレンダー（編集）」から行ってください。このページに自動で反映されます。<br>
+    💡 <div>予定・資料の管理は上部の運営者メニューから利用できます（Google連携の初期設定が必要です）。従来のGoogleカレンダー編集も利用できます。<br>
     「週表示」「リスト」に切り替えると時間・場所の詳細が見やすくなります。</div>
   </div>
 </main>
