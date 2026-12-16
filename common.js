@@ -804,9 +804,16 @@ function enhanceCalendarUpcomingAgenda() {
       const dayMs = 86400000;
       const [year, month] = initialDate.split("-").map(Number);
       const monthStart = new Date(Date.UTC(year, month - 1, 1));
-      let request = 0;
+      let request = 0, lastPaint = null;
+      const filter = document.getElementById('smc-calendar-filter');
+      const search = document.getElementById('smc-calendar-search');
+      function repaint(){if(lastPaint)paint(...lastPaint);}
+      filter?.addEventListener('change',repaint);search?.addEventListener('input',repaint);
 
       function paint(first, monthIndex, monthEvents) {
+        lastPaint=[first,monthIndex,monthEvents];
+        const category=filter?.value||'', query=(search?.value||'').normalize('NFKC').toLowerCase().trim();
+        monthEvents=monthEvents.filter(e=>(!category||e.label===category)&&(!query||[e.title,e.location,e.label].join(' ').normalize('NFKC').toLowerCase().includes(query)));
         const nodes = weekdays.map((day) => {
           const label = document.createElement("span");
           label.className = "calendar-weekday";
@@ -834,6 +841,7 @@ function enhanceCalendarUpcomingAgenda() {
           dateLink.setAttribute("aria-label", iso + "の予定");
           cell.append(dateLink);
           const entries = ranges.filter(({ start, last }) => start && start <= iso && last >= iso);
+          dateLink.addEventListener('click',ev=>{if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;ev.preventDefault();prepareSelectedDay(selectedDayPanel,selectedDateFormat.format(new Date(iso+'T00:00:00+09:00'))+' の予定');selectedDayPanel.querySelector('[role=status]').textContent='予定を読み込んでいます…';selectedDayPanel.querySelector('.calendar-selected-next').replaceChildren();renderSelectedDay(selectedDayPanel,new Date(iso+'T00:00:00+09:00'),'');selectedDayPanel.scrollIntoView({block:'start',behavior:'smooth'});});
           for (const { event } of entries) {
             const link = document.createElement("a");
             link.className = "calendar-month-event";
@@ -842,7 +850,7 @@ function enhanceCalendarUpcomingAgenda() {
             link.title = event.title;
             const name = document.createElement("span");
             name.className = "calendar-month-event-title";
-            name.textContent = event.title;
+            name.textContent = event.label+' '+event.title;
             link.append(name);
             if (!event.allDay) {
               const time = document.createElement("span");
@@ -898,6 +906,8 @@ function enhanceCalendarUpcomingAgenda() {
         monthStart.setUTCMonth(monthStart.getUTCMonth() + 1);
         loadMonth();
       });
+      document.getElementById('smc-calendar-today')?.addEventListener('click',()=>{const [y,m]=eventDate(new Date()).split('-').map(Number);monthStart.setUTCFullYear(y,m-1,1);loadMonth();});
+      document.getElementById('smc-calendar-reload')?.addEventListener('click',loadMonth);
       loadMonth();
     }
 
