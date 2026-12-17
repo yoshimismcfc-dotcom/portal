@@ -221,6 +221,13 @@ body[data-theme="light"] .calendar-attendance-open{background:#ef941f;color:#182
 .calendar-card-meeting>strong{font-size:1.05rem;min-width:0;overflow-wrap:anywhere}
 .calendar-card-facts>.calendar-card-fact:not(.calendar-card-meeting){grid-column:1/-1}
 .calendar-card-fact>.calendar-card-venue-address{font-size:.83rem;line-height:1.5;color:var(--ink-2);overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+
+.calendar-tool-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.calendar-tool-row button{font-weight:700;min-height:48px}
+.calendar-tool-row #smc-calendar-today{background:#ed9824;color:#142034;border-color:#ed9824}
+.calendar-tool-row #smc-calendar-admin{grid-column:1/-1;margin:0;justify-content:center;min-height:48px;font-size:.95rem}
+#calendar-action-status{margin:0;text-align:right;font-size:.8rem;min-height:1.2em}
+.calendar-tool-row button:disabled{opacity:.65}
 </style>
 </head>
 <body>
@@ -268,7 +275,8 @@ body[data-theme="light"] .calendar-attendance-open{background:#ef941f;color:#182
   </div>
 
   <section class="calendar-tools" aria-label="予定管理">
-    <div class="calendar-tool-row"><button id="smc-calendar-today" type="button">今日</button><button id="smc-calendar-reload" type="button">更新</button><a id="smc-calendar-admin" href="https://script.google.com/macros/s/AKfycbz-Qu_StwjKxVH8w3Z3cmfWEbpPQDLn4Ay1fW_ob7Zha5owt4Tpa_LGzyteD8RytrjQag/exec" target="_blank" rel="noopener noreferrer">🔒 運営者用・予定／資料管理</a></div>
+    <div class="calendar-tool-row"><button id="smc-calendar-today" type="button">今日の予定へ</button><button id="smc-calendar-reload" type="button">↻ 最新情報に更新</button><a id="smc-calendar-admin" href="https://script.google.com/macros/s/AKfycbz-Qu_StwjKxVH8w3Z3cmfWEbpPQDLn4Ay1fW_ob7Zha5owt4Tpa_LGzyteD8RytrjQag/exec" target="_blank" rel="noopener noreferrer">🔒 運営者用・予定／資料管理</a></div>
+    <p id="calendar-action-status" role="status" aria-live="polite"></p>
     <details class="calendar-filter-panel"><summary>月表示の絞り込み・検索 <span id="calendar-filter-state" aria-live="polite"></span></summary><div class="calendar-filter-grid"><label>カテゴリー<select id="smc-calendar-filter"><option value="">すべて</option><option value="全体">全体</option><option value="U12">U12</option><option value="U11">U11</option><option value="U10">U10</option><option value="U9">U9</option><option value="U8">U8</option><option value="U7">U7</option><option value="その他">年長・その他</option><option value="祝日">祝日</option></select></label>
     <label>月表示の参加対象<select id="smc-calendar-gender"><option value="">すべて</option><option value="girls">女子のみの予定</option></select></label>
     <label>月表示の検索<input id="smc-calendar-search" type="search" placeholder="大会名・会場など"></label><button type="button" id="calendar-filter-reset">絞り込み解除</button></div></details>
