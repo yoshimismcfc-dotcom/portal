@@ -353,7 +353,7 @@
 
   // Only remove single-line fields already rendered verbatim; never remove linked or multiline notes.
   function meetingDisplay(value){
-    return text(value).normalize("NFKC").replace(/(\d{1,2})\s*時\s*(?:(\d{1,2})\s*分)?/g,function(_,h,m){return Number(h)+":"+String(m||"0").padStart(2,"0");});
+    return text(value).normalize("NFKC").replace(/(\d{1,2})\s*時(?:\s*(\d{1,2})\s*分|\s*(半)|(?!(?:\s*[\d半])))/g,function(_,h,m,half){return Number(h)+":"+String(half?30:m||"0").padStart(2,"0");});
   }
 
   function venueAddress(location, explicit, venue){
