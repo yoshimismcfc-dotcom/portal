@@ -371,14 +371,14 @@
     options=options||{};
     var lines=String(value||"").replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi,"\n").split(/\r?\n/);
     var role="", inNotes=false;
-    var result=lines.filter(function(line){
+    var result=lines.filter(function(line,i){
       var plain=plainDescription(line).trim();
       var m=plain.match(/^【([^】]+)】\s*(.*?)\s*$/);
       if(m){inNotes=m[1]==="注意事項";role="";}
       var links=descriptionLinks(line).filter(function(p){return p.href;});
-      if(m && Object.prototype.hasOwnProperty.call(shown,m[1]) && m[2] && m[2]===shown[m[1]] &&
+      if(m && !(i+1<lines.length && plainDescription(lines[i+1]).trim() && !/^\s*【/.test(plainDescription(lines[i+1]))) && Object.prototype.hasOwnProperty.call(shown,m[1]) && m[2] && m[2]===shown[m[1]] &&
         (!links.length || (m[1]==="会場" && options.map && links.every(function(p){return /^https:\/\/(?:www\.google\.[^/]+\/maps|maps\.google\.[^/]+\/|maps\.app\.goo\.gl\/)/i.test(p.href);}))))return false;
-      if(m && /^(?:大会要項|大会要綱|対戦表|組合せ|駐車場・会場図|会場図|資料)$/.test(m[1]) && links.length && links.every(function(p){return (options.materials||[]).includes(p.href);}) && m[2].replace(/https?:\/\/\S+/g,"").trim()==="")return false;
+      if(m && /^(?:大会要項|大会要綱|対戦表|組合せ|駐車場・会場図|会場図|資料)$/.test(m[1]) && links.length && links.every(function(p){return (options.materials||[]).includes(p.href);}) && ["",m[1],"こちら","リンク"].includes(m[2].replace(/https?:\/\/\S+/g,"").trim()))return false;
       if(inNotes && !links.length){
         var heading=plain.match(/^[①②③④⑤⑥⑦⑧⑨]?\s*(正ユニフォーム|副ユニフォーム|GKユニフォーム|ユニフォーム)\s*$/);
         if(heading){role=heading[1];if((options.kits||[]).some(function(k){return k.role===role;}))return false;}
