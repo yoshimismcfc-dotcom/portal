@@ -9,7 +9,7 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <!-- Googleカレンダー内の調整さんURLを安全に抽出する -->
-  <script src="calendar-attendance.js?v=20261217-6"></script>
+  <script src="calendar-attendance.js?v=20261217-7"></script>
   <script src="common.js"></script>
   <style>
     .page-wrap{max-width:100%!important;padding:10px 12px 40px!important}
@@ -204,10 +204,11 @@ body[data-theme="light"] .calendar-attendance-open{background:#ef941f;color:#182
 
 /* Compact weekly agenda: keep the month grid within easy reach. */
 .calendar-selected-events.calendar-week-compact{gap:0;max-height:144px;overflow-y:auto;overscroll-behavior-y:auto;border-radius:9px;background:var(--surface-lt);scrollbar-width:thin}
-.calendar-week-row{display:grid;grid-template-columns:4.1em 3.4em minmax(0,1fr) 12px;align-items:center;gap:5px;min-height:48px;padding:4px 8px;color:var(--ink);text-decoration:none;font-size:.85rem;border-bottom:1px solid var(--line-2)}
+.calendar-week-row{display:grid;grid-template-columns:max-content 3.25rem minmax(0,1fr) 12px;align-items:center;gap:8px;min-height:48px;padding:4px 8px;color:var(--ink);text-decoration:none;font-size:.85rem;border-bottom:1px solid var(--line-2)}
 .calendar-week-row:last-child{border-bottom:0}
 .calendar-week-row-date{font-weight:750;white-space:nowrap}
-.calendar-week-row-category{font-size:.78rem;font-weight:800;padding-inline-start:4px;overflow:hidden;white-space:nowrap}
+.calendar-week-row-category{display:flex;align-items:center;justify-content:center;min-width:0;min-height:26px;padding:2px 4px;border-radius:6px;font-size:.78rem;font-weight:850;line-height:1.2;overflow:hidden;white-space:nowrap}
+.calendar-week-row-category:empty{visibility:hidden}
 .calendar-week-row-title{font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .calendar-week-row:focus-visible{outline:2px solid #ef941f;outline-offset:-2px}
 .calendar-week-compact:empty{display:none}
