@@ -9,7 +9,7 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <!-- Googleカレンダー内の調整さんURLを安全に抽出する -->
-  <script src="calendar-attendance.js?v=20261217-7"></script>
+  <script src="calendar-attendance.js?v=20261217-8"></script>
   <script src="common.js"></script>
   <style>
     .page-wrap{max-width:100%!important;padding:10px 12px 40px!important}
@@ -215,6 +215,12 @@ body[data-theme="light"] .calendar-attendance-open{background:#ef941f;color:#182
 .calendar-card-original{margin-top:10px;padding-top:8px!important;border-top:1px solid var(--line-2)!important}
 .calendar-card-original h3{font-size:.95rem;margin:0 0 8px;color:var(--ink);font-weight:800}
 .calendar-card-original p{margin-bottom:0!important}
+
+.calendar-card-meeting{grid-column:1/-1;display:flex;align-items:baseline;gap:10px}
+.calendar-card-meeting>span{flex:none}
+.calendar-card-meeting>strong{font-size:1.05rem;min-width:0;overflow-wrap:anywhere}
+.calendar-card-facts>.calendar-card-fact:not(.calendar-card-meeting){grid-column:1/-1}
+.calendar-card-fact>.calendar-card-venue-address{font-size:.83rem;line-height:1.5;color:var(--ink-2);overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 </style>
 </head>
 <body>
