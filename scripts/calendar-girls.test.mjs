@@ -48,3 +48,12 @@ assert.ok(result.includes("【注意事項】忘れ物注意<br>【要綱】<a h
 client.raw="【対象】4年<br>【対象】3年";
 assert.throws(()=>vm.runInContext("applyScope(raw,['5年'],'girls')",client),/原文/);
 console.log("Girls scope: GAS, admin syntax, legacy preservation, explicit and legacy parser parity passed");
+
+assert.deepEqual(parser.displayEvent({label:"U7",title:"U7（1年以下）吉見フェスティバル",description:"【対象】1年生以下"}),{category:"U7",title:"吉見フェスティバル",target:"1年生以下",embedded:false});
+assert.equal(parser.displayEvent({label:"U9",title:"Ｕ９（３年）吉見フェスティバル"}).title,"吉見フェスティバル");
+assert.equal(parser.displayEvent({label:"全体",title:"全体練習"}).embedded,true);
+assert.equal(parser.displayEvent({label:"U12",title:"第3回 U12選手権"}).title,"第3回 U12選手権");
+assert.equal(parser.displayEvent({label:"U10",title:"U10（4年・3年女子）交流大会"}).target,"4年・3年女子");
+assert.equal(parser.displayEvent({label:"U10",title:"U10（公式名称）大会"}).title,"U10（公式名称）大会");
+assert.equal(parser.displayFields("【集合】7時現地集合<br>【時間】8時30分〜13時")["集合"],"7時現地集合");
+assert.equal(parser.displayFields("【会場】A\n【会場】B")["会場"],"");
