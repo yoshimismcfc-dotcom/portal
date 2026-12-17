@@ -130,7 +130,7 @@ vm.runInNewContext(previewSource.replace('document.addEventListener("DOMContentL
   todayISO = () => "2026-11-22";
   holidays["2026-11-23"] = "勤労感謝の日";
   globalThis.preview = {
-    state, maxDate, boardSummaryExpanded, cancelledMatchPracticeUpdates, familyChanged, familyUpdates, familyKey, editableDayEvents, calendarAttendanceSelection, getBoardEvents, groupBoardDays, countAnswers, renderAttendanceBoard, renderEntryDay, applySharedAnswers, eligibility, matchRestriction,
+    state, maxDate, boardSummaryExpanded, cancelledMatchPracticeUpdates, familyChanged, familyUpdates, familyKey, editableDayEvents, calendarAttendanceSelection, calendarAttendanceEvent, getBoardEvents, groupBoardDays, countAnswers, renderAttendanceBoard, renderEntryDay, applySharedAnswers, eligibility, matchRestriction,
     matchAttendanceTable, readEntryUpdates, eventListStatus,
     scheduleSummaryRow, scheduleCellSummary, matchCategories, dayHeading, compactCountMarks, scheduleDays, dayButton, practiceCellSummary, detailChoices, attendanceEventTitle,
     setSeason(period) { seasonPeriod = validSeasonPeriod(period); },
@@ -459,6 +459,15 @@ assert.equal(preview.eligibility({...scopedGirls,kind:"practice"},youngerGirl,"p
 assert.equal(preview.eligibility({...scopedGirls,kind:"practice"},boy,"coaches"),"");
 const scopedMixed={...scopedGirls,title:"女子交流大会",description:"【対象】6年・5年\n【参加対象】男女共通"};
 assert.equal(preview.eligibility(scopedMixed,boy,"players"),"");
+const girlsPractice=preview.calendarAttendanceEvent(makeEvent("全体（4年・3年女子）練習","2026-11-29",{label:"全体",kind:"practice",sourceId:"girls-practice",description:"【対象】4年・3年女子\n【参加対象】女子のみ"}));
+assert.equal(girlsPractice.kind,"activity");
+assert.equal(girlsPractice.seasonOnly,false);
+assert.equal(preview.eligibility(girlsPractice,{grade:"4年",gender:"f"},"players"),"");
+assert.equal(preview.eligibility(girlsPractice,{grade:"4年",gender:"m"},"players"),"対象外");
+const kindergartenGirls=preview.calendarAttendanceEvent(makeEvent("年長（年長女子）交流大会","2026-11-29",{label:"その他",kind:"tournament",sourceId:"girls-kindergarten",description:"【対象】年長女子\n【参加対象】女子のみ"}));
+assert.equal(kindergartenGirls.id,"calendar_girls-kindergarten");
+assert.equal(preview.eligibility(kindergartenGirls,{grade:"年長",gender:"f"},"players"),"");
+
 
 
 const wholeTeamGirls = makeEvent("埼玉県U10（4年•３年女子）大会", "2026-11-29",
