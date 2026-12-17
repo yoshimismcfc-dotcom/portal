@@ -2407,7 +2407,7 @@
     var activityTitle=wholeTeamActivityTitle(event);
     var title=event.title.normalize("NFKC").trim();
     var kind=window.SMCCalendarAttendance.upcomingKind(event);
-    var ageGroup=/^U(?:[7-9]|1[0-2])$/.test(event.label);
+    var ageGroup=/^U(?:[7-9]|1[0-2])$/.test(event.label)||(event.label==="その他"&&window.SMCCalendarAttendance.participantScope?.(event.description)&&Array.isArray(window.SMCCalendarAttendance.targetGrades(event.description,event.title)));
     var girlsPractice=!activityTitle&&(event.label==="全体"||ageGroup)&&kind==="practice"&&isGirlsMatch(event);
     var isPractice=!girlsPractice&&!activityTitle&&(event.label==="全体"||ageGroup)&&kind==="practice";
     var newYearActivity=!activityTitle&&!isPractice&&(event.label==="全体"||ageGroup)&&
