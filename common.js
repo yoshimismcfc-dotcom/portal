@@ -78,6 +78,10 @@
         </button>
       </div>
     `;
+    if(document.getElementById("calendar-month")){
+      header.querySelector(".logo-name").textContent="吉見SMC";
+      header.querySelector(".logo-sub").textContent="TEAM CALENDAR";
+    }
     const toggle = header.querySelector(".theme-toggle");
     toggle.addEventListener("click", () => {
       const next = document.body.dataset.theme === "dark" ? "light" : "dark";
@@ -972,7 +976,7 @@ function enhanceCalendarUpcomingAgenda() {
 
     function renderInitialDay(events, failedLabels = [], unavailable = false, today = eventDate(new Date())) {
       const panel = selectedDayPanel;
-      if (!panel || explicitDate) return;
+      if (!panel || explicitDate || panel.dataset.requestKey) return;
       const local = localCalendarEvents(failedLabels, events);
       const overview = window.SMCCalendarAttendance.initialCalendarDay(events.concat(local), today);
       const showToday = overview.todaysEvents.length > 0;
@@ -1165,7 +1169,7 @@ function enhanceCalendarUpcomingAgenda() {
           }
           const original=document.createElement("details");original.className="calendar-card-original";
           const originalHeading=document.createElement("summary");originalHeading.textContent="注意事項・登録内容（全文）";
-          original.append(originalHeading,description);
+          original.append(originalHeading,description);original.open=!Object.keys(fields).length;
           details.append(original);
         }
         cards.push(details);
@@ -1349,7 +1353,7 @@ function enhanceCalendarUpcomingAgenda() {
     function formatTime(event) {
       if (event.descriptionTime) return event.descriptionTime;
       if (event.allDay) return "終日";
-      const formatter = new Intl.DateTimeFormat("ja-JP", { hour: "2-digit", minute: "2-digit", hour12: false });
+      const formatter = new Intl.DateTimeFormat("ja-JP", { timeZone:"Asia/Tokyo", hour: "2-digit", minute: "2-digit", hour12: false });
       return `${formatter.format(new Date(event.start))}〜${formatter.format(new Date(event.end))}`;
     }
 
