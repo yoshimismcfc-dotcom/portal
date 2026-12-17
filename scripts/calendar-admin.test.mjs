@@ -25,3 +25,6 @@ const exported=JSON.parse(JSON.stringify(uniformCtx.calendarKitColors()));
 assert.deepEqual(exported,{version:1,shirt:['白 × 赤','オレンジ × 紺'],pants:['黒'],socks:['白 × 青']});
 assert.ok(!JSON.stringify(exported).includes('private'));
 console.log('Uniform management export only includes color labels OK');
+
+const noAway={role:'副ユニフォーム',use:'持参不要',shirt:'',pants:'',socks:'',note:''};
+const noDesc=payload({...fixture,kits:[kits[0],noAway]}).body.description;assert.ok(noDesc.includes('副ユニフォーム：持参不要'));assert.ok(!noDesc.includes('副ユニフォーム（持参）'));assert.ok(payload({...fixture,kits:[{...noAway,note:'練習試合のため'}]}).body.description.includes('副ユニフォーム：持参不要（補足：練習試合のため）'));assert.throws(()=>payload({...fixture,kits:[{...noAway,shirt:'白'}]}));assert.throws(()=>payload({...fixture,kits:[noAway,kits[1]]}));assert.throws(()=>payload({...fixture,kits:[noAway],awayKit:'持参'}));assert.ok(!payload({...fixture,kits:[{...noAway,use:'指定なし'}]}).body.description.includes('副ユニフォーム'));assert.ok(admin.includes('持参不要'));assert.ok(admin.includes('diagnoseStatus'));console.log('Explicit no-kit confirmation and nearby diagnostics OK');
