@@ -91,4 +91,16 @@ assert.equal(parser.venueAddress("会場, 日本, 〒355-0000 埼玉県比企郡
 assert.equal(parser.venueAddress("北小学校","","北小学校"),"");
 assert.equal(parser.detailDescription("【対象】4年<br>【集合】8時<br>【注意事項】室内靴",{対象:"4年",集合:"8時"}),"【注意事項】室内靴");
 assert.equal(parser.detailDescription("【会場】<a href='https://www.google.com/maps/search/?q=A'>A</a><br>【注意事項】雨天連絡",{会場:"A"},{map:true}),"【注意事項】雨天連絡");
-assert.equal(parser.detailDescription("【注意事項】\n①正ユニフォーム\nシャツ：白\n雨天時は別途連絡",{}, {kits:[{role:"正ユニフォーム",shirt:"白"}]}),"【注意事項】\n雨天時は別途連絡");
+assert.equal(parser.detailDescription("【注意事項】\n①正ユニフォーム\nシャツ：白\n雨天時は別途連絡",{}, {kits:[{role:"正ユニフォーム",shirt:"白"}]}),"【注意事項】\n①正ユニフォーム\nシャツ：白\n雨天時は別途連絡");
+
+const noteFixture="【対象】４年～３年  \n【会場】嵐山町Ｂ＆Ｇ海洋センター  \n【集合】南小８時３０分集合  \n【時間】９時～１６時30分  \n【注意事項】  \n①正ユニフォーム  \n  \n②副ユニフォーム  \n  \n③ビブス・すねあてを忘れないでください。  \n④お昼をまたぐので昼食を忘れずに。  \n  \n【対戦表】\nhttps://drive.google.com/file/d/example/view";
+for(const raw of [noteFixture,noteFixture.replaceAll("\n","<br>"),noteFixture.split("\n").map(l=>"<div>"+l+"</div>").join("")]){
+ const shown=parser.displayFields(raw);
+ const remaining=parser.detailDescription(raw,shown,{kits:[{role:"正ユニフォーム",shirt:"白"}]});
+ const rendered=parser.descriptionLinks(remaining).map(p=>p.text).join("");
+ for(const required of ["①正ユニフォーム","②副ユニフォーム","ビブス・すねあて","昼食","対戦表"])assert.ok(rendered.includes(required),required);
+ assert.ok(!rendered.includes("【集合】"));
+}
+const extra="【注意事項】\n【集合】8時\n【準備物】水筒\n【持ち物】室内靴\n【駐車場】指定場所\n【連絡事項】雨天中止";
+assert.equal(parser.detailDescription(extra,{集合:"8時"}),extra);
+assert.equal(parser.venueAddress("嵐山町Ｂ＆Ｇ海洋センター, 日本、〒355-0225 埼玉県比企郡嵐山町鎌形８５５","","嵐山町Ｂ＆Ｇ海洋センター"),"日本、〒355-0225 埼玉県比企郡嵐山町鎌形８５５");
