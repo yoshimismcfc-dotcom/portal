@@ -320,7 +320,32 @@
     return fields;
   }
 
+
+  // Today through Sunday, in Japan. Ongoing multi-day events appear once.
+  function calendarWeek(events,today){
+    var d=new Date(today+"T00:00:00Z");
+    d.setUTCDate(d.getUTCDate()+(7-d.getUTCDay())%7);
+    var through=d.toISOString().slice(0,10);
+    var entries=events.filter(function(e){
+      if(e.label==="祝日")return false;
+      var start=tokyoDate(e.start);
+      var end=Date.parse(e.allDay?e.end+"T00:00:00+09:00":e.end);
+      var last=Number.isNaN(end)?start:tokyoDate(end-1);
+      return start && start<=through && (start>=today || last>=today);
+    });
+    return {through:through,events:entries};
+  }
+
+  function displayTime(value){
+    var original=text(value), s=original.normalize("NFKC");
+    var m=s.match(/^([01]?\d|2[0-3])\s*(?:時\s*(?:([0-5]?\d)\s*分)?|[:：]\s*([0-5]\d))\s*(?:[〜～~－—-]|から)\s*([01]?\d|2[0-3])\s*(?:時\s*(?:([0-5]?\d)\s*分)?|[:：]\s*([0-5]\d))$/);
+    if(!m)return original;
+    return Number(m[1])+":"+String(m[2]||m[3]||"0").padStart(2,"0")+"〜"+Number(m[4])+":"+String(m[5]||m[6]||"0").padStart(2,"0");
+  }
+
   return {
+    calendarWeek: calendarWeek,
+    displayTime: displayTime,
     displayEvent: displayEvent,
     displayFields: displayFields,
     tokyoDate: tokyoDate,
