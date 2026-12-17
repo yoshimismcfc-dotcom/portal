@@ -994,7 +994,11 @@ function enhanceCalendarUpcomingAgenda() {
         const row=document.createElement("a");row.className="calendar-week-row";row.href=detailHref(date,event);
         const day=document.createElement("span");day.className="calendar-week-row-date";day.textContent=Number(date.slice(5,7))+"/"+Number(date.slice(8,10))+"("+["日","月","火","水","木","金","土"][new Date(date+"T00:00:00Z").getUTCDay()]+")";
         const category=document.createElement("span");category.className="calendar-week-row-category";category.textContent=view.embedded?"":view.category;
-        const color=CALENDARS.find(c=>c.label===event.label)?.color;if(color)category.style.borderInlineStart="4px solid "+color;
+        const color=CALENDARS.find(c=>c.label===event.label)?.color || "#616161";
+        category.style.backgroundColor=color;
+        const rgb=color.slice(1).match(/.{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4));
+        const luminance=0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2];
+        category.style.color=luminance>0.179?"#000000":"#ffffff";
         const title=document.createElement("span");title.className="calendar-week-row-title";title.textContent=view.title+(event.girlsOnly?" ［女子］":"");
         const arrow=document.createElement("span");arrow.textContent="›";arrow.setAttribute("aria-hidden","true");
         row.append(day,category,title,arrow);row.title=title.textContent;return row;
