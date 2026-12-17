@@ -768,6 +768,30 @@ function enhanceCalendarUpcomingAgenda() {
       return out;
     }
 
+    function calendarUniformArt(description) {
+      const table = {"オレンジ":"uniform-orange.svg","緑":"uniform-goalkeeper-green.svg","黄色":"uniform-goalkeeper-yellow.svg","白":"uniform-white.svg","オレンジ × 赤":"uniform-orange-red-stripes.svg","オレンジ赤縦じま":"uniform-orange-red-stripes.svg","オレンジ赤縦縞":"uniform-orange-red-stripes.svg","白 × 黒":"uniform-white-black.svg","白黒":"uniform-white-black.svg","白 × 赤":"uniform-white-red.svg","白赤":"uniform-white-red.svg","白 × 青":"uniform-white-blue-collar.svg","白青":"uniform-white-blue-collar.svg","水色 × ピンク":"uniform-water-pink.svg","水色ピンク":"uniform-water-pink.svg","水色 × オレンジ":"uniform-water-orange.svg","水色オレンジ":"uniform-water-orange.svg","オレンジ × 紺":"uniform-orange-navy.svg","オレンジ紺":"uniform-orange-navy.svg"};
+      const text = String(description || "").replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi,"\n").replace(/<\/?[a-z][a-z0-9]*(?:\s[^>]*)?\s*\/?>/gi,"").replace(/\*+/g,"");
+      const source = text.match(/【注意事項】([\s\S]*?)(?=【[^】\n]+】|$)/)?.[1] || "";
+      const result=[];
+      for (const role of ["正ユニフォーム","副ユニフォーム","GKユニフォーム"]) {
+        const m=new RegExp(role+"([^\\n]*)(?:\\n([\\s\\S]*?))?(?=\\n[①②③④⑤⑥⑦⑧⑨0-9]*\\s*(?:正ユニフォーム|副ユニフォーム|GKユニフォーム)|\\n[①②③④⑤⑥⑦⑧⑨]|$)").exec(source);
+        if(!m)continue;
+        const body=(m[1]||"")+"\n"+(m[2]||"");
+        if(/持参不要/.test(body)){result.push({role,use:"持参不要",src:"",shirt:"",pants:"",socks:""});continue;}
+        const find=re=>body.match(re)?.[1]?.trim()||"";
+        const shirt=find(/(?:シャツ[：:]|上(?:（シャツ）|\(シャツ\)|\s+)\s*)\s*([^／\n]+)/);
+        const pants=find(/(?:パンツ[：:]|下(?:（ショーツ）|\(ショーツ\)|\s+)\s*)\s*([^／\n]+)/);
+        const socks=find(/ソックス[：:\s]+\s*([^／\n]+)/);
+        if(!shirt&&!pants&&!socks)continue;
+        const n=shirt.replace(/\s/g,"");
+        let src=Object.prototype.hasOwnProperty.call(table,shirt)?table[shirt]:"";
+        if(!src&&/^オレンジ(?:赤)?縦(?:じま|縞)(?:×赤)?$/.test(n))src=table["オレンジ赤縦じま"];
+        if(!src){const matches=[...new Set(Object.entries(table).filter(([key])=>key.replace(/\s/g,"")===n).map(([,v])=>v))];if(matches.length===1)src=matches[0];}
+        result.push({role,use:"",src,shirt,pants,socks});
+      }
+      return result;
+    }
+
     function directionLink(place, label) {
       const href = new URL("https://www.google.com/maps/dir/");
       href.search = new URLSearchParams({ api: "1", destination: place.trim() });
@@ -1085,6 +1109,12 @@ function enhanceCalendarUpcomingAgenda() {
             const actions = document.createElement("div");actions.className = "calendar-material-actions";actions.setAttribute("aria-label", "大会資料");
             const counts = new Map();for (const m of materials) {const n=(counts.get(m.label)||0)+1;counts.set(m.label,n);actions.append(externalDetailLink(m.label+(n>1?" "+n:""),m.href));}
             details.append(actions);
+          }
+          const kits=calendarUniformArt(event.description);
+          if(kits.length){
+            const panel=document.createElement("div");panel.className="calendar-uniform-preview";panel.setAttribute("aria-label","ユニフォーム・服装");
+            for(const kit of kits){const row=document.createElement("div");row.className="calendar-uniform-row";if(kit.src){const image=document.createElement("img");image.src="assets/"+kit.src;image.alt=kit.shirt;image.loading="lazy";row.append(image);}const info=document.createElement("span");info.textContent=kit.role+"："+[kit.use,kit.shirt&&"シャツ "+kit.shirt,kit.pants&&"パンツ "+kit.pants,kit.socks&&"ソックス "+kit.socks].filter(Boolean).join(" ／ ");row.append(info);panel.append(row);}
+            details.append(panel);
           }
           const description = document.createElement("p");
           const parts = window.SMCCalendarAttendance?.descriptionLinks?.(event.description);
