@@ -9,7 +9,7 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <!-- Googleカレンダー内の調整さんURLを安全に抽出する -->
-  <script src="calendar-attendance.js?v=20261217-4"></script>
+  <script src="calendar-attendance.js?v=20261217-5"></script>
   <script src="common.js"></script>
   <style>
     .page-wrap{max-width:100%!important;padding:10px 12px 40px!important}
@@ -185,6 +185,22 @@ body[data-theme="light"] .calendar-attendance-open{background:#ef941f;color:#182
 .calendar-month-event-title{overflow-wrap:anywhere}
 @media(max-width:430px){.calendar-tool-row a{margin-inline-start:0;flex:1;justify-content:center}.calendar-filter-grid{grid-template-columns:minmax(0,1fr)}.calendar-card-fact{padding:6px}.calendar-selected-events>details{padding-inline:10px}.calendar-card-name{font-size:1.06rem}.calendar-month-event{font-size:.67rem}}
 @media(prefers-reduced-motion:reduce){.calendar-event-card,.view-tab-btn{transition:none}.calendar-upcoming-skeleton{animation:none}}
+
+.calendar-week-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.calendar-week-back{display:inline-flex;align-items:center;min-height:44px;font-size:.85rem;color:var(--ink);text-decoration:underline}
+.calendar-week-back[hidden]{display:none}
+.calendar-week-date{margin:10px 0 0;padding:6px 2px;font-size:1rem;font-weight:850;color:var(--ink);border-bottom:1px solid var(--line-2)}
+.calendar-selected-day [role=status]{font-size:.85rem;color:var(--ink-2);margin:0 0 8px}
+.calendar-selected-events>details>summary{padding:10px 0 8px;gap:6px;outline:none!important;border-radius:8px}
+.calendar-selected-events>details>summary::after{content:none!important}
+.calendar-selected-events>details>summary:focus-visible{outline:none!important;box-shadow:inset 0 0 0 2px #ef941f}
+@media(pointer:coarse){.calendar-selected-events>details>summary:focus-visible{box-shadow:none}.calendar-selected-events>details>summary:focus-visible .calendar-card-disclosure{box-shadow:inset 0 0 0 2px #ef941f}}
+.calendar-card-disclosure{display:flex;justify-content:center;align-items:center;min-height:44px;border-radius:8px;background:var(--surface);border:1px solid var(--line-2);color:var(--ink);font-size:.9rem;font-weight:800}
+.calendar-selected-events>details[open]>summary .calendar-card-disclosure{background:transparent;color:var(--ink-2)}
+.calendar-card-fact{padding:6px 8px}
+.calendar-card-tags:empty{display:none}
+.calendar-card-map a{flex:1;justify-content:center}
+.calendar-card-address>summary,.calendar-card-original>summary{min-height:44px}
 </style>
 </head>
 <body>
@@ -256,7 +272,7 @@ body[data-theme="light"] .calendar-attendance-open{background:#ef941f;color:#182
   </div>
 
   <section id="calendar-selected-day" class="calendar-selected-day" aria-labelledby="calendar-selected-heading" hidden>
-    <h2 id="calendar-selected-heading" tabindex="-1"></h2>
+    <div class="calendar-week-heading"><h2 id="calendar-selected-heading" tabindex="-1"></h2><a class="calendar-week-back" href="calendar.html" hidden>今週の予定へ戻る</a></div>
     <p role="status">該当日の予定を読み込んでいます…</p>
     <div class="calendar-selected-events"></div>
     <div class="calendar-selected-next"></div>
