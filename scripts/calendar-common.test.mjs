@@ -45,6 +45,18 @@ let w=vm.runInContext("safeSection(wrapped,['集合'],'南小8時')",ctx);
 assert.equal(w,ctx.wrapped.replace('南小7時','南小8時'));
 w=vm.runInContext("safeSection(wrapped,['注意事項'],'水筒と昼食')",ctx);
 assert.ok(w.includes('<div>【注意事項】水筒と昼食</div>'));assert.ok(w.includes('資料</a>'));
+
+ctx.e=event;
+out=merge({...base,notes:base.notes+'\n【持ち物】水筒\n【注意事項】集合厳守\n文中の【重要】はそのまま\n【対象】全学年\n対象学年：全学年',food:'昼食持参'});
+for(const v of ['・【持ち物】水筒','・【注意事項】集合厳守','文中の【重要】はそのまま','・【対象】全学年','・対象学年：全学年','【昼食・飲み物】昼食持参','対戦表.pdf','その他注意'])assert.ok(out.includes(v),v);
+ctx.out=out;
+assert.equal(vm.runInContext("legacySections(out).filter(s=>s.label==='対象').length",ctx),1);
+assert.equal(vm.runInContext("legacySections(out).filter(s=>s.label==='注意事項').length",ctx),1);
+assert.equal(vm.runInContext("protectFieldHeadings(protectFieldHeadings('【準備物】水筒'))",ctx),'・【準備物】水筒');
+assert.equal(vm.runInContext("safeSection('【集合】7時',['注意事項'],'【持ち物】水筒')",ctx),'【集合】7時\n\n【注意事項】・【持ち物】水筒');
+assert.equal(vm.runInContext("safeSection('<div>【注意事項】旧</div><div>【会場】A</div>',['注意事項'],'【持ち物】水筒')",ctx),'<div>【注意事項】・【持ち物】水筒</div><div>【会場】A</div>');
+assert.equal(vm.runInContext("safeSection('【注意事項】旧',['注意事項'],'文中の【重要】')",ctx),'【注意事項】文中の【重要】');
+
 assert.match(js,/function load\(e\)[^\n]*\$\('structured'\)\.hidden=false/);
 assert.match(js,/function load\(e\)[^\n]*fillCommon\(e,info\)/);
 const code=fs.readFileSync(new URL('../calendar-gas/Code.gs',import.meta.url),'utf8');
