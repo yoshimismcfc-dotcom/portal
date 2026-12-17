@@ -1000,6 +1000,7 @@ function enhanceCalendarUpcomingAgenda() {
         row.append(day,category,title,arrow);row.title=title.textContent;return row;
       });
       list.replaceChildren(...rows);
+      if(entries.length>3)status.textContent+=" ／ "+entries.length+"件（一覧をスクロール）";
       if(!entries.length && !unavailable && !failedLabels.length)status.textContent+=" ／ 試合・行事なし";
       setTodayNotice(overview.todaysEvents,unavailable||failedLabels.length>0);
     }
