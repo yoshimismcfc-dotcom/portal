@@ -70,7 +70,7 @@
   function syncWeekendPractices(events,failed){
     if(failed.includes("全体"))return;
     weekendPracticeDates=new Set(events.filter(function(event){
-      return event.label==="全体"&&!wholeTeamActivityTitle(event)&&window.SMCCalendarAttendance.upcomingKind(event)==="practice";
+      return event.label==="全体"&&!wholeTeamActivityTitle(event)&&!isGirlsMatch(event)&&window.SMCCalendarAttendance.upcomingKind(event)==="practice";
     }).map(function(event){return window.SMCCalendarAttendance.tokyoDate(event.start);}).filter(isWeekend));
   }
   function defaultEvent(iso){
@@ -84,7 +84,7 @@
       var registered=eventForDate(iso);
       var regular=defaultEvent(iso);
       if(isDefaultDay(iso)&&!excludedHolidays.has(iso)&&!manuallyExcluded(regular)&&!state.events.some(function(event){
-        return event.date===iso&&!event.calendarInactive&&!event.seasonOnly&&(event.id===regular.id||event.kind!=="match");
+        return event.date===iso&&!event.calendarInactive&&!event.seasonOnly&&(event.id===regular.id||(event.kind!=="match"&&!isGirlsMatch(event)));
       })){
         if(regular.holidayAvailability){
           var confirmedMatch=registered.some(function(event){return event.kind==="match";});
@@ -426,6 +426,9 @@
     // Stored metadata or a device-local override may narrow that scope, never silently widen it.
     var named=event.kind==="match"?parser("",event.title):null;
     var declared=parser(event.description,event.title);
+    if(window.SMCCalendarAttendance.participantScope?.(event.description)){
+      return Array.isArray(declared)&&Array.isArray(event.targetOverride)?declared.filter(grade=>event.targetOverride.includes(grade)):declared;
+    }
     var stored=Array.isArray(event.targetOverride)?event.targetOverride:
       Array.isArray(event.targetGrades)?event.targetGrades:declared;
     if(named){
@@ -466,6 +469,7 @@
   function eligibility(event,person,group){
     if((group||audience)!=="players")return "";
     if(event.kind==="match")return matchRestriction(event,person,recruitmentDecision(event,person));
+    if(isGirlsMatch(event))return matchGenderRestriction(event,person)||(!targetGrades(event)?"対象学年未設定":targetGrades(event).includes(normalizedGrade(person))?"":"対象外");
     var grade=normalizedGrade(person);
     if(event.kind==="activity"||event.seasonOnly){
       var grades=targetGrades(event);
@@ -2403,15 +2407,16 @@
     var activityTitle=wholeTeamActivityTitle(event);
     var title=event.title.normalize("NFKC").trim();
     var kind=window.SMCCalendarAttendance.upcomingKind(event);
-    var ageGroup=/^U(?:[7-9]|1[0-2])$/.test(event.label);
-    var isPractice=!activityTitle&&(event.label==="全体"||ageGroup)&&kind==="practice";
+    var ageGroup=/^U(?:[7-9]|1[0-2])$/.test(event.label)||(event.label==="その他"&&window.SMCCalendarAttendance.participantScope?.(event.description)&&Array.isArray(window.SMCCalendarAttendance.targetGrades(event.description,event.title)));
+    var girlsPractice=!activityTitle&&(event.label==="全体"||ageGroup)&&kind==="practice"&&isGirlsMatch(event);
+    var isPractice=!girlsPractice&&!activityTitle&&(event.label==="全体"||ageGroup)&&kind==="practice";
     var newYearActivity=!activityTitle&&!isPractice&&(event.label==="全体"||ageGroup)&&
       (/初蹴り/.test(title)&&!hasMatchTitle(title)||event.kind==="event");
-    var wholeTeamGirlsMatch=event.label==="全体"&&isGirlsMatch(event)&&hasMatchTitle(title)&&
+    var wholeTeamGirlsMatch=event.label==="全体"&&!girlsPractice&&isGirlsMatch(event)&&(hasMatchTitle(title)||event.kind==="match"||event.kind==="tournament")&&
       !/会議|総会|説明会|保護者会|審判講習/.test(title);
     var seasonMatch=event.label==="全体"&&!wholeTeamGirlsMatch&&!activityTitle&&!isPractice&&!newYearActivity&&
       (event.kind==="match"||event.kind==="tournament"||hasMatchTitle(title))&&!/会議|総会|説明会|保護者会|審判講習/.test(title);
-    if(!activityTitle&&!newYearActivity&&!isPractice&&!wholeTeamGirlsMatch&&!seasonMatch&&!ageGroup)return null;
+    if(!activityTitle&&!newYearActivity&&!girlsPractice&&!isPractice&&!wholeTeamGirlsMatch&&!seasonMatch&&!ageGroup)return null;
     var category=(wholeTeamGirlsMatch||seasonMatch)?title.match(/\bU(?:[7-9]|1[0-2])\b/i)?.[0].toUpperCase()||"その他":event.label;
     var timed=/T/.test(event.start);
     var start=timed?new Date(event.start):null;
@@ -2426,8 +2431,8 @@
       id:"calendar_"+encodeURIComponent(event.sourceId),date:date,startTime:time,
       endTime:end&&!isNaN(end.getTime())?clock.format(end):"",descriptionTime:event.descriptionTime||"",
       description:event.description||"",
-      kind:activityTitle||newYearActivity?"activity":isPractice?"practice":"match",
-      seasonOnly:isPractice||newYearActivity||seasonMatch,status:event.status,category:category,calendarLabel:event.label,title:displayTitle,place:event.location||"",
+      kind:activityTitle||newYearActivity||girlsPractice?"activity":isPractice?"practice":"match",
+      seasonOnly:!girlsPractice&&!((newYearActivity||activityTitle)&&isGirlsMatch(event))&&(isPractice||newYearActivity||seasonMatch),status:event.status,category:category,calendarLabel:event.label,title:displayTitle,place:event.location||"",
       calendarUrl:safeCalendarEventUrl(event.url),
       targetGrades:window.SMCCalendarAttendance.targetGrades(event.description,displayTitle)
     };

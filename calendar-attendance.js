@@ -91,7 +91,17 @@
     return plainDescription(description).match(/(?:^|\n)\s*(?:【対象(?:学年)?】|対象(?:学年)?\s*[:：])\s*([^\n【]+)/)?.[1] || "";
   }
 
+  // Explicit structured scope from the admin form takes precedence; legacy titles still work.
+  function participantScope(description){
+    var fields=Array.from(plainDescription(description).normalize("NFKC").matchAll(/(?:^|\n)\s*【参加対象】\s*([^\n【]+)/g));
+    if(fields.length!==1)return "";
+    var value=fields[0][1].trim();
+    return value==="女子のみ"?"girls":value==="男女共通"?"all":"";
+  }
+
   function girlsOnly(description, title){
+    var scope=participantScope(description);
+    if(scope)return scope==="girls";
     function includesGirls(value){
       return /女子/.test(value) &&
         !/男女|女子\s*(?:も|可|歓迎|混合)|男子\s*[・、/+＋と]\s*女子|女子\s*[・、/+＋と](?:\s*男子)/.test(value);
@@ -104,6 +114,7 @@
 
   function targetGrades(description, title){
     var field=targetField(description);
+    if(participantScope(description))return parseTargetGrades(field);
     if (field) {
       var explicit=parseTargetGrades(field);
       if(explicit || !/^女子(?:のみ|限定)?$/.test(field.normalize("NFKC").trim()))return explicit;
@@ -290,6 +301,7 @@
     descriptionLinks: descriptionLinks,
     targetGrades: targetGrades,
     girlsOnly: girlsOnly,
+    participantScope: participantScope,
     safeChouseisanUrl: safeChouseisanUrl,
     safeCategoryColor: safeCategoryColor,
     extractChouseisanUrl: extractChouseisanUrl,

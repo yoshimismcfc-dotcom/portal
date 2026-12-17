@@ -855,13 +855,14 @@ function enhanceCalendarUpcomingAgenda() {
       let request = 0, lastPaint = null;
       const filter = document.getElementById('smc-calendar-filter');
       const search = document.getElementById('smc-calendar-search');
+      const gender = document.getElementById('smc-calendar-gender');
       function repaint(){if(lastPaint)paint(...lastPaint);}
-      filter?.addEventListener('change',repaint);search?.addEventListener('input',repaint);
+      filter?.addEventListener('change',repaint);search?.addEventListener('input',repaint);gender?.addEventListener('change',repaint);
 
       function paint(first, monthIndex, monthEvents) {
         lastPaint=[first,monthIndex,monthEvents];
         const category=filter?.value||'', query=(search?.value||'').normalize('NFKC').toLowerCase().trim();
-        monthEvents=monthEvents.filter(e=>(!category||e.label===category)&&(!query||[e.title,e.location,e.label].join(' ').normalize('NFKC').toLowerCase().includes(query)));
+        monthEvents=monthEvents.filter(e=>(!category||e.label===category)&&(!gender?.value||e.girlsOnly===true)&&(!query||[e.title,e.location,e.label].join(' ').normalize('NFKC').toLowerCase().includes(query)));
         const nodes = weekdays.map((day) => {
           const label = document.createElement("span");
           label.className = "calendar-weekday";
@@ -899,6 +900,7 @@ function enhanceCalendarUpcomingAgenda() {
             const name = document.createElement("span");
             name.className = "calendar-month-event-title";
             name.textContent = event.title;
+            if(event.girlsOnly&&!/女子/.test(event.title)){const tag=document.createElement('span');tag.className='calendar-girls-tag';tag.textContent='女子';link.append(tag);}
             link.append(name);
             if (!event.allDay) {
               const time = document.createElement("span");
@@ -1050,7 +1052,7 @@ function enhanceCalendarUpcomingAgenda() {
         details.dataset.eventKey = event.id || attendanceEventId(event);
         details.open = previousOpen.get(details.dataset.eventKey) ?? (openEvent === event);
         const summary = document.createElement("summary");
-        summary.textContent = event.label + " · " + event.title;
+        summary.textContent = event.label + " · " + event.title + (event.girlsOnly?" ［女子のみ］":"");
         const color = CALENDARS.find(calendar => calendar.label === event.label)?.color;
         if (color) details.style.borderInlineStart = "5px solid " + color;
         details.append(summary);
@@ -1460,6 +1462,7 @@ function enhanceCalendarUpcomingAgenda() {
         id: `${calendar.id}:${event.id || event.iCalUID || ""}:${event.start?.dateTime || event.start?.date || ""}`,
         sourceId: event.id ? `${calendar.id}:${event.id}` : "",
         title: event.summary || "（タイトル未設定）",
+        girlsOnly: window.SMCCalendarAttendance?.girlsOnly?.(event.description,event.summary) === true,
         ...(isCalendarPage || matchPicker ? { status: event.status,
           kind: event.extendedProperties?.shared?.kind || event.extendedProperties?.private?.kind } : {}),
         start: event.start?.dateTime || event.start?.date || "",
