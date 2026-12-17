@@ -10,3 +10,18 @@ let settings={TEST_CALENDAR_ID:'test-sandbox@group.calendar.google.com'};ctx.Pro
 ctx.ScriptApp={getOAuthToken:()=> 'fake-test-token'};let status=403;ctx.UrlFetchApp={fetch:()=>({getResponseCode:()=>status,getContentText:()=>JSON.stringify({error:{errors:[{reason:'accessNotConfigured'}]}})})};assert.throws(()=>ctx.api_('post','calendars/test/events',{}),/403.*accessNotConfigured/);status=404;assert.equal(ctx.api_('get','calendars/test/events/abc'),null);assert.throws(()=>ctx.api_('get','calendars/test/events?maxResults=1'),/404/);assert.throws(()=>ctx.api_('patch','calendars/test/events/abc',{}),/404/);
 assert.ok(!admin.includes('id="user"'));assert.ok(admin.includes("call('login',$('pw').value)"));for(const label of ['正ユニフォーム','副ユニフォーム','注意事項','駐車場','対戦表','Googleマップ','接続状態を確認'])assert.ok(admin.includes(label),label);
 console.log('Calendar v2 description, legacy preservation, test isolation, classified material controls and API error diagnostics OK');
+const kits=[{role:'正ユニフォーム',use:'着用して集合',shirt:'オレンジ × 赤',pants:'紺',socks:'オレンジ',note:''},{role:'副ユニフォーム',use:'持参',shirt:'白 × 黒',pants:'白',socks:'黒 × 白',note:'予備1足'},{role:'GKユニフォーム',use:'指定なし',shirt:'緑',pants:'',socks:'',note:''},{role:'追加・予備',use:'持参',shirt:'登録外の青縞',pants:'自由な色',socks:'',note:'任意'}];
+const kitDesc=payload({...fixture,kits}).body.description;
+for(const v of ['正ユニフォーム（着用して集合）：シャツ：オレンジ × 赤 ／ パンツ：紺 ／ ソックス：オレンジ','副ユニフォーム（持参）','GKユニフォーム：シャツ：緑','登録外の青縞','黒 × 白','予備1足'])assert.ok(kitDesc.includes(v),v);
+assert.throws(()=>payload({...fixture,kits:Array(9).fill(kits[0])}));assert.throws(()=>payload({...fixture,kits:[{...kits[0],shirt:'白\n【要綱】'}]}));assert.throws(()=>payload({...fixture,kits:[{...kits[0],role:'不正'}]}));assert.equal(payload({...fixture,eventId:'existing',rawDescription:original,kits}).body.description,original);
+for(const v of ['shirtOptions','pantsOptions','socksOptions','登録色から選ぶ','服装の組み合わせを追加','uniform-orange-red-stripes.svg'])assert.ok(admin.includes(v),v);
+console.log('Uniform choices, free colors, multiple roles, validation and legacy description preservation OK');
+
+const uniformSource=fs.readFileSync(new URL('../uniform.html',import.meta.url),'utf8');
+const extract=uniformSource.slice(uniformSource.indexOf('function calendarKitColors(){'),uniformSource.indexOf('async function copyCalendarKitColors(){'));
+const uniformCtx=vm.createContext({loadU:()=>[{mainColorName:'白',subColorName:'赤',memberName:'private',num:5}],loadColorTemplates:()=>[{mainName:'オレンジ',subName:'紺'}],loadPants:()=>[{mainColorName:'黒',quantity:4}],loadSocks:()=>[{mainColorName:'白',subColorName:'青',lentTo:'private'}],uniformColorLabel:u=>u.mainColorName+(u.subColorName?' × '+u.subColorName:'')});
+vm.runInContext(extract,uniformCtx);
+const exported=JSON.parse(JSON.stringify(uniformCtx.calendarKitColors()));
+assert.deepEqual(exported,{version:1,shirt:['白 × 赤','オレンジ × 紺'],pants:['黒'],socks:['白 × 青']});
+assert.ok(!JSON.stringify(exported).includes('private'));
+console.log('Uniform management export only includes color labels OK');
