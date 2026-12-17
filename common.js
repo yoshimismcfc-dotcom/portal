@@ -740,7 +740,7 @@ function enhanceCalendarUpcomingAgenda() {
 
     function detailHref(date, event) {
       const query = new URLSearchParams({ date });
-      if (event?.sourceId) query.set("event", "calendar_" + encodeURIComponent(event.sourceId));
+      if (event && attendanceEventId(event)) query.set("event", attendanceEventId(event));
       return "calendar.html?" + query;
     }
 
@@ -972,7 +972,7 @@ function enhanceCalendarUpcomingAgenda() {
     function prepareSelectedDay(panel, label) {
       panel.querySelector("h2").textContent = label;
       panel.hidden = false;
-      const back=panel.querySelector(".calendar-week-back");if(back)back.hidden=label==="今週の予定";
+      const back=panel.querySelector(".calendar-week-back");if(back)back.hidden=label==="今週の試合・行事";
     }
 
     function renderInitialDay(events, failedLabels = [], unavailable = false, today = eventDate(new Date())) {
@@ -982,18 +982,25 @@ function enhanceCalendarUpcomingAgenda() {
       const overview = window.SMCCalendarAttendance.initialCalendarDay(events.concat(local), today);
       const week=window.SMCCalendarAttendance.calendarWeek(events.concat(local),today);
       const range=selectedDateFormat.format(new Date(today+"T00:00:00+09:00"))+" 〜 "+selectedDateFormat.format(new Date(week.through+"T00:00:00+09:00"));
-      prepareSelectedDay(panel,"今週の予定");
+      prepareSelectedDay(panel,"今週の試合・行事");
       panel.querySelector(".calendar-selected-next").replaceChildren();
       const status=panel.querySelector("[role=status]");
       status.textContent=range+(unavailable?" ／ 予定を取得できませんでした。":failedLabels.length?" ／ 一部の予定を取得できませんでした。":"");
-      if(week.events.length)paintSelectedEvents(panel,week.events,"",false,today);
-      else if(overview.nextDate && !unavailable){
-        status.textContent+=" ／ 今週の登録予定はありません。次の試合・行事を表示します。";
-        paintSelectedEvents(panel,overview.nextEvents,"",false,today);
-      }else{
-        if(!unavailable && !failedLabels.length)status.textContent+=" ／ 今週の登録予定はありません。";
-        paintSelectedEvents(panel,[],"",false);
-      }
+      const entries=week.events.filter(window.SMCCalendarAttendance.weeklyNonPractice).sort((a,b)=>a.start.localeCompare(b.start));
+      const list=panel.querySelector(".calendar-selected-events");list.classList.add("calendar-week-compact");
+      const rows=entries.map(event=>{
+        const date=eventDate(event.start)<today?today:eventDate(event.start);
+        const view=displayCalendarEvent(event);
+        const row=document.createElement("a");row.className="calendar-week-row";row.href=detailHref(date,event);
+        const day=document.createElement("span");day.className="calendar-week-row-date";day.textContent=Number(date.slice(5,7))+"/"+Number(date.slice(8,10))+"("+["日","月","火","水","木","金","土"][new Date(date+"T00:00:00Z").getUTCDay()]+")";
+        const category=document.createElement("span");category.className="calendar-week-row-category";category.textContent=view.embedded?"":view.category;
+        const color=CALENDARS.find(c=>c.label===event.label)?.color;if(color)category.style.borderInlineStart="4px solid "+color;
+        const title=document.createElement("span");title.className="calendar-week-row-title";title.textContent=view.title+(event.girlsOnly?" ［女子］":"");
+        const arrow=document.createElement("span");arrow.textContent="›";arrow.setAttribute("aria-hidden","true");
+        row.append(day,category,title,arrow);row.title=title.textContent;return row;
+      });
+      list.replaceChildren(...rows);
+      if(!entries.length && !unavailable && !failedLabels.length)status.textContent+=" ／ 試合・行事なし";
       setTodayNotice(overview.todaysEvents,unavailable||failedLabels.length>0);
     }
 
@@ -1047,6 +1054,7 @@ function enhanceCalendarUpcomingAgenda() {
 
     function paintSelectedEvents(panel, events, selectedId, focus, weekStart="") {
       const list = panel.querySelector(".calendar-selected-events");
+      list.classList.remove("calendar-week-compact");
       const matches = events.slice().sort((a, b) =>
         Number(Boolean(selectedId) && attendanceEventId(b) === selectedId) -
         Number(Boolean(selectedId) && attendanceEventId(a) === selectedId) || a.start.localeCompare(b.start));
@@ -1059,7 +1067,7 @@ function enhanceCalendarUpcomingAgenda() {
         if(weekStart){const day=eventDate(event.start)<weekStart?weekStart:eventDate(event.start);if(day!==lastDay){const heading=document.createElement("h3");heading.className="calendar-week-date";heading.textContent=(day===weekStart?"今日　":"")+selectedDateFormat.format(new Date(day+"T00:00:00+09:00"));cards.push(heading);lastDay=day;}}
         const details = document.createElement("details");
         details.dataset.eventKey = event.id || attendanceEventId(event);
-        details.open = previousOpen.get(details.dataset.eventKey) ?? (openEvent === event);
+        details.open = openEvent === event || (previousOpen.get(details.dataset.eventKey) ?? false);
         const summary = document.createElement("summary");
         const view = displayCalendarEvent(event);
         const fields = window.SMCCalendarAttendance?.displayFields?.(event.description) || {};
@@ -1128,9 +1136,7 @@ function enhanceCalendarUpcomingAgenda() {
           const map=placeLink(event.location.trim());map.textContent="地図を見る";
           line.append(map, directionLink(event.location, "経路案内"));
           details.append(line);
-          const address=document.createElement("details");address.className="calendar-card-address";
-          const addressHeading=document.createElement("summary");addressHeading.textContent="会場の登録住所";
-          const addressText=document.createElement("p");addressText.textContent=event.location.trim();address.append(addressHeading,addressText);details.append(address);
+
         }
         if (event.description) {
           const materials = calendarMaterialLinks(event.description);
@@ -1146,7 +1152,9 @@ function enhanceCalendarUpcomingAgenda() {
             details.append(panel);
           }
           const description = document.createElement("p");
-          const parts = window.SMCCalendarAttendance?.descriptionLinks?.(event.description);
+          const shown={"対象":view.target,"対象学年":view.target,"会場":fields["会場"],"集合":fields["集合"],"時間":fields["時間"],"種別":fields["種別"]};
+          const remaining=window.SMCCalendarAttendance.detailDescription(event.description,shown);
+          const parts = window.SMCCalendarAttendance?.descriptionLinks?.(remaining);
           for (const part of parts || [{text:event.description}]) {
             if (part.href) {
               description.append(externalDetailLink(part.text, part.href));
@@ -1163,10 +1171,11 @@ function enhanceCalendarUpcomingAgenda() {
               }
             }
           }
-          const original=document.createElement("details");original.className="calendar-card-original";
-          const originalHeading=document.createElement("summary");originalHeading.textContent="注意事項・登録内容（全文）";
-          original.append(originalHeading,description);original.open=!Object.keys(fields).length;
-          details.append(original);
+          if(description.textContent.trim()){
+            const original=document.createElement("section");original.className="calendar-card-original";
+            const originalHeading=document.createElement("h3");originalHeading.textContent="注意事項・その他の連絡";
+            original.append(originalHeading,description);details.append(original);
+          }
         }
         cards.push(details);
       }
