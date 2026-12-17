@@ -774,25 +774,40 @@ function enhanceCalendarUpcomingAgenda() {
 
     function calendarUniformArt(description) {
       const table = {"オレンジ":"uniform-orange.svg","緑":"uniform-goalkeeper-green.svg","黄色":"uniform-goalkeeper-yellow.svg","白":"uniform-white.svg","オレンジ × 赤":"uniform-orange-red-stripes.svg","オレンジ赤縦じま":"uniform-orange-red-stripes.svg","オレンジ赤縦縞":"uniform-orange-red-stripes.svg","白 × 黒":"uniform-white-black.svg","白黒":"uniform-white-black.svg","白 × 赤":"uniform-white-red.svg","白赤":"uniform-white-red.svg","白 × 青":"uniform-white-blue-collar.svg","白青":"uniform-white-blue-collar.svg","水色 × ピンク":"uniform-water-pink.svg","水色ピンク":"uniform-water-pink.svg","水色 × オレンジ":"uniform-water-orange.svg","水色オレンジ":"uniform-water-orange.svg","オレンジ × 紺":"uniform-orange-navy.svg","オレンジ紺":"uniform-orange-navy.svg"};
-      const text = String(description || "").replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi,"\n").replace(/<\/?[a-z][a-z0-9]*(?:\s[^>]*)?\s*\/?>/gi,"").replace(/\*+/g,"");
-      const source = text.match(/【注意事項】([\s\S]*?)(?=【[^】\n]+】|$)/)?.[1] || "";
+      const text=String(description||"").replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi,"\n").replace(/<\/?[a-z][a-z0-9]*(?:\s[^>]*)?\s*\/?>/gi,"").replace(/&nbsp;|&#160;|&#xA0;/gi," ").replace(/\*+/g,"");
+      const source=text.match(/【注意事項】([\s\S]*?)(?=【[^】\n]+】|$)/)?.[1]||"";
+      // 各の服装区分を独立した行・ブロックとして認識する。隣の区分の「持参不要」を継承しない。
+      const blocks=[];
+      let current=null;
+      for(const raw of source.split(/\r?\n/)){
+        const line=raw.trim();
+        const heading=line.match(/^(?:[①②③④⑤⑥⑦⑧⑨⑩]|[0-9０-９]+[.．、)）])?\s*(正ユニフォーム|副ユニフォーム|GKユニフォーム|追加・予備|その他|ユニフォーム)(?:\s*[（(](指定なし|着用して集合|持参|現地で着替え|当日指示|持参不要)[）)])?(?:\s*[：:]\s*|\s*は\s*|\s+|$)(.*)$/i);
+        if(heading){current={role:heading[1],use:heading[2]||"",lines:[heading[3]]};blocks.push(current);continue;}
+        if(!current)continue;
+        if(!line)continue;
+        if(/^(?:シャツ|パンツ|ソックス|上(?:[（(]シャツ[）)])?|下(?:[（(]ショーツ[）)])?|補足)(?:\s*[：:]\s*|\s+)/.test(line)||/^持参不要(?:[。．.]|[（(].*[）)])?$/.test(line)){current.lines.push(line);continue;}
+        // Other notes are not kit data, even if they contain the words 持参不要.
+        current=null;
+      }
       const result=[];
-      const roles=/正ユニフォーム|副ユニフォーム|GKユニフォーム/.test(source)?["正ユニフォーム","副ユニフォーム","GKユニフォーム"]:["ユニフォーム"];
-      for (const role of roles) {
-        const m=new RegExp(role+"([^\\n]*)(?:\\n([\\s\\S]*?))?(?=\\n[①②③④⑤⑥⑦⑧⑨0-9]*\\s*(?:正ユニフォーム|副ユニフォーム|GKユニフォーム)|\\n[①②③④⑤⑥⑦⑧⑨]|$)").exec(source);
-        if(!m)continue;
-        const body=(m[1]||"")+"\n"+(m[2]||"");
-        if(/持参不要/.test(body)){result.push({role,use:"持参不要",src:"",shirt:"",pants:"",socks:""});continue;}
+      for(const block of blocks){
+        const body=block.lines.join("\n");
         const find=re=>body.match(re)?.[1]?.trim()||"";
-        const shirt=find(/(?:シャツ[：:]|上(?:（シャツ）|\(シャツ\)|\s+)\s*)\s*([^／\n]+)/);
-        const pants=find(/(?:パンツ[：:]|下(?:（ショーツ）|\(ショーツ\)|\s+)\s*)\s*([^／\n]+)/);
-        const socks=find(/ソックス[：:\s]+\s*([^／\n]+)/);
-        if(!shirt&&!pants&&!socks)continue;
+        const shirt=find(/(?:^|[\n／])\s*(?:シャツ|上(?:[（(]シャツ[）)])?)(?:\s*[：:]\s*|\s+)\s*([^／\n]+)/);
+        const pants=find(/(?:^|[\n／])\s*(?:パンツ|下(?:[（(]ショーツ[）)])?)(?:\s*[：:]\s*|\s+)\s*([^／\n]+)/);
+        const socks=find(/(?:^|[\n／])\s*ソックス(?:\s*[：:]\s*|\s+)\s*([^／\n]+)/);
+        const explicitNo=block.use==="持参不要"||block.lines.some(line=>/^持参不要(?:[。．.]|[（(]補足[：:].*[）)])?$/.test(line.trim()));
+        if(!shirt&&!pants&&!socks){
+          if(explicitNo)result.push({role:block.role,use:"持参不要",src:"",shirt:"",pants:"",socks:""});
+          continue;
+        }
         const n=shirt.replace(/\s/g,"");
         let src=Object.prototype.hasOwnProperty.call(table,shirt)?table[shirt]:"";
         if(!src&&/^オレンジ(?:赤)?縦(?:じま|縞)(?:×赤)?$/.test(n))src=table["オレンジ赤縦じま"];
+        if(!src&&/^白赤(?:×赤)?$/.test(n))src=table["白赤"];
+        if(!src&&/^白青(?:×青)?$/.test(n))src=table["白青"];
         if(!src){const matches=[...new Set(Object.entries(table).filter(([key])=>key.replace(/\s/g,"")===n).map(([,v])=>v))];if(matches.length===1)src=matches[0];}
-        result.push({role,use:"",src,shirt,pants,socks});
+        result.push({role:block.role,use:explicitNo?"持参指定を要確認":block.use==="指定なし"?"":block.use,src,shirt,pants,socks});
       }
       return result;
     }
