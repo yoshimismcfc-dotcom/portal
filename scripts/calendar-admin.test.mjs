@@ -44,3 +44,5 @@ const info=legacyCtx.legacyInfo({description:oldRaw,start:{date:'2026-12-27'},lo
 settings={MODE:'preview',WRITE_ENABLED:'no',PRODUCTION_ENABLED:'no'};ctx.auth_=()=>{};ctx.api_=(method,path)=>({items:[{id:path,summary:'test',start:{date:'2026-12-27'}}]});const daily=ctx.listDay('fake','all','2026-12-27');assert.equal(daily.items.length,8);assert.equal(daily.errors.length,0);assert.equal(ctx.listDay('fake','U12','2026-12-27').items.length,1);assert.throws(()=>ctx.listDay('fake','invalid','2026-12-27'));console.log('Cross-category daily retrieval and category isolation OK');
 
 for(const id of ['searchCategory','searchDate','recognizedLinks','copyLine','copyDraft','notesTemplate','venueOptions'])assert.ok(admin.includes('id="'+id+'"'),id);console.log('New draft, notes, venue presets and LINE draft controls present');
+
+assert.deepEqual(JSON.parse(JSON.stringify(legacyCtx.legacyURLs('[ _https://drive.google.com/file/d/test/view?usp=sharing_](https://drive.google.com/file/d/test/view?usp=sharing)'))),['https://drive.google.com/file/d/test/view?usp=sharing']);console.log('Markdown-wrapped duplicate Drive link normalized');
