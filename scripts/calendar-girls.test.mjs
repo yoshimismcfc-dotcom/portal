@@ -85,3 +85,10 @@ assert.equal(parser.weeklyNonPractice({title:"祝日",label:"祝日"}),false);
 assert.equal(parser.detailDescription("【会場】北小学校\n【集合】7時\n【注意事項】室内靴",{会場:"北小学校",集合:"7時"}),"【注意事項】室内靴");
 assert.equal(parser.detailDescription("【会場】北小学校\n雨天時は体育館",{会場:"北小学校"}),"【会場】北小学校\n雨天時は体育館");
 assert.equal(parser.detailDescription("【会場】<a href='https://example.com'>北小学校</a>",{会場:"北小学校"}),"【会場】<a href='https://example.com'>北小学校</a>");
+
+assert.equal(parser.meetingDisplay("南小８時３０分集合"),"南小8:30集合");
+assert.equal(parser.venueAddress("会場, 日本, 〒355-0000 埼玉県比企郡嵐山町1","","会場"),"日本、〒355-0000 埼玉県比企郡嵐山町1");
+assert.equal(parser.venueAddress("北小学校","","北小学校"),"");
+assert.equal(parser.detailDescription("【対象】4年<br>【集合】8時<br>【注意事項】室内靴",{対象:"4年",集合:"8時"}),"【注意事項】室内靴");
+assert.equal(parser.detailDescription("【会場】<a href='https://www.google.com/maps/search/?q=A'>A</a><br>【注意事項】雨天連絡",{会場:"A"},{map:true}),"【注意事項】雨天連絡");
+assert.equal(parser.detailDescription("【注意事項】\n①正ユニフォーム\nシャツ：白\n雨天時は別途連絡",{}, {kits:[{role:"正ユニフォーム",shirt:"白"}]}),"【注意事項】\n雨天時は別途連絡");
