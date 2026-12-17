@@ -972,6 +972,7 @@ function enhanceCalendarUpcomingAgenda() {
     function prepareSelectedDay(panel, label) {
       panel.querySelector("h2").textContent = label;
       panel.hidden = false;
+      const back=panel.querySelector(".calendar-week-back");if(back)back.hidden=label==="今週の予定";
     }
 
     function renderInitialDay(events, failedLabels = [], unavailable = false, today = eventDate(new Date())) {
@@ -979,28 +980,21 @@ function enhanceCalendarUpcomingAgenda() {
       if (!panel || explicitDate || panel.dataset.requestKey) return;
       const local = localCalendarEvents(failedLabels, events);
       const overview = window.SMCCalendarAttendance.initialCalendarDay(events.concat(local), today);
-      const showToday = overview.todaysEvents.length > 0;
-      const start = new Date((showToday || !overview.nextDate ? today : overview.nextDate) + "T00:00:00+09:00");
-      const label = showToday || !overview.nextDate ? "今日の予定" : "次の試合・行事";
-      prepareSelectedDay(panel, label + "（" + selectedDateFormat.format(start) + "）");
+      const week=window.SMCCalendarAttendance.calendarWeek(events.concat(local),today);
+      const range=selectedDateFormat.format(new Date(today+"T00:00:00+09:00"))+" 〜 "+selectedDateFormat.format(new Date(week.through+"T00:00:00+09:00"));
+      prepareSelectedDay(panel,"今週の予定");
       panel.querySelector(".calendar-selected-next").replaceChildren();
-      const status = panel.querySelector("[role=status]");
-      if (unavailable) status.textContent = "予定を取得できませんでした。通信状態を確認し、もう一度お試しください。";
-      else if (failedLabels.length) status.textContent = "一部のカレンダーを取得できませんでした。取得できた予定を表示しています。";
-      else if (!showToday && !overview.nextDate) status.textContent = "今後" + UPCOMING_DAYS + "日以内に次の試合・行事は登録されていません。";
-      else status.textContent = "";
-      paintSelectedEvents(panel, showToday ? overview.todaysEvents : overview.nextEvents, "", false);
-      setTodayNotice(overview.todaysEvents, unavailable || failedLabels.length > 0);
-
-      if (overview.practiceOnly && overview.nextDate) {
-        const next = document.createElement("a");
-        next.href = detailHref(overview.nextDate);
-        const first = overview.nextEvents[0];
-        const more = overview.nextEvents.length - 1;
-        const date = new Date(overview.nextDate + "T00:00:00+09:00");
-        next.textContent = "次の試合・行事　" + selectedDateFormat.format(date) + "　" + first.title + (more ? " ほか" + more + "件" : "");
-        panel.querySelector(".calendar-selected-next").append(next);
+      const status=panel.querySelector("[role=status]");
+      status.textContent=range+(unavailable?" ／ 予定を取得できませんでした。":failedLabels.length?" ／ 一部の予定を取得できませんでした。":"");
+      if(week.events.length)paintSelectedEvents(panel,week.events,"",false,today);
+      else if(overview.nextDate && !unavailable){
+        status.textContent+=" ／ 今週の登録予定はありません。次の試合・行事を表示します。";
+        paintSelectedEvents(panel,overview.nextEvents,"",false,today);
+      }else{
+        if(!unavailable && !failedLabels.length)status.textContent+=" ／ 今週の登録予定はありません。";
+        paintSelectedEvents(panel,[],"",false);
       }
+      setTodayNotice(overview.todaysEvents,unavailable||failedLabels.length>0);
     }
 
     function localCalendarEvents(failedLabels, events, date) {
@@ -1051,17 +1045,18 @@ function enhanceCalendarUpcomingAgenda() {
       return window.SMCCalendarAttendance?.displayEvent?.(event) || {title:event.title,category:event.label,target:"",embedded:false};
     }
 
-    function paintSelectedEvents(panel, events, selectedId, focus) {
+    function paintSelectedEvents(panel, events, selectedId, focus, weekStart="") {
       const list = panel.querySelector(".calendar-selected-events");
       const matches = events.slice().sort((a, b) =>
         Number(Boolean(selectedId) && attendanceEventId(b) === selectedId) -
         Number(Boolean(selectedId) && attendanceEventId(a) === selectedId) || a.start.localeCompare(b.start));
-      const previousOpen = new Map(Array.from(list.children, (item) => [item.dataset.eventKey, item.open]));
+      const previousOpen = new Map(Array.from(list.querySelectorAll(":scope > details"), (item) => [item.dataset.eventKey, item.open]));
       const openEvent = selectedId ? matches.find((event) => attendanceEventId(event) === selectedId)
-        : matches.length === 1 ? matches[0] : null;
+        : !weekStart && matches.length === 1 ? matches[0] : null;
       let destination = null;
-      const cards = [];
+      const cards = [];let lastDay="";
       for (const event of matches) {
+        if(weekStart){const day=eventDate(event.start)<weekStart?weekStart:eventDate(event.start);if(day!==lastDay){const heading=document.createElement("h3");heading.className="calendar-week-date";heading.textContent=(day===weekStart?"今日　":"")+selectedDateFormat.format(new Date(day+"T00:00:00+09:00"));cards.push(heading);lastDay=day;}}
         const details = document.createElement("details");
         details.dataset.eventKey = event.id || attendanceEventId(event);
         details.open = previousOpen.get(details.dataset.eventKey) ?? (openEvent === event);
@@ -1087,10 +1082,11 @@ function enhanceCalendarUpcomingAgenda() {
         const facts=document.createElement("div");facts.className="calendar-card-facts";
         const fact=(label,value,cls="")=>{if(!value)return;const item=document.createElement("span");item.className="calendar-card-fact "+cls;const caption=document.createElement("span");caption.textContent=label;const val=document.createElement("strong");val.textContent=value;item.append(caption,val);facts.append(item);};
         fact("集合",fields["集合"],"calendar-card-meeting");
-        fact("開催時間",fields["時間"] || time || (event.allDay?"終日":""));
+        fact("開催時間",window.SMCCalendarAttendance.displayTime(fields["時間"] || time || (event.allDay?"終日":"")));
         if(fields["会場"]) fact("会場",fields["会場"],"calendar-card-venue");
         else if(event.location?.trim()) fact("会場",event.location.trim().split(/[,，]/)[0],"calendar-card-venue");
         if(facts.childElementCount)summary.append(facts);
+        const disclosure=document.createElement("span");disclosure.className="calendar-card-disclosure";const updateDisclosure=()=>{disclosure.textContent=details.open?"詳細を閉じる ▲":"詳細を見る ▼";};updateDisclosure();details.addEventListener("toggle",updateDisclosure);summary.append(disclosure);
         const attendanceId = attendanceEventId(event);
         const attendanceKind = window.SMCCalendarAttendance?.upcomingKind(event);
         const date = eventDate(event.start);
@@ -1180,7 +1176,7 @@ function enhanceCalendarUpcomingAgenda() {
           const header = document.querySelector(".site-header");
           const headerHeight = header?.getBoundingClientRect().height || 0;
           destination.style.scrollMarginTop = Math.ceil(headerHeight + 8) + "px";
-          destination.querySelector("summary").focus({ preventScroll: true });
+          if(selectedId)destination.querySelector("summary").focus({ preventScroll: true });
           destination.scrollIntoView({ block: "start", behavior: "instant" });
         });
       }
