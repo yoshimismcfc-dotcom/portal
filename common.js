@@ -853,11 +853,12 @@ function enhanceCalendarUpcomingAgenda() {
       const dayMs = 86400000;
       const [year, month] = initialDate.split("-").map(Number);
       const monthStart = new Date(Date.UTC(year, month - 1, 1));
-      let request = 0, lastPaint = null;
+      let request = 0, lastPaint = null, activeDate = initialDate;
       const filter = document.getElementById('smc-calendar-filter');
       const search = document.getElementById('smc-calendar-search');
       const gender = document.getElementById('smc-calendar-gender');
-      function repaint(){if(lastPaint)paint(...lastPaint);}
+      function repaint(){const state=document.getElementById('calendar-filter-state');const count=[filter?.value,search?.value?.trim(),gender?.value].filter(Boolean).length;if(state)state.textContent=count?count+'件適用中':'';if(lastPaint)paint(...lastPaint);}
+      document.getElementById('calendar-filter-reset')?.addEventListener('click',()=>{for(const control of [filter,search,gender])if(control)control.value='';repaint();});
       filter?.addEventListener('change',repaint);search?.addEventListener('input',repaint);gender?.addEventListener('change',repaint);
 
       function paint(first, monthIndex, monthEvents) {
@@ -884,6 +885,7 @@ function enhanceCalendarUpcomingAgenda() {
           cell.className = "calendar-month-day";
           if (day.getUTCMonth() !== monthIndex) cell.classList.add("is-other-month");
           if (iso === today) cell.classList.add("is-today");
+          if (iso === activeDate) cell.classList.add("is-selected");
           const dateLink = document.createElement("a");
           dateLink.className = "calendar-month-date";
           dateLink.href = detailHref(iso);
@@ -891,7 +893,7 @@ function enhanceCalendarUpcomingAgenda() {
           dateLink.setAttribute("aria-label", iso + "の予定");
           cell.append(dateLink);
           const entries = ranges.filter(({ start, last }) => start && start <= iso && last >= iso);
-          dateLink.addEventListener('click',ev=>{if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;ev.preventDefault();prepareSelectedDay(selectedDayPanel,selectedDateFormat.format(new Date(iso+'T00:00:00+09:00'))+' の予定');selectedDayPanel.querySelector('[role=status]').textContent='予定を読み込んでいます…';selectedDayPanel.querySelector('.calendar-selected-next').replaceChildren();renderSelectedDay(selectedDayPanel,new Date(iso+'T00:00:00+09:00'),'');selectedDayPanel.scrollIntoView({block:'start',behavior:'smooth'});});
+          dateLink.addEventListener('click',ev=>{if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;ev.preventDefault();activeDate=iso;repaint();prepareSelectedDay(selectedDayPanel,selectedDateFormat.format(new Date(iso+'T00:00:00+09:00'))+' の予定');selectedDayPanel.querySelector('[role=status]').textContent='予定を読み込んでいます…';selectedDayPanel.querySelector('.calendar-selected-next').replaceChildren();renderSelectedDay(selectedDayPanel,new Date(iso+'T00:00:00+09:00'),'');selectedDayPanel.scrollIntoView({block:'start',behavior:'smooth'});});
           for (const { event } of entries) {
             const link = document.createElement("a");
             link.className = "calendar-month-event";
@@ -1015,6 +1017,7 @@ function enhanceCalendarUpcomingAgenda() {
     }
 
     async function renderSelectedDay(panel, start, selectedId) {
+      const requestKey = String(Number(panel.dataset.requestKey || 0)+1);panel.dataset.requestKey=requestKey;
       const heading = panel.querySelector("h2");
       const status = panel.querySelector("[role=status]");
       prepareSelectedDay(panel, selectedDateFormat.format(start) + "の予定");
@@ -1024,6 +1027,7 @@ function enhanceCalendarUpcomingAgenda() {
       const results = await Promise.allSettled([...CALENDARS, HOLIDAYS].map((calendar) =>
         fetchCalendar(calendar, start.toISOString(), end.toISOString(), 250, true)
       ));
+      if(panel.dataset.requestKey!==requestKey)return;
       const events = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
       const failedLabels = CALENDARS.filter((_, index) => results[index].status === "rejected").map((calendar) => calendar.label);
       const matches = events.concat(localCalendarEvents(failedLabels, events, eventDate(start)));
@@ -1161,7 +1165,7 @@ function enhanceCalendarUpcomingAgenda() {
           }
           const original=document.createElement("details");original.className="calendar-card-original";
           const originalHeading=document.createElement("summary");originalHeading.textContent="注意事項・登録内容（全文）";
-          original.append(originalHeading,description);original.open=true;
+          original.append(originalHeading,description);
           details.append(original);
         }
         cards.push(details);
