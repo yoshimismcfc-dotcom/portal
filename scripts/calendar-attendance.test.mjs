@@ -448,6 +448,18 @@ assert.equal(preview.matchRestriction(girlsFixture, boy, "include"), "対象外"
 assert.equal(preview.matchRestriction(girlsFixture, youngerGirl, "include"), "");
 assert.equal(preview.matchRestriction(girlsFixture, girl, "exclude"), "招集対象外");
 assert.equal(preview.eligibility({ ...girlsFixture, title: "交流戦（６～３年）" }, boy, "players"), "");
+const scopedGirls={...girlsFixture,title:"U10（4年・3年）大会",description:"【対象】6年・5年女子\n【参加対象】女子のみ"};
+assert.equal(preview.eligibility(scopedGirls,girl,"players"),"");
+assert.equal(preview.eligibility(scopedGirls,boy,"players"),"対象外");
+assert.equal(preview.matchRestriction(scopedGirls,youngerGirl,"include"),"");
+assert.equal(preview.matchRestriction(scopedGirls,boy,"include"),"対象外");
+assert.equal(preview.eligibility({...scopedGirls,kind:"activity"},boy,"players"),"対象外");
+assert.equal(preview.eligibility({...scopedGirls,kind:"activity"},girl,"players"),"");
+assert.equal(preview.eligibility({...scopedGirls,kind:"practice"},youngerGirl,"players"),"対象外");
+assert.equal(preview.eligibility({...scopedGirls,kind:"practice"},boy,"coaches"),"");
+const scopedMixed={...scopedGirls,title:"女子交流大会",description:"【対象】6年・5年\n【参加対象】男女共通"};
+assert.equal(preview.eligibility(scopedMixed,boy,"players"),"");
+
 
 const wholeTeamGirls = makeEvent("埼玉県U10（4年•３年女子）大会", "2026-11-29",
   { label: "全体", sourceId: "whole-girls" });
