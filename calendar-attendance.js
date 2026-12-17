@@ -361,7 +361,7 @@
     var s=text(location).trim();
     if(!s || s===text(venue).trim())return "";
     var parts=s.split(/[,，]/).map(function(p){return p.trim();}).filter(Boolean);
-    if(parts.length>1 && /^(?:日本|Japan)$/i.test(parts[1]))parts.shift();
+    if(parts.length>1 && /^(?:日本|Japan)(?:$|[、\s])/i.test(parts[1]))parts.shift();
     else if(parts.length>1 && parts[0]===text(venue).trim())parts.shift();
     s=parts.join("、");
     return /〒|\d{3}[-－]\d{4}|(?:都|道|府|県).*(?:市|区|町|村)|(?:市|区|町|村).*\d/.test(s)?s:"";
