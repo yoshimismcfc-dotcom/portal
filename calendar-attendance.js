@@ -352,21 +352,50 @@
   }
 
   // Only remove single-line fields already rendered verbatim; never remove linked or multiline notes.
-  function detailDescription(value, shown){
-    var source=String(value||"");
-    if(/<[^>]+>/.test(source))return source;
-    var lines=source.split(/\r?\n/);
-    return lines.filter(function(line,i){
-      var m=line.match(/^\s*【([^】]+)】\s*(.+?)\s*$/);
-      if(!m || !Object.prototype.hasOwnProperty.call(shown,m[1]) || /https?:\/\//i.test(line))return true;
-      if(i+1<lines.length && lines[i+1].trim() && !/^\s*【/.test(lines[i+1]))return true;
-      return m[2].trim()!==shown[m[1]];
-    }).join("\n").trim();
+  function meetingDisplay(value){
+    return text(value).normalize("NFKC").replace(/(\d{1,2})\s*時\s*(?:(\d{1,2})\s*分)?/g,function(_,h,m){return Number(h)+":"+String(m||"0").padStart(2,"0");});
+  }
+
+  function venueAddress(location, explicit, venue){
+    if(text(explicit).trim())return text(explicit).trim();
+    var s=text(location).trim();
+    if(!s || s===text(venue).trim())return "";
+    var parts=s.split(/[,，]/).map(function(p){return p.trim();}).filter(Boolean);
+    if(parts.length>1 && /^(?:日本|Japan)$/i.test(parts[1]))parts.shift();
+    else if(parts.length>1 && parts[0]===text(venue).trim())parts.shift();
+    s=parts.join("、");
+    return /〒|\d{3}[-－]\d{4}|(?:都|道|府|県).*(?:市|区|町|村)|(?:市|区|町|村).*\d/.test(s)?s:"";
+  }
+
+  function detailDescription(value, shown, options){
+    options=options||{};
+    var lines=String(value||"").replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi,"\n").split(/\r?\n/);
+    var role="", inNotes=false;
+    var result=lines.filter(function(line){
+      var plain=plainDescription(line).trim();
+      var m=plain.match(/^【([^】]+)】\s*(.*?)\s*$/);
+      if(m){inNotes=m[1]==="注意事項";role="";}
+      var links=descriptionLinks(line).filter(function(p){return p.href;});
+      if(m && Object.prototype.hasOwnProperty.call(shown,m[1]) && m[2] && m[2]===shown[m[1]] &&
+        (!links.length || (m[1]==="会場" && options.map && links.every(function(p){return /^https:\/\/(?:www\.google\.[^/]+\/maps|maps\.google\.[^/]+\/|maps\.app\.goo\.gl\/)/i.test(p.href);}))))return false;
+      if(m && /^(?:大会要項|大会要綱|対戦表|組合せ|駐車場・会場図|会場図|資料)$/.test(m[1]) && links.length && links.every(function(p){return (options.materials||[]).includes(p.href);}) && m[2].replace(/https?:\/\/\S+/g,"").trim()==="")return false;
+      if(inNotes && !links.length){
+        var heading=plain.match(/^[①②③④⑤⑥⑦⑧⑨]?\s*(正ユニフォーム|副ユニフォーム|GKユニフォーム|ユニフォーム)\s*$/);
+        if(heading){role=heading[1];if((options.kits||[]).some(function(k){return k.role===role;}))return false;}
+        var kit=(options.kits||[]).find(function(k){return k.role===role;});
+        var part=plain.match(/^(シャツ[：:]|上(?:（シャツ）|\(シャツ\))\s*|パンツ[：:]|下(?:（ショーツ）|\(ショーツ\))\s*|ソックス[：:\s]+)\s*(.+)$/);
+        if(kit && part){var key=/シャツ|^上/.test(part[1])?"shirt":/パンツ|^下/.test(part[1])?"pants":"socks";if(part[2].trim()===kit[key])return false;}
+      }
+      return true;
+    });
+    return result.join("\n").replace(/(?:^|\n)\s*【注意事項】\s*(?=\n\s*【|$)/g,"").trim();
   }
 
   return {
     weeklyNonPractice: weeklyNonPractice,
     detailDescription: detailDescription,
+    meetingDisplay: meetingDisplay,
+    venueAddress: venueAddress,
     calendarWeek: calendarWeek,
     displayTime: displayTime,
     displayEvent: displayEvent,
