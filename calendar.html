@@ -9,7 +9,7 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <!-- Googleカレンダー内の調整さんURLを安全に抽出する -->
-  <script src="calendar-attendance.js?v=20261122-1"></script>
+  <script src="calendar-attendance.js?v=20261217-3"></script>
   <script src="common.js"></script>
   <style>
     .page-wrap{max-width:100%!important;padding:10px 12px 40px!important}
@@ -130,6 +130,7 @@
   .calendar-tools{display:grid;gap:10px;padding:12px;margin:12px 0;background:var(--surface-lt);border:1px solid var(--line-2);border-radius:12px}.calendar-tool-row{display:flex;gap:8px;flex-wrap:wrap}.calendar-tools button,.calendar-tools a,.calendar-tools select,.calendar-tools input{font:inherit;min-height:48px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface-lt);color:var(--ink);padding:9px}.calendar-tools label{display:grid;gap:4px}.calendar-tools a{display:inline-flex;align-items:center;text-decoration:none;font-weight:bold}.calendar-month-date{min-height:44px;display:grid!important;place-items:center}.calendar-month-day{min-height:90px}.calendar-selected-events summary{font-size:1rem}.calendar-selected-events p{font-size:1rem;line-height:1.65}.calendar-selected-events a{overflow-wrap:anywhere}.view-tab-btn{min-height:48px}@media(max-width:430px){.calendar-month-event{font-size:.7rem}.calendar-month-day{padding:2px}.calendar-tools{padding:10px}}
 .calendar-material-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.calendar-material-actions a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid currentColor;border-radius:10px;font-weight:700;text-decoration:none}.calendar-material-actions a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .calendar-uniform-preview{display:grid;gap:8px;margin:12px 0}.calendar-uniform-row{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line-2);border-radius:10px}.calendar-uniform-row img{width:64px;height:64px;object-fit:contain;flex:none}.calendar-uniform-row span{overflow-wrap:anywhere}
+  .calendar-girls-tag{display:inline-block;flex:none;font-size:.68rem;line-height:1.15;font-weight:700;border-radius:4px;padding:2px 3px;background:#fff0f5;color:#79224f;margin-right:3px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -179,6 +180,7 @@
   <section class="calendar-tools" aria-label="予定管理">
     <div class="calendar-tool-row"><button id="smc-calendar-today" type="button">今日</button><button id="smc-calendar-reload" type="button">更新</button><a id="smc-calendar-admin" href="https://script.google.com/macros/s/AKfycbz-Qu_StwjKxVH8w3Z3cmfWEbpPQDLn4Ay1fW_ob7Zha5owt4Tpa_LGzyteD8RytrjQag/exec" target="_blank" rel="noopener noreferrer">🔒 運営者用・予定／資料管理</a></div>
     <label>カテゴリー<select id="smc-calendar-filter"><option value="">すべて</option><option value="全体">全体</option><option value="U12">U12</option><option value="U11">U11</option><option value="U10">U10</option><option value="U9">U9</option><option value="U8">U8</option><option value="U7">U7</option><option value="その他">年長・その他</option><option value="祝日">祝日</option></select></label>
+    <label>月表示の参加対象<select id="smc-calendar-gender"><option value="">すべて</option><option value="girls">女子のみの予定</option></select></label>
     <label>月表示の検索<input id="smc-calendar-search" type="search" placeholder="大会名・会場など"></label>
   </section>
   <!-- ビュー切り替え -->
