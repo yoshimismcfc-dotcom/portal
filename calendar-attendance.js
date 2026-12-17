@@ -343,7 +343,30 @@
     return Number(m[1])+":"+String(m[2]||m[3]||"0").padStart(2,"0")+"〜"+Number(m[4])+":"+String(m[5]||m[6]||"0").padStart(2,"0");
   }
 
+
+  function weeklyNonPractice(event){
+    var kind=upcomingKind(event);
+    if(kind==="practice" || event.label==="祝日")return false;
+    if(kind==="cancelled" && /練習|夜[練錬]|トレーニング|自主練/.test(text(event.title)+" "+text(event.description)) && !/試合|大会|交流戦|フェス|カップ|リーグ|トレマ/.test(text(event.title)))return false;
+    return true;
+  }
+
+  // Only remove single-line fields already rendered verbatim; never remove linked or multiline notes.
+  function detailDescription(value, shown){
+    var source=String(value||"");
+    if(/<[^>]+>/.test(source))return source;
+    var lines=source.split(/\r?\n/);
+    return lines.filter(function(line,i){
+      var m=line.match(/^\s*【([^】]+)】\s*(.+?)\s*$/);
+      if(!m || !Object.prototype.hasOwnProperty.call(shown,m[1]) || /https?:\/\//i.test(line))return true;
+      if(i+1<lines.length && lines[i+1].trim() && !/^\s*【/.test(lines[i+1]))return true;
+      return m[2].trim()!==shown[m[1]];
+    }).join("\n").trim();
+  }
+
   return {
+    weeklyNonPractice: weeklyNonPractice,
+    detailDescription: detailDescription,
     calendarWeek: calendarWeek,
     displayTime: displayTime,
     displayEvent: displayEvent,

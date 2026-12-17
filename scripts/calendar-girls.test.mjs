@@ -75,3 +75,13 @@ assert.equal(parser.displayTime("８時３０分〜１３時"),"8:30〜13:00");
 assert.equal(parser.displayTime("8:00〜10:30"),"8:00〜10:30");
 assert.equal(parser.displayTime("雨天時は変更"),"雨天時は変更");
 assert.equal(parser.displayTime("8時〜13時（予定）"),"8時〜13時（予定）");
+
+assert.equal(parser.weeklyNonPractice({title:"全体練習"}),false);
+assert.equal(parser.weeklyNonPractice({title:"夜練中止"}),false);
+assert.equal(parser.weeklyNonPractice({title:"練習試合"}),true);
+assert.equal(parser.weeklyNonPractice({title:"コーチ会議"}),true);
+assert.equal(parser.weeklyNonPractice({title:"大会中止"}),true);
+assert.equal(parser.weeklyNonPractice({title:"祝日",label:"祝日"}),false);
+assert.equal(parser.detailDescription("【会場】北小学校\n【集合】7時\n【注意事項】室内靴",{会場:"北小学校",集合:"7時"}),"【注意事項】室内靴");
+assert.equal(parser.detailDescription("【会場】北小学校\n雨天時は体育館",{会場:"北小学校"}),"【会場】北小学校\n雨天時は体育館");
+assert.equal(parser.detailDescription("【会場】<a href='https://example.com'>北小学校</a>",{会場:"北小学校"}),"【会場】<a href='https://example.com'>北小学校</a>");
