@@ -57,3 +57,21 @@ assert.equal(parser.displayEvent({label:"U10",title:"U10（4年・3年女子）�
 assert.equal(parser.displayEvent({label:"U10",title:"U10（公式名称）大会"}).title,"U10（公式名称）大会");
 assert.equal(parser.displayFields("【集合】7時現地集合<br>【時間】8時30分〜13時")["集合"],"7時現地集合");
 assert.equal(parser.displayFields("【会場】A\n【会場】B")["会場"],"");
+
+const weeklyFixtures=[
+ {title:"今日",start:"2026-12-17",allDay:true},
+ {title:"土曜",start:"2026-12-19",allDay:true},
+ {title:"日曜",start:"2026-12-20",allDay:true},
+ {title:"月曜",start:"2026-12-21",allDay:true},
+ {title:"終了済",start:"2026-12-16",end:"2026-12-17",allDay:true},
+ {title:"継続中",start:"2026-12-16",end:"2026-12-18",allDay:true},
+ {title:"祝日",label:"祝日",start:"2026-12-19",allDay:true}
+];
+assert.equal(parser.calendarWeek(weeklyFixtures,"2026-12-17").through,"2026-12-20");
+assert.deepEqual(parser.calendarWeek(weeklyFixtures,"2026-12-17").events.map(e=>e.title),["今日","土曜","日曜","継続中"]);
+assert.equal(parser.calendarWeek(weeklyFixtures,"2026-12-20").through,"2026-12-20");
+assert.equal(parser.calendarWeek([],"2026-12-31").through,"2027-01-03");
+assert.equal(parser.displayTime("８時３０分〜１３時"),"8:30〜13:00");
+assert.equal(parser.displayTime("8:00〜10:30"),"8:00〜10:30");
+assert.equal(parser.displayTime("雨天時は変更"),"雨天時は変更");
+assert.equal(parser.displayTime("8時〜13時（予定）"),"8時〜13時（予定）");
