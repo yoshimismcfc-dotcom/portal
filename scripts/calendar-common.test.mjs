@@ -74,3 +74,18 @@ assert.equal(saved.start.dateTime,'2027-01-09T09:00:25+09:00');
 assert.equal(saved.kind,'practice');
 assert.equal(server.log[0].next.extendedProperties.shared.other,'keep');
 console.log('Common editor: identical form, legacy kit parsing, non-destructive merge, materials, raw conflict, structured labels passed');
+
+ // Venue field split and material layout regression.
+ vm.runInContext(js.slice(js.indexOf('function splitVenue'),js.indexOf('function venueValue')),ctx);
+ ctx.locationSamples=['吉見ふれあい広場 日本、〒355-0164 埼玉県比企郡吉見町小新井142','吉見ふれあい広場\n小新井142','埼玉県立学校'];
+ const split=vm.runInContext('locationSamples.map(splitVenue)',ctx);
+ assert.equal(split[0].name,'吉見ふれあい広場');assert.match(split[0].address,/〒355-0164/);
+ assert.equal(split[1].address,'小新井142');assert.equal(split[2].name,'埼玉県立学校');assert.equal(split[2].address,'');
+ ctx.e=event;
+ out=merge({...base,location:'吉見ふれあい広場\n埼玉県比企郡吉見町'});
+ assert.match(out,/【会場】吉見ふれあい広場<br>埼玉県比企郡吉見町/);
+ assert.match(out,/ビブス/);assert.match(out,/対戦表.pdf/);assert.equal(merge({...base}),raw);
+ assert.ok(html.indexOf('id="materialSection"')<html.indexOf('id="links"'));
+ assert.match(html,/id="venueAddress"/);assert.match(html,/id="themeToggle"/);
+ assert.match(html,/body\[data-theme="light"\]/);
+ console.log('Venue split, original description and upload ordering passed');
