@@ -6,7 +6,7 @@ function props_(){return PropertiesService.getScriptProperties()}
 function owner_(){if(Session.getEffectiveUser().getEmail()!==OWNER)throw Error('SMCアカウントで設定してください')}
 function hash_(s){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s,Utilities.Charset.UTF_8).map(b=>('0'+(b&255).toString(16)).slice(-2)).join('')}
 function equal_(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let v=0;for(let i=0;i<a.length;i++)v|=a.charCodeAt(i)^b.charCodeAt(i);return v===0}
-function doGet(){return HtmlService.createHtmlOutputFromFile('Admin').setTitle('吉見SMC 予定・資料管理｜公開編集 v3.8')}
+function doGet(){return HtmlService.createHtmlOutputFromFile('Admin').setTitle('吉見SMC 予定・資料管理｜公開編集 v3.8.2').addMetaTag('viewport','width=device-width, initial-scale=1')}
 const SESSION_IDLE_MS=30*60*1000,SESSION_MAX_MS=2*60*60*1000;
 function sessionScope_(p){return hash_(JSON.stringify([mode_(),p.getProperty('TEST_CALENDAR_ID'),p.getProperty('WOMEN_CALENDAR_ID'),p.getProperty('DRIVE_FOLDER_ID')]))}
 function newSession_(passwordHash,scope,now){return {passwordHash,scope,created:now,last:now}}
