@@ -750,6 +750,54 @@ function enhanceCalendarUpcomingAgenda() {
       return link;
     }
 
+    function calendarMaterialLinks(description) {
+      const text = String(description || "").replace(/\[[^\]\r\n]*\]\((https:\/\/(?:drive\.google\.com|docs\.google\.com)\/[^\s)]+)\)/gi, " $1 ").replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, "\n");
+      const chunks = text.split(/(?=【[^】\n]+】)/);
+      const seen = new Set(), out = [];
+      for (const chunk of chunks) {
+        const heading = chunk.match(/^【([^】]+)】/)?.[1] || "";
+        const label = /要綱|要項/.test(heading) ? "大会要項" : /対戦表|組合せ/.test(heading) ? "対戦表" : /駐車場|会場図/.test(heading) ? "駐車場・会場図" : "その他の資料";
+        for (const raw of chunk.match(/https:\/\/(?:drive\.google\.com|docs\.google\.com)\/[^\s<>"'[\]）)】]+/gi) || []) {
+          try {
+            const url = new URL(raw.replace(/&amp;/g, "&").replace(/[。、，,;]+$/, ""));
+            if (url.protocol !== "https:" || !["drive.google.com","docs.google.com"].includes(url.hostname) || seen.has(url.href)) continue;
+            seen.add(url.href);out.push({label,href:url.href});
+          } catch (_) {}
+        }
+      }
+      return out;
+    }
+
+    function calendarUniformArt(description) {
+      const table = {"オレンジ":"uniform-orange.svg","緑":"uniform-goalkeeper-green.svg","黄色":"uniform-goalkeeper-yellow.svg","白":"uniform-white.svg","オレンジ × 赤":"uniform-orange-red-stripes.svg","オレンジ赤縦じま":"uniform-orange-red-stripes.svg","オレンジ赤縦縞":"uniform-orange-red-stripes.svg","白 × 黒":"uniform-white-black.svg","白黒":"uniform-white-black.svg","白 × 赤":"uniform-white-red.svg","白赤":"uniform-white-red.svg","白 × 青":"uniform-white-blue-collar.svg","白青":"uniform-white-blue-collar.svg","水色 × ピンク":"uniform-water-pink.svg","水色ピンク":"uniform-water-pink.svg","水色 × オレンジ":"uniform-water-orange.svg","水色オレンジ":"uniform-water-orange.svg","オレンジ × 紺":"uniform-orange-navy.svg","オレンジ紺":"uniform-orange-navy.svg"};
+      const text = String(description || "").replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi,"\n").replace(/<\/?[a-z][a-z0-9]*(?:\s[^>]*)?\s*\/?>/gi,"").replace(/\*+/g,"");
+      const source = text.match(/【注意事項】([\s\S]*?)(?=【[^】\n]+】|$)/)?.[1] || "";
+      const result=[];
+      for (const role of ["正ユニフォーム","副ユニフォーム","GKユニフォーム"]) {
+        const m=new RegExp(role+"([^\\n]*)(?:\\n([\\s\\S]*?))?(?=\\n[①②③④⑤⑥⑦⑧⑨0-9]*\\s*(?:正ユニフォーム|副ユニフォーム|GKユニフォーム)|\\n[①②③④⑤⑥⑦⑧⑨]|$)").exec(source);
+        if(!m)continue;
+        const body=(m[1]||"")+"\n"+(m[2]||"");
+        if(/持参不要/.test(body)){result.push({role,use:"持参不要",src:"",shirt:"",pants:"",socks:""});continue;}
+        const find=re=>body.match(re)?.[1]?.trim()||"";
+        const shirt=find(/(?:シャツ[：:]|上(?:（シャツ）|\(シャツ\)|\s+)\s*)\s*([^／\n]+)/);
+        const pants=find(/(?:パンツ[：:]|下(?:（ショーツ）|\(ショーツ\)|\s+)\s*)\s*([^／\n]+)/);
+        const socks=find(/ソックス[：:\s]+\s*([^／\n]+)/);
+        if(!shirt&&!pants&&!socks)continue;
+        const n=shirt.replace(/\s/g,"");
+        let src=Object.prototype.hasOwnProperty.call(table,shirt)?table[shirt]:"";
+        if(!src&&/^オレンジ(?:赤)?縦(?:じま|縞)(?:×赤)?$/.test(n))src=table["オレンジ赤縦じま"];
+        if(!src){const matches=[...new Set(Object.entries(table).filter(([key])=>key.replace(/\s/g,"")===n).map(([,v])=>v))];if(matches.length===1)src=matches[0];}
+        result.push({role,use:"",src,shirt,pants,socks});
+      }
+      return result;
+    }
+
+    function directionLink(place, label) {
+      const href = new URL("https://www.google.com/maps/dir/");
+      href.search = new URLSearchParams({ api: "1", destination: place.trim() });
+      return externalDetailLink(label, href);
+    }
+
     function placeLink(place) {
       const href = new URL("https://www.google.com/maps/search/");
       href.search = new URLSearchParams({ api: "1", query: place.trim() });
@@ -804,9 +852,16 @@ function enhanceCalendarUpcomingAgenda() {
       const dayMs = 86400000;
       const [year, month] = initialDate.split("-").map(Number);
       const monthStart = new Date(Date.UTC(year, month - 1, 1));
-      let request = 0;
+      let request = 0, lastPaint = null;
+      const filter = document.getElementById('smc-calendar-filter');
+      const search = document.getElementById('smc-calendar-search');
+      function repaint(){if(lastPaint)paint(...lastPaint);}
+      filter?.addEventListener('change',repaint);search?.addEventListener('input',repaint);
 
       function paint(first, monthIndex, monthEvents) {
+        lastPaint=[first,monthIndex,monthEvents];
+        const category=filter?.value||'', query=(search?.value||'').normalize('NFKC').toLowerCase().trim();
+        monthEvents=monthEvents.filter(e=>(!category||e.label===category)&&(!query||[e.title,e.location,e.label].join(' ').normalize('NFKC').toLowerCase().includes(query)));
         const nodes = weekdays.map((day) => {
           const label = document.createElement("span");
           label.className = "calendar-weekday";
@@ -834,6 +889,7 @@ function enhanceCalendarUpcomingAgenda() {
           dateLink.setAttribute("aria-label", iso + "の予定");
           cell.append(dateLink);
           const entries = ranges.filter(({ start, last }) => start && start <= iso && last >= iso);
+          dateLink.addEventListener('click',ev=>{if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;ev.preventDefault();prepareSelectedDay(selectedDayPanel,selectedDateFormat.format(new Date(iso+'T00:00:00+09:00'))+' の予定');selectedDayPanel.querySelector('[role=status]').textContent='予定を読み込んでいます…';selectedDayPanel.querySelector('.calendar-selected-next').replaceChildren();renderSelectedDay(selectedDayPanel,new Date(iso+'T00:00:00+09:00'),'');selectedDayPanel.scrollIntoView({block:'start',behavior:'smooth'});});
           for (const { event } of entries) {
             const link = document.createElement("a");
             link.className = "calendar-month-event";
@@ -842,7 +898,7 @@ function enhanceCalendarUpcomingAgenda() {
             link.title = event.title;
             const name = document.createElement("span");
             name.className = "calendar-month-event-title";
-            name.textContent = event.title;
+            name.textContent = event.label+' '+event.title;
             link.append(name);
             if (!event.allDay) {
               const time = document.createElement("span");
@@ -898,6 +954,8 @@ function enhanceCalendarUpcomingAgenda() {
         monthStart.setUTCMonth(monthStart.getUTCMonth() + 1);
         loadMonth();
       });
+      document.getElementById('smc-calendar-today')?.addEventListener('click',()=>{const [y,m]=eventDate(new Date()).split('-').map(Number);monthStart.setUTCFullYear(y,m-1,1);loadMonth();});
+      document.getElementById('smc-calendar-reload')?.addEventListener('click',loadMonth);
       loadMonth();
     }
 
@@ -993,6 +1051,8 @@ function enhanceCalendarUpcomingAgenda() {
         details.open = previousOpen.get(details.dataset.eventKey) ?? (openEvent === event);
         const summary = document.createElement("summary");
         summary.textContent = event.label + " · " + event.title;
+        const color = CALENDARS.find(calendar => calendar.label === event.label)?.color;
+        if (color) details.style.borderInlineStart = "5px solid " + color;
         details.append(summary);
         if (details.open) destination = details;
         const timeFormat = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
@@ -1040,10 +1100,22 @@ function enhanceCalendarUpcomingAgenda() {
         }
         if (event.location?.trim()) {
           const line = document.createElement("p");
-          line.append(placeLink(event.location.trim()));
+          line.append(placeLink(event.location.trim()), document.createTextNode("　"), directionLink(event.location, "会場への経路"));
           details.append(line);
         }
         if (event.description) {
+          const materials = calendarMaterialLinks(event.description);
+          if (materials.length) {
+            const actions = document.createElement("div");actions.className = "calendar-material-actions";actions.setAttribute("aria-label", "大会資料");
+            const counts = new Map();for (const m of materials) {const n=(counts.get(m.label)||0)+1;counts.set(m.label,n);actions.append(externalDetailLink(m.label+(n>1?" "+n:""),m.href));}
+            details.append(actions);
+          }
+          const kits=calendarUniformArt(event.description);
+          if(kits.length){
+            const panel=document.createElement("div");panel.className="calendar-uniform-preview";panel.setAttribute("aria-label","ユニフォーム・服装");
+            for(const kit of kits){const row=document.createElement("div");row.className="calendar-uniform-row";if(kit.src){const image=document.createElement("img");image.src="assets/"+kit.src;image.alt=kit.shirt;image.loading="lazy";row.append(image);}const info=document.createElement("span");info.textContent=kit.role+"："+[kit.use,kit.shirt&&"シャツ "+kit.shirt,kit.pants&&"パンツ "+kit.pants,kit.socks&&"ソックス "+kit.socks].filter(Boolean).join(" ／ ");row.append(info);panel.append(row);}
+            details.append(panel);
+          }
           const description = document.createElement("p");
           const parts = window.SMCCalendarAttendance?.descriptionLinks?.(event.description);
           for (const part of parts || [{text:event.description}]) {
@@ -1051,10 +1123,11 @@ function enhanceCalendarUpcomingAgenda() {
               description.append(externalDetailLink(part.text, part.href));
             } else {
               for (const line of part.text.split(/(?<=\n)/)) {
-                const address = line.match(/^(\s*【(?:会場|住所|場所)】[ \t　]*)([^\n]+)(\n?)$/);
+                const address = line.match(/^(\s*【(?:会場|住所|場所|駐車場住所)】[ \t　]*)([^\n]+)(\n?)$/);
                 if (address && address[2].trim()) {
                   description.append(document.createTextNode(address[1]), placeLink(address[2].trim()),
                     document.createTextNode(address[3]));
+                  if (address[1].includes("駐車場住所")) description.append(directionLink(address[2], "駐車場への経路"), document.createElement("br"));
                 } else {
                   description.append(document.createTextNode(line));
                 }

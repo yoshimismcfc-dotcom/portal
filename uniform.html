@@ -490,6 +490,7 @@
     <button class="btn btn-outline btn-sm" onclick="showHistory()">📋 貸出履歴</button>
     <button class="btn btn-outline btn-sm" onclick="openUniformBackupCenter()">🔐 管理者用・バックアップ</button>
     <button class="btn btn-outline btn-sm" onclick="exportUniformCSV()">📥 CSV出力</button>
+    <button class="btn btn-outline btn-sm" type="button" onclick="copyCalendarKitColors()">カレンダー用の色をコピー</button>
     <button class="btn-line-copy sm" onclick="copyUniformList()">📋 LINEコピー</button>
   </div>
 
@@ -2647,6 +2648,16 @@ function uniformCsvCell(value){
   // Excelなどで開いた際に、入力値が数式として実行されることを防ぐ。
   if(/^[=+\-@\t\r]/.test(text))text="'"+text;
   return '"'+text.replace(/"/g,'""')+'"';
+}
+function calendarKitColors(){
+  function labels(items){return Array.from(new Set(items.map(function(item){return uniformColorLabel(item);}).filter(function(name){return name&&name.length<=100&&!/[<>\r\n]/.test(name);}))).slice(0,200);}
+  return {version:1,shirt:labels(loadU().concat(loadColorTemplates().map(function(t){return {mainColorName:t.mainName,subColorName:t.subName};}))),pants:labels(loadPants()),socks:labels(loadSocks())};
+}
+async function copyCalendarKitColors(){
+  if(!_uniformCloudReady){alert("ユニフォーム管理の最新データを読み込んでから再試行してください。");return;}
+  var payload=JSON.stringify(calendarKitColors());
+  try{await navigator.clipboard.writeText(payload);alert("カレンダー用の色だけをコピーしました。予定・資料管理の登録色取り込み欄に貼り付けてください。");}
+  catch(error){window.prompt("次の色一覧をコピーして予定・資料管理へ貼り付けてください。",payload);}
 }
 function exportUniformCSV(){
   var rows=[["背番号","選手名","サイズ","ユニフォーム状態","メインカラー","メイン表示色","サブカラー","サブ表示色","保管・貸出状況","貸出先","貸出日","返却予定日","備考"]];
