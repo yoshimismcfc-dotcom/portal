@@ -750,6 +750,24 @@ function enhanceCalendarUpcomingAgenda() {
       return link;
     }
 
+    function calendarMaterialLinks(description) {
+      const text = String(description || "").replace(/\[[^\]\r\n]*\]\((https:\/\/(?:drive\.google\.com|docs\.google\.com)\/[^\s)]+)\)/gi, " $1 ").replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, "\n");
+      const chunks = text.split(/(?=【[^】\n]+】)/);
+      const seen = new Set(), out = [];
+      for (const chunk of chunks) {
+        const heading = chunk.match(/^【([^】]+)】/)?.[1] || "";
+        const label = /要綱|要項/.test(heading) ? "大会要項" : /対戦表|組合せ/.test(heading) ? "対戦表" : /駐車場|会場図/.test(heading) ? "駐車場・会場図" : "その他の資料";
+        for (const raw of chunk.match(/https:\/\/(?:drive\.google\.com|docs\.google\.com)\/[^\s<>"'[\]）)】]+/gi) || []) {
+          try {
+            const url = new URL(raw.replace(/&amp;/g, "&").replace(/[。、，,;]+$/, ""));
+            if (url.protocol !== "https:" || !["drive.google.com","docs.google.com"].includes(url.hostname) || seen.has(url.href)) continue;
+            seen.add(url.href);out.push({label,href:url.href});
+          } catch (_) {}
+        }
+      }
+      return out;
+    }
+
     function directionLink(place, label) {
       const href = new URL("https://www.google.com/maps/dir/");
       href.search = new URLSearchParams({ api: "1", destination: place.trim() });
@@ -1009,6 +1027,8 @@ function enhanceCalendarUpcomingAgenda() {
         details.open = previousOpen.get(details.dataset.eventKey) ?? (openEvent === event);
         const summary = document.createElement("summary");
         summary.textContent = event.label + " · " + event.title;
+        const color = CALENDARS.find(calendar => calendar.label === event.label)?.color;
+        if (color) details.style.borderInlineStart = "5px solid " + color;
         details.append(summary);
         if (details.open) destination = details;
         const timeFormat = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
@@ -1060,6 +1080,12 @@ function enhanceCalendarUpcomingAgenda() {
           details.append(line);
         }
         if (event.description) {
+          const materials = calendarMaterialLinks(event.description);
+          if (materials.length) {
+            const actions = document.createElement("div");actions.className = "calendar-material-actions";actions.setAttribute("aria-label", "大会資料");
+            const counts = new Map();for (const m of materials) {const n=(counts.get(m.label)||0)+1;counts.set(m.label,n);actions.append(externalDetailLink(m.label+(n>1?" "+n:""),m.href));}
+            details.append(actions);
+          }
           const description = document.createElement("p");
           const parts = window.SMCCalendarAttendance?.descriptionLinks?.(event.description);
           for (const part of parts || [{text:event.description}]) {
