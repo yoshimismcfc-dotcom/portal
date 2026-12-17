@@ -74,7 +74,7 @@ for(const k of ['shirt','pants','socks'])fields[k].oninput=update;fields.use.onc
 function readKits(){return [...$('kitRows').querySelectorAll('.kitrow')].map(row=>Object.fromEntries([...row.querySelectorAll('[data-kit]')].map(e=>[e.dataset.kit,e.value.trim()]))).map(x=>x.use==='持参不要'?{...x,shirt:'',pants:'',socks:''}:x).filter(x=>x.use==='持参不要'||x.shirt||x.pants||x.socks||x.note)}
 function resetKits(){$('kitRows').replaceChildren();makeKitRow('正ユニフォーム');makeKitRow('副ユニフォーム')}
 $('addKit').onclick=()=>{if($('kitRows').children.length>=8){msg('服装の組み合わせは8件までです');return}makeKitRow('追加・予備')};
-const CATALOG_ORIGIN='https://yoshimismcfc-dotcom.github.io',CATALOG_URL=CATALOG_ORIGIN+'/portal/calendar-kit-catalog.html';
+const CATALOG_ORIGIN='https://yoshimismcfc-dotcom.github.io',CATALOG_URL=CATALOG_ORIGIN+'/portal/integrations/calendar-kit-catalog.html';
 let catalogPending=null;
 function validatedCatalog(x){if(!x||x.version!==1)throw Error('色一覧の形式が不正です');const next=baseCatalog();for(const k of ['shirt','pants','socks']){if(!Array.isArray(x[k])||x[k].length>200||x[k].some(v=>typeof v!=='string'||!v.trim()||v.length>100||/[<>\r\n]/.test(v)))throw Error('色一覧の形式が不正です');next[k]=[...new Set([...next[k],...x[k].map(v=>v.trim())])]}return next}
 function stopCatalog(){if(!catalogPending)return;clearTimeout(catalogPending.timer);if(catalogPending.frame)catalogPending.frame.remove();if(catalogPending.popup&&!catalogPending.popup.closed)catalogPending.popup.close();catalogPending=null}
