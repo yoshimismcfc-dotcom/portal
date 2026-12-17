@@ -773,7 +773,8 @@ function enhanceCalendarUpcomingAgenda() {
       const text = String(description || "").replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi,"\n").replace(/<\/?[a-z][a-z0-9]*(?:\s[^>]*)?\s*\/?>/gi,"").replace(/\*+/g,"");
       const source = text.match(/【注意事項】([\s\S]*?)(?=【[^】\n]+】|$)/)?.[1] || "";
       const result=[];
-      for (const role of ["正ユニフォーム","副ユニフォーム","GKユニフォーム"]) {
+      const roles=/正ユニフォーム|副ユニフォーム|GKユニフォーム/.test(source)?["正ユニフォーム","副ユニフォーム","GKユニフォーム"]:["ユニフォーム"];
+      for (const role of roles) {
         const m=new RegExp(role+"([^\\n]*)(?:\\n([\\s\\S]*?))?(?=\\n[①②③④⑤⑥⑦⑧⑨0-9]*\\s*(?:正ユニフォーム|副ユニフォーム|GKユニフォーム)|\\n[①②③④⑤⑥⑦⑧⑨]|$)").exec(source);
         if(!m)continue;
         const body=(m[1]||"")+"\n"+(m[2]||"");
@@ -899,7 +900,8 @@ function enhanceCalendarUpcomingAgenda() {
             link.title = event.title;
             const name = document.createElement("span");
             name.className = "calendar-month-event-title";
-            name.textContent = event.title;
+            const view=displayCalendarEvent(event);
+            name.textContent = (view.embedded?"":view.category+" ") + view.title;
             if(event.girlsOnly&&!/女子/.test(event.title)){const tag=document.createElement('span');tag.className='calendar-girls-tag';tag.textContent='女子';link.append(tag);}
             link.append(name);
             if (!event.allDay) {
@@ -1037,6 +1039,10 @@ function enhanceCalendarUpcomingAgenda() {
       return event.attendanceId || (event.sourceId ? "calendar_" + encodeURIComponent(event.sourceId) : "");
     }
 
+    function displayCalendarEvent(event) {
+      return window.SMCCalendarAttendance?.displayEvent?.(event) || {title:event.title,category:event.label,target:"",embedded:false};
+    }
+
     function paintSelectedEvents(panel, events, selectedId, focus) {
       const list = panel.querySelector(".calendar-selected-events");
       const matches = events.slice().sort((a, b) =>
@@ -1052,7 +1058,17 @@ function enhanceCalendarUpcomingAgenda() {
         details.dataset.eventKey = event.id || attendanceEventId(event);
         details.open = previousOpen.get(details.dataset.eventKey) ?? (openEvent === event);
         const summary = document.createElement("summary");
-        summary.textContent = event.label + " · " + event.title + (event.girlsOnly?" ［女子のみ］":"");
+        const view = displayCalendarEvent(event);
+        const fields = window.SMCCalendarAttendance?.displayFields?.(event.description) || {};
+        const tags = document.createElement("span");
+        tags.className = "calendar-card-tags";
+        const tag = (value, cls) => {const el=document.createElement("span");el.className=cls;el.textContent=value;tags.append(el);};
+        if(!view.embedded) tag(view.category,"calendar-card-category");
+        if(view.target) tag(view.target,"calendar-card-target");
+        if(event.girlsOnly && !/女子/.test(view.target)) tag("女子のみ","calendar-girls-tag");
+        if(fields["種別"]) tag(fields["種別"],"calendar-card-target");
+        const name=document.createElement("span");name.className="calendar-card-name";name.textContent=view.title;
+        summary.append(tags,name);
         const color = CALENDARS.find(calendar => calendar.label === event.label)?.color;
         if (color) details.style.borderInlineStart = "5px solid " + color;
         details.append(summary);
@@ -1060,11 +1076,13 @@ function enhanceCalendarUpcomingAgenda() {
         const timeFormat = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
         const time = event.allDay ? event.descriptionTime : [event.start, event.end]
           .filter((value) => value && !Number.isNaN(Date.parse(value))).map((value) => timeFormat.format(new Date(value))).join("〜");
-        if (time) {
-          const line = document.createElement("p");
-          line.textContent = time;
-          details.append(line);
-        }
+        const facts=document.createElement("div");facts.className="calendar-card-facts";
+        const fact=(label,value,cls="")=>{if(!value)return;const item=document.createElement("span");item.className="calendar-card-fact "+cls;const caption=document.createElement("span");caption.textContent=label;const val=document.createElement("strong");val.textContent=value;item.append(caption,val);facts.append(item);};
+        fact("集合",fields["集合"],"calendar-card-meeting");
+        fact("開催時間",fields["時間"] || time || (event.allDay?"終日":""));
+        if(fields["会場"]) fact("会場",fields["会場"],"calendar-card-venue");
+        else if(event.location?.trim()) fact("会場",event.location.trim().split(/[,，]/)[0],"calendar-card-venue");
+        if(facts.childElementCount)summary.append(facts);
         const attendanceId = attendanceEventId(event);
         const attendanceKind = window.SMCCalendarAttendance?.upcomingKind(event);
         const date = eventDate(event.start);
@@ -1090,7 +1108,7 @@ function enhanceCalendarUpcomingAgenda() {
             const dateLine = dialog.querySelector("#calendar-attendance-dialog-date");
             const query = new URLSearchParams({ "calendar-attendance": attendanceId, date });
             if (title && dateLine) {
-              title.textContent = event.title + "の出欠一覧";
+              title.textContent = (view.embedded?"":view.category+" ") + view.title + "の出欠一覧";
               dateLine.textContent = selectedDateFormat.format(new Date(date + "T00:00:00+09:00"));
               query.set("calendar-dialog", "1");
             }
@@ -1102,8 +1120,13 @@ function enhanceCalendarUpcomingAgenda() {
         }
         if (event.location?.trim()) {
           const line = document.createElement("p");
-          line.append(placeLink(event.location.trim()), document.createTextNode("　"), directionLink(event.location, "会場への経路"));
+          line.className="calendar-card-map";
+          const map=placeLink(event.location.trim());map.textContent="地図を見る";
+          line.append(map, directionLink(event.location, "経路案内"));
           details.append(line);
+          const address=document.createElement("details");address.className="calendar-card-address";
+          const addressHeading=document.createElement("summary");addressHeading.textContent="会場の登録住所";
+          const addressText=document.createElement("p");addressText.textContent=event.location.trim();address.append(addressHeading,addressText);details.append(address);
         }
         if (event.description) {
           const materials = calendarMaterialLinks(event.description);
@@ -1115,7 +1138,7 @@ function enhanceCalendarUpcomingAgenda() {
           const kits=calendarUniformArt(event.description);
           if(kits.length){
             const panel=document.createElement("div");panel.className="calendar-uniform-preview";panel.setAttribute("aria-label","ユニフォーム・服装");
-            for(const kit of kits){const row=document.createElement("div");row.className="calendar-uniform-row";if(kit.src){const image=document.createElement("img");image.src="assets/"+kit.src;image.alt=kit.shirt;image.loading="lazy";row.append(image);}const info=document.createElement("span");info.textContent=kit.role+"："+[kit.use,kit.shirt&&"シャツ "+kit.shirt,kit.pants&&"パンツ "+kit.pants,kit.socks&&"ソックス "+kit.socks].filter(Boolean).join(" ／ ");row.append(info);panel.append(row);}
+            for(const kit of kits){const row=document.createElement("div");row.className="calendar-uniform-row";if(kit.src){const image=document.createElement("img");image.src="assets/"+kit.src;image.alt=kit.shirt;image.loading="lazy";row.append(image);}const info=document.createElement("div");info.className="calendar-kit-info";const role=document.createElement("strong");role.textContent=kit.role;info.append(role);for(const [label,value] of [["",kit.use],["シャツ",kit.shirt],["パンツ",kit.pants],["ソックス",kit.socks]]){if(!value)continue;const part=document.createElement("span");part.textContent=(label?label+"：":"")+value;info.append(part);}row.append(info);panel.append(row);}
             details.append(panel);
           }
           const description = document.createElement("p");
@@ -1136,7 +1159,10 @@ function enhanceCalendarUpcomingAgenda() {
               }
             }
           }
-          details.append(description);
+          const original=document.createElement("details");original.className="calendar-card-original";
+          const originalHeading=document.createElement("summary");originalHeading.textContent="注意事項・登録内容（全文）";
+          original.append(originalHeading,description);original.open=true;
+          details.append(original);
         }
         cards.push(details);
       }
@@ -1384,10 +1410,11 @@ function enhanceCalendarUpcomingAgenda() {
         const category = document.createElement("span");
         category.className = "calendar-event-category";
         category.style.color = event.color;
-        category.textContent = event.label;
+        const view=displayCalendarEvent(event);
+        category.textContent = view.category;category.hidden=view.embedded;
         const title = document.createElement("div");
         title.className = "calendar-event-title";
-        title.textContent = event.title;
+        title.textContent = view.title;
         const meta = document.createElement("div");
         meta.className = "calendar-event-meta";
         const time = document.createElement("span");
@@ -1395,7 +1422,8 @@ function enhanceCalendarUpcomingAgenda() {
         meta.appendChild(time);
         if (event.location) {
           const location = document.createElement("span");
-          location.textContent = `📍 ${event.location}`;
+          const fields=window.SMCCalendarAttendance?.displayFields?.(event.description)||{};
+          location.textContent = "📍 " + (fields["会場"] || event.location.split(/[,，]/)[0]);
           meta.appendChild(location);
         }
         body.append(category, title, meta);
