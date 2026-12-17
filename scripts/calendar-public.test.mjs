@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const code=fs.readFileSync(new URL('../calendar-gas/Code.gs',import.meta.url),'utf8');
+const html=fs.readFileSync(new URL('../calendar-gas/Admin.html',import.meta.url),'utf8');
+new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
+assert.doesNotMatch(html,/type="password"|call\('login'/);
+assert.match(html,/\$\('signin'\)\.onclick\(\);/);
+const props={MODE:'production',PRODUCTION_ENABLED:'yes',WRITE_ENABLED:'yes',DRIVE_FOLDER_ID:'test'};
+const cache=new Map();
+let seq=0;
+const ctx=vm.createContext({
+ PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k],setProperty:(k,v)=>props[k]=v})},
+ Session:{getEffectiveUser:()=>({getEmail:()=> 'yoshimi.smc.fc@gmail.com'})},
+ Utilities:{getUuid:()=>String(++seq)},
+ LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
+ CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})}
+});
+vm.runInContext(code,ctx);
+vm.runInContext("hash_=s=>(''+s).padStart(64,'a').slice(-64)",ctx);
+const run=s=>vm.runInContext(s,ctx);
+assert.throws(()=>run("openSession()"),/停止/);
+props.PUBLIC_ACCESS='yes';
+const token=run("openSession()");
+ctx.token=token;
+assert.ok(run('sessionStatus(token)').absoluteUntil>Date.now());
+assert.throws(()=>run("sessionStatus('')"),/ログイン/);
+props.PUBLIC_ACCESS='no';
+assert.throws(()=>run('sessionStatus(token)'),/書き込み未設定/);
+props.PUBLIC_ACCESS='yes';
+assert.equal(run("publicEventAllowed_({visibility:'private'})"),false);
+assert.equal(run("publicEventAllowed_({visibility:'confidential'})"),false);
+assert.equal(run("publicEventAllowed_({attendees:[{email:'person@example.org'}]})"),false);
+assert.equal(run("publicEventAllowed_({eventType:'outOfOffice'})"),false);
+assert.equal(run("publicEventAllowed_({status:'confirmed'})"),true);
+assert.equal(run("publicEvent_({id:'1',description:'準備物',creator:{email:'person@example.org'}}).creator"),undefined);
+assert.equal(run("publicEvent_({id:'1',description:'準備物'}).description"),'準備物');
+const changes=[];
+ctx.log=changes;
+ctx.old={id:'sample',etag:'v1',summary:'元の予定',description:'【注意事項】水筒',start:{date:'2027-01-09'},end:{date:'2027-01-10'}};
+ctx.form={category:'全体',originalCategory:'全体',eventId:'sample',etag:'v1',name:'修正後',date:'2027-01-09',allDay:true,rawDescription:'【注意事項】水筒',location:''};
+run("backup_=(action,c,id,before,after)=>log.push({action,before,after}); api_=(method,path,body)=>{if(method==='get')return old;log.push({method});old={...old,...body};return old}");
+const result=run('saveEvent(token,form)');
+assert.equal(result.summary,'修正後');
+assert.equal(changes[0].action,'update');
+assert.equal(changes[0].before.description,'【注意事項】水筒');
+assert.equal(changes[1].method,'patch');
+changes.length=0;
+run("backup_=()=>{throw Error('backup failure')}");
+assert.throws(()=>run('saveEvent(token,form)'),/backup failure/);
+assert.equal(changes.length,0);
+props.WRITE_ENABLED='no';
+assert.throws(()=>run('saveEvent(token,form)'),/書き込み未設定|停止/);
+props.WRITE_ENABLED='yes';
+props.PUBLIC_WRITE_QUOTA=JSON.stringify({day:new Date().toISOString().slice(0,10),hour:new Date().toISOString().slice(0,13),writesDay:100,writesHour:30,uploadsDay:0,bytesDay:0});
+assert.throws(()=>run('reserveWrite_(false,0)'),/上限/);
+console.log('Public editor: explicit opt-in, anonymous sessions, stop switch, privacy filter, backup-before-mutation, quota and admin syntax passed');
