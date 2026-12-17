@@ -945,7 +945,7 @@ function enhanceCalendarUpcomingAgenda() {
         title.textContent = monthStart.getUTCFullYear() + "年 " + (index + 1) + "月";
         status.textContent = "予定を読み込んでいます…";
         delete calendarWrap.dataset.monthFallback;
-        paint(first, index, []);
+        if(!lastPaint || lastPaint[0]!==first) paint(first, index, []);
         const jstOffset = 9 * 3600000;
         const results = await Promise.allSettled([...CALENDARS, HOLIDAYS].map((calendar) =>
           fetchCalendar(calendar, new Date(first - jstOffset).toISOString(),
@@ -954,6 +954,7 @@ function enhanceCalendarUpcomingAgenda() {
         if (version !== request) return;
         if (results.slice(0, CALENDARS.length).every((result) => result.status === "rejected")) {
           calendarWrap.dataset.monthFallback = "";
+          if(lastPaint?.[0]===first && lastPaint[2].length){status.textContent="更新できませんでした。取得済みの予定を表示しています。";return false;}
           grid.replaceChildren();
           const end = new Date(Date.UTC(monthStart.getUTCFullYear(), index + 1, 1));
           const dateRange = monthStart.toISOString().slice(0, 10) + "/" + end.toISOString().slice(0, 10);
@@ -964,11 +965,12 @@ function enhanceCalendarUpcomingAgenda() {
             if (calendarWrap.dataset.view === "month") calendarFrame.src = url;
           }
           status.textContent = "予定を読み込めなかったため、Google カレンダーを表示しています。";
-          return;
+          return false;
         }
         status.textContent = results.some((result) => result.status === "rejected") ? "一部の予定を取得できませんでした。" : "";
         paint(first, index, results.flatMap((result) => result.status === "fulfilled" ? result.value : [])
           .sort((left, right) => left.start.localeCompare(right.start)));
+        return results.every(result=>result.status==="fulfilled");
       }
 
       document.getElementById("calendar-month-prev").addEventListener("click", () => {
@@ -979,8 +981,29 @@ function enhanceCalendarUpcomingAgenda() {
         monthStart.setUTCMonth(monthStart.getUTCMonth() + 1);
         loadMonth();
       });
-      document.getElementById('smc-calendar-today')?.addEventListener('click',()=>{const [y,m]=eventDate(new Date()).split('-').map(Number);monthStart.setUTCFullYear(y,m-1,1);loadMonth();});
-      document.getElementById('smc-calendar-reload')?.addEventListener('click',loadMonth);
+      const todayButton=document.getElementById('smc-calendar-today'), reloadButton=document.getElementById('smc-calendar-reload'), actionStatus=document.getElementById('calendar-action-status');
+      async function refreshVisible(goToday){
+        if(todayButton.disabled||reloadButton.disabled)return;
+        todayButton.disabled=reloadButton.disabled=true;
+        actionStatus.textContent=goToday?'今日の予定を読み込んでいます…':'最新情報を取得しています…';
+        try{
+          if(goToday){
+            activeDate=eventDate(new Date());
+            const [y,m]=activeDate.split('-').map(Number);monthStart.setUTCFullYear(y,m-1,1);
+            const url=new URL(location.href);url.searchParams.set('date',activeDate);url.searchParams.delete('event');history.replaceState(null,'',url);
+            const monthTab=document.querySelector('.view-tab-btn');if(monthTab&&typeof window.setView==='function')window.setView('month',monthTab);
+          }
+          const selected=goToday||Boolean(selectedDayPanel.dataset.requestKey);
+          const selectedId=!goToday&&activeDate===selectedDate?(params.get('event')||''):'';
+          const results=await Promise.allSettled([loadMonth(),loadEvents(true),...(selected?[renderSelectedDay(selectedDayPanel,new Date(activeDate+'T00:00:00+09:00'),selectedId,goToday)]:[])]);
+          if(calendarWrap.dataset.view!=='month'&&typeof window.focusedCalendarSrc==='function')calendarFrame.src=window.focusedCalendarSrc(calendarWrap.dataset.view);
+          const ok=results.every(r=>r.status==='fulfilled'&&r.value===true);
+          actionStatus.textContent=ok?'最終更新：'+new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'}).format(new Date()):'一部の予定を更新できませんでした。再度お試しください。';
+        }catch(error){actionStatus.textContent='更新できませんでした。再度お試しください。';}
+        finally{todayButton.disabled=reloadButton.disabled=false;}
+      }
+      todayButton?.addEventListener('click',()=>refreshVisible(true));
+      reloadButton?.addEventListener('click',()=>refreshVisible(false));
       loadMonth();
     }
 
@@ -1041,18 +1064,19 @@ function enhanceCalendarUpcomingAgenda() {
       }
     }
 
-    async function renderSelectedDay(panel, start, selectedId) {
+    async function renderSelectedDay(panel, start, selectedId, focus = true) {
       const requestKey = String(Number(panel.dataset.requestKey || 0)+1);panel.dataset.requestKey=requestKey;
       const heading = panel.querySelector("h2");
       const status = panel.querySelector("[role=status]");
       prepareSelectedDay(panel, selectedDateFormat.format(start) + "の予定");
-      heading.focus({ preventScroll: true });
-      panel.scrollIntoView({ block: "start", behavior: "instant" });
+      if(focus){heading.focus({ preventScroll: true });panel.scrollIntoView({ block: "start", behavior: "instant" });}
+      status.textContent="予定を読み込んでいます…";
       const end = new Date(start.getTime() + 86400000);
       const results = await Promise.allSettled([...CALENDARS, HOLIDAYS].map((calendar) =>
         fetchCalendar(calendar, start.toISOString(), end.toISOString(), 250, true)
       ));
-      if(panel.dataset.requestKey!==requestKey)return;
+      if(panel.dataset.requestKey!==requestKey)return false;
+      if(results.every(result=>result.status==="rejected")){status.textContent="予定を取得できませんでした。再度お試しください。";if(focus)panel.querySelector(".calendar-selected-events").replaceChildren();return false;}
       const events = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
       const failedLabels = CALENDARS.filter((_, index) => results[index].status === "rejected").map((calendar) => calendar.label);
       const matches = events.concat(localCalendarEvents(failedLabels, events, eventDate(start)));
@@ -1061,7 +1085,8 @@ function enhanceCalendarUpcomingAgenda() {
       if (selectedId && !matches.some((event) => selectedId === attendanceEventId(event))) warnings.push("指定の試合が見つかりませんでした。");
       if (!matches.length) warnings.push("表示できる予定がありません。");
       status.textContent = warnings.join(" ");
-      paintSelectedEvents(panel, matches, selectedId, true);
+      paintSelectedEvents(panel, matches, selectedId, focus);
+      return results.every(result=>result.status==="fulfilled");
     }
 
     function attendanceEventId(event) {
@@ -1518,7 +1543,7 @@ function enhanceCalendarUpcomingAgenda() {
       url.searchParams.set("singleEvents", "true");
       url.searchParams.set("orderBy", "startTime");
       url.searchParams.set("maxResults", String(limit));
-      const response = await fetch(url.toString(), { referrerPolicy: "strict-origin-when-cross-origin" });
+      const response = await fetch(url.toString(), { referrerPolicy: "strict-origin-when-cross-origin", ...(isCalendarPage?{cache:"no-store"}:{}) });
       if (!response.ok) throw new Error(`Calendar API ${response.status}`);
       const data = await response.json();
       if (requireComplete && data.nextPageToken) throw new Error("Incomplete calendar response");
@@ -1582,7 +1607,7 @@ function enhanceCalendarUpcomingAgenda() {
           .filter((event) => !seen.has(event.id) && seen.add(event.id));
         if (isCalendarPage) {
           const failedLabels = CALENDARS.filter((_, index) => results[index].status === "rejected").map((calendar) => calendar.label);
-          if (explicitDate) {
+          if (explicitDate || selectedDayPanel?.dataset.requestKey) {
             const todayEvents = window.SMCCalendarAttendance.initialCalendarDay(events, today).todaysEvents;
             setTodayNotice(todayEvents, failedLabels.length > 0);
           } else {
@@ -1592,11 +1617,13 @@ function enhanceCalendarUpcomingAgenda() {
         writeCache(events);
         lastLoadedAt = Date.now();
         renderEvents(events, false);
+        return results.every(result=>result.status==="fulfilled");
       } catch (error) {
-        if (isCalendarPage && explicitDate) setTodayNotice([], true);
-        else if (isCalendarPage) renderInitialDay([], CALENDARS.map((calendar) => calendar.label), true, today);
+        if (isCalendarPage && (explicitDate || selectedDayPanel?.dataset.requestKey)) setTodayNotice(cache?.events ? window.SMCCalendarAttendance.initialCalendarDay(cache.events,today).todaysEvents : [], true);
+        else if (isCalendarPage) renderInitialDay(cache?.events || [], CALENDARS.map((calendar) => calendar.label), true, today);
         if (cache?.events?.length) renderEvents(cache.events, true);
         else renderError();
+        return false;
       } finally {
         requestInFlight = false;
         if (refreshButton) refreshButton.disabled = false;
