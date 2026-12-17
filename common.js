@@ -912,7 +912,7 @@ function enhanceCalendarUpcomingAgenda() {
           dateLink.setAttribute("aria-label", iso + "の予定");
           cell.append(dateLink);
           const entries = ranges.filter(({ start, last }) => start && start <= iso && last >= iso);
-          dateLink.addEventListener('click',ev=>{if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;ev.preventDefault();activeDate=iso;repaint();prepareSelectedDay(selectedDayPanel,selectedDateFormat.format(new Date(iso+'T00:00:00+09:00'))+' の予定');selectedDayPanel.querySelector('[role=status]').textContent='予定を読み込んでいます…';selectedDayPanel.querySelector('.calendar-selected-next').replaceChildren();renderSelectedDay(selectedDayPanel,new Date(iso+'T00:00:00+09:00'),'');selectedDayPanel.scrollIntoView({block:'start',behavior:'smooth'});});
+          dateLink.addEventListener('click',ev=>{if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;ev.preventDefault();activeDate=iso;const url=new URL(location.href);url.searchParams.set('date',iso);url.searchParams.delete('event');history.replaceState(null,'',url);repaint();prepareSelectedDay(selectedDayPanel,selectedDateFormat.format(new Date(iso+'T00:00:00+09:00'))+' の予定');selectedDayPanel.querySelector('[role=status]').textContent='予定を読み込んでいます…';selectedDayPanel.querySelector('.calendar-selected-next').replaceChildren();renderSelectedDay(selectedDayPanel,new Date(iso+'T00:00:00+09:00'),'');selectedDayPanel.scrollIntoView({block:'start',behavior:'smooth'});});
           for (const { event } of entries) {
             const link = document.createElement("a");
             link.className = "calendar-month-event";
@@ -994,7 +994,8 @@ function enhanceCalendarUpcomingAgenda() {
             const monthTab=document.querySelector('.view-tab-btn');if(monthTab&&typeof window.setView==='function')window.setView('month',monthTab);
           }
           const selected=goToday||Boolean(selectedDayPanel.dataset.requestKey);
-          const selectedId=!goToday&&activeDate===selectedDate?(params.get('event')||''):'';
+          const selectedId=!goToday?(new URLSearchParams(location.search).get('event')||''):'';
+          if(goToday)selectedDayPanel.querySelector('.calendar-selected-events').replaceChildren();
           const results=await Promise.allSettled([loadMonth(),loadEvents(true),...(selected?[renderSelectedDay(selectedDayPanel,new Date(activeDate+'T00:00:00+09:00'),selectedId,goToday)]:[])]);
           if(calendarWrap.dataset.view!=='month'&&typeof window.focusedCalendarSrc==='function')calendarFrame.src=window.focusedCalendarSrc(calendarWrap.dataset.view);
           const ok=results.every(r=>r.status==='fulfilled'&&r.value===true);
@@ -1575,7 +1576,7 @@ function enhanceCalendarUpcomingAgenda() {
     }
 
     async function loadEvents(force) {
-      if (requestInFlight) return;
+      if (requestInFlight) return false;
       const cache = readCache();
       if (!force && cache?.events) {
         renderEvents(cache.events, true);
