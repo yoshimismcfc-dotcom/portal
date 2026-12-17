@@ -293,7 +293,36 @@
     };
   }
 
+
+  // Presentation only: never use the shortened title as an attendance key.
+  function displayEvent(event){
+    var original = text(event.title) || "（タイトル未設定）";
+    var category = text(event.label);
+    var title = original, target = targetField(event.description).trim();
+    var prefix = original.match(/^(U[７８９7-9]|U[１1][０１２0-2]|Ｕ[７８９7-9]|Ｕ[１1][０１２0-2]|全体|年長)(?:\s*[（(]([^）)]+)[）)]\s*|\s*[・·：:]\s*|\s+)/i);
+    var same = prefix && (prefix[1].normalize("NFKC").toUpperCase() === category || (category === "その他" && prefix[1] === "年長"));
+    if(same && (!prefix[2] || parseTargetGrades(prefix[2]) || /^女子(?:のみ|限定)?$/.test(prefix[2].trim()))){
+      var rest = original.slice(prefix[0].length).trim();
+      if(rest){title=rest;if(!target && prefix[2])target=prefix[2].trim();}
+    }
+    // If a formal title starts with the category, it already carries the label.
+    var embedded = title.normalize("NFKC").toUpperCase().startsWith(category.toUpperCase());
+    return {title:title, category:category === "その他" && same && prefix[1] === "年長" ? "年長" : category, target:target, embedded:!!category && embedded};
+  }
+
+  function displayFields(description){
+    var source=plainDescription(description), fields=Object.create(null);
+    for(var match of source.matchAll(/(?:^|\n)\s*【([^】\n]+)】[ \t　]*([^\n【]+)/g)){
+      var key=match[1], value=match[2].trim();
+      if(Object.prototype.hasOwnProperty.call(fields,key))fields[key]="";
+      else fields[key]=value;
+    }
+    return fields;
+  }
+
   return {
+    displayEvent: displayEvent,
+    displayFields: displayFields,
     tokyoDate: tokyoDate,
     initialCalendarDay: initialCalendarDay,
     upcomingKind: upcomingKind,
