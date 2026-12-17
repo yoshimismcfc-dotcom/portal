@@ -750,6 +750,12 @@ function enhanceCalendarUpcomingAgenda() {
       return link;
     }
 
+    function directionLink(place, label) {
+      const href = new URL("https://www.google.com/maps/dir/");
+      href.search = new URLSearchParams({ api: "1", destination: place.trim() });
+      return externalDetailLink(label, href);
+    }
+
     function placeLink(place) {
       const href = new URL("https://www.google.com/maps/search/");
       href.search = new URLSearchParams({ api: "1", query: place.trim() });
@@ -1050,7 +1056,7 @@ function enhanceCalendarUpcomingAgenda() {
         }
         if (event.location?.trim()) {
           const line = document.createElement("p");
-          line.append(placeLink(event.location.trim()));
+          line.append(placeLink(event.location.trim()), document.createTextNode("　"), directionLink(event.location, "会場への経路"));
           details.append(line);
         }
         if (event.description) {
@@ -1061,10 +1067,11 @@ function enhanceCalendarUpcomingAgenda() {
               description.append(externalDetailLink(part.text, part.href));
             } else {
               for (const line of part.text.split(/(?<=\n)/)) {
-                const address = line.match(/^(\s*【(?:会場|住所|場所)】[ \t　]*)([^\n]+)(\n?)$/);
+                const address = line.match(/^(\s*【(?:会場|住所|場所|駐車場住所)】[ \t　]*)([^\n]+)(\n?)$/);
                 if (address && address[2].trim()) {
                   description.append(document.createTextNode(address[1]), placeLink(address[2].trim()),
                     document.createTextNode(address[3]));
+                  if (address[1].includes("駐車場住所")) description.append(directionLink(address[2], "駐車場への経路"), document.createElement("br"));
                 } else {
                   description.append(document.createTextNode(line));
                 }
