@@ -805,3 +805,14 @@ preview.setRecruitment([[scopeU9.id,{decisions:{[first.id]:"include"}}]]);
 assert.equal(preview.countAnswers([scopeU9],scopeRoster,scopeDay,"players").eligible,2);
 assert.equal(preview.countAnswers([scopeU7],scopeRoster,scopeDay,"players").eligible,1);
 preview.setRecruitment([]);
+
+// Manual refresh covers the visible day, month and upcoming summary.
+assert.match(commonSource,/async function refreshVisible\(goToday\)/);
+assert.match(commonSource,/activeDate=eventDate\(new Date\(\)\)/);
+assert.match(commonSource,/Promise\.allSettled\(\[loadMonth\(\),loadEvents\(true\),/);
+assert.match(commonSource,/最終更新：/);
+const gasAdmin=fs.readFileSync(path.join(root,"calendar-gas/Admin.html"),"utf8");
+const gasCode=fs.readFileSync(path.join(root,"calendar-gas/Code.gs"),"utf8");
+assert.match(gasCode,/addMetaTag\('viewport','width=device-width, initial-scale=1'\)/);
+assert.match(gasAdmin,/@media\(max-width:600px\)/);
+assert.match(gasAdmin,/本番 v3\.8\.2/);
