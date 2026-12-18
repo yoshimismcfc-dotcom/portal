@@ -1141,6 +1141,17 @@ function enhanceCalendarUpcomingAgenda() {
         else if(event.location?.trim()) fact("会場",event.location.trim().split(/[,，]/)[0],"calendar-card-venue");
         const address=window.SMCCalendarAttendance.venueAddress(event.location,fields["住所"],fields["会場"]);
         if(address){const venue=facts.querySelector(".calendar-card-venue");if(venue){const line=document.createElement("span");line.className="calendar-card-venue-address";line.textContent=address;venue.append(line);}else fact("住所",address,"calendar-card-venue");}
+        const mapLocation=event.location?.trim() || [fields["会場"],address].filter(Boolean).join(" ");
+        if(mapLocation){
+          const venue=facts.querySelector(".calendar-card-venue");
+          if(venue){
+            const line=document.createElement("span");line.className="calendar-card-map";
+            const map=placeLink(mapLocation);map.textContent="地図を見る";
+            const route=directionLink(mapLocation,"経路案内");
+            for(const link of [map,route])link.addEventListener("click",e=>e.stopPropagation());
+            line.append(map,route);venue.append(line);
+          }
+        }
         if(facts.childElementCount)summary.append(facts);
         const disclosure=document.createElement("span");disclosure.className="calendar-card-disclosure";const updateDisclosure=()=>{disclosure.textContent=details.open?"詳細を閉じる ▲":"詳細を見る ▼";};updateDisclosure();details.addEventListener("toggle",updateDisclosure);summary.append(disclosure);
         const attendanceId = attendanceEventId(event);
@@ -1178,14 +1189,6 @@ function enhanceCalendarUpcomingAgenda() {
           };
           details.append(button);
         }
-        if (event.location?.trim()) {
-          const line = document.createElement("p");
-          line.className="calendar-card-map";
-          const map=placeLink(event.location.trim());map.textContent="地図を見る";
-          line.append(map, directionLink(event.location, "経路案内"));
-          details.append(line);
-
-        }
         if (event.description) {
           const materials = calendarMaterialLinks(event.description);
           if (materials.length) {
@@ -1202,7 +1205,7 @@ function enhanceCalendarUpcomingAgenda() {
           const description = document.createElement("p");
           const shown={"対象":view.target,"対象学年":view.target,"会場":fields["会場"],"集合":fields["集合"],"時間":fields["時間"],"種別":fields["種別"]};
           if(address)shown["住所"]=address;
-          const remaining=window.SMCCalendarAttendance.detailDescription(event.description,shown,{map:!!event.location?.trim(),materials:materials.map(m=>m.href),kits});
+          const remaining=window.SMCCalendarAttendance.detailDescription(event.description,shown,{map:!!mapLocation,materials:materials.map(m=>m.href),kits});
           const parts = window.SMCCalendarAttendance?.descriptionLinks?.(remaining);
           for (const part of parts || [{text:remaining}]) {
             if (part.href) {
