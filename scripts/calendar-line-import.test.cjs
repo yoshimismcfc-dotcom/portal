@@ -19,3 +19,14 @@ assert.equal(v.date,'2027-01-03');assert.equal(v.start,'');assert.equal(v.end,''
 test('原文を変えずに保持する',()=>{
 const input='<img src=x onerror=alert(1)>';assert.equal(ctx.parseLineAnnouncement(input,'2026-12-19').original,input);
 });
+
+test('参加費と駐車場をカレンダー説明欄に保存する',()=>{
+const code=fs.readFileSync('calendar-gas/Code.gs','utf8');
+const block=code.match(/function buildDescription_\([\s\S]*?(?=\nfunction date_\()/);
+assert.ok(block);
+const sandbox={clean_:(s,n)=>{assert.ok(s.length<=n);return s.trim()},kitLines_:()=>[]};
+vm.createContext(sandbox);vm.runInContext(block[0],sandbox);
+const result=sandbox.buildDescription_({fee:'5,500円／チーム',parking:'1チーム4台まで',participantScope:'all',kind:'tournament'},'2年','2026-12-26','2026-12-26');
+assert.match(result,/【参加費】5,500円／チーム/);
+assert.match(result,/【駐車場】1チーム4台まで/);
+});
