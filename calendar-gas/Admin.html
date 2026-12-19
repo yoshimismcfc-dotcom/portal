@@ -430,8 +430,8 @@ function parseLineAnnouncement(raw, todayISO){
   let date='',dateHint='';
   if(dm){
     const month=Number(dm[2]),day=Number(dm[3]),weekday=dm[4],baseY=Number(base.slice(0,4)), baseDay=Date.parse(base+'T00:00:00Z');
-    const years=dm[1]?[Number(dm[1])]:[baseY,baseY+1],candidates=[];
-    for(const year of years){const d=new Date(Date.UTC(year,month-1,day));if(d.getUTCFullYear()!==year||d.getUTCMonth()!==month-1||d.getUTCDate()!==day)continue;if(weekday&&'日月火水木金土'[d.getUTCDay()]!==weekday)continue;const delta=(d.getTime()-baseDay)/86400000;if(dm[1]||(delta>=0&&delta<=366))candidates.push(d)}
+    const years=dm[1]?[Number(dm[1])]:[baseY,baseY+1],candidates=[],baseMonth=Number(base.slice(5,7)),baseDate=Number(base.slice(8,10)),lastDay=new Date(Date.UTC(baseY+1,baseMonth,0)).getUTCDate(),cutoff=Date.UTC(baseY+1,baseMonth-1,Math.min(baseDate,lastDay));
+    for(const year of years){const d=new Date(Date.UTC(year,month-1,day));if(d.getUTCFullYear()!==year||d.getUTCMonth()!==month-1||d.getUTCDate()!==day)continue;if(weekday&&'日月火水木金土'[d.getUTCDay()]!==weekday)continue;const delta=(d.getTime()-baseDay)/86400000;if(dm[1]||(delta>=0&&d.getTime()<=cutoff))candidates.push(d)}
     if(candidates.length===1){date=candidates[0].toISOString().slice(0,10);if(!dm[1]){dateHint='年は案内にないため推定です。必ず確認してください。';warnings.push(dateHint)}}else warnings.push('開催年・曜日を確定できません。開催日を確認してください。');
   }else warnings.push('開催日を読み取れませんでした。');
   if(/(?:\d{1,2}\s*月\s*\d{1,2}\s*日\s*[~〜～－-]\s*(?:\d{1,2}\s*月\s*)?\d{1,2}\s*日)|(?:\d{1,2}\s*月\s*\d{1,2}\s*日\s*[、,・]\s*\d{1,2}\s*日)/.test(dateText)){date='';warnings.push('複数の日付があるため、開催日と終了日を確認してください。')}
