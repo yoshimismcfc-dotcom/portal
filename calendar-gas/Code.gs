@@ -65,8 +65,8 @@ function ocrReconcile_(folder,p,headers,now){
     const res=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.getId()),{method:'delete',headers,muteHttpExceptions:true});
     if(![204,404].includes(res.getResponseCode()))throw Error('一時ファイルの削除に失敗しました');
    }
-   // With no result, retain the record for a day to tolerate delayed Drive indexing.
-   if(count===0&&now-item.at<86400000)keep.push(item);
+   // Keep unresolved records until the file is found or an administrator investigates.
+   if(count===0)keep.push(item);
   }catch(e){keep.push(item);p.setProperty('OCR_PENDING_V1',JSON.stringify(keep.concat(pending.slice(pending.indexOf(item)+1))));throw Error('一時ファイルの後片付けを確認できません。管理者に連絡してください')}
  }
  p.setProperty('OCR_PENDING_V1',JSON.stringify(keep));return keep;
