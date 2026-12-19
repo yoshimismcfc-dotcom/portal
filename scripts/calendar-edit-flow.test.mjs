@@ -50,3 +50,12 @@ test('ordinary calendar hides editing and recurring notices',()=>{
  assert.equal(calendarEditLink('U9',{manage:false}).length,0);
  assert.equal(calendarEditLink('その他',{manage:false,recurring:true}).length,0);
 });
+
+test('calendar detail links keep management mode only when requested',()=>{
+ const start=common.indexOf('    function detailHref(date, event) {');
+ const end=common.indexOf('    function externalDetailLink',start);
+ assert.ok(start>=0&&end>start);
+ function build(manage){const context={URLSearchParams,isManagementView:manage,attendanceEventId:e=>e.id};vm.runInNewContext(common.slice(start,end),context);return new URL(context.detailHref('2026-12-26',{id:'event-1'}),'https://example.test/');}
+ assert.equal(build(true).searchParams.get('manage'),'1');assert.equal(build(false).searchParams.has('manage'),false);
+ assert.equal(build(true).searchParams.get('event'),'event-1');
+});
