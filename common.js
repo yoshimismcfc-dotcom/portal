@@ -1154,6 +1154,27 @@ function enhanceCalendarUpcomingAgenda() {
         }
         if(facts.childElementCount)summary.append(facts);
         const disclosure=document.createElement("span");disclosure.className="calendar-card-disclosure";const updateDisclosure=()=>{disclosure.textContent=details.open?"詳細を閉じる ▲":"詳細を見る ▼";};updateDisclosure();details.addEventListener("toggle",updateDisclosure);summary.append(disclosure);
+        const editCalendar = CALENDARS.find(c => c.label === event.label);
+        if (editCalendar && !event.recurring && event.sourceId?.startsWith(editCalendar.id + ":")) {
+          const eventId = event.sourceId.slice(editCalendar.id.length + 1);
+          if (eventId) {
+            const edit = document.createElement("a");
+            const admin = new URL(document.getElementById("smc-calendar-admin").href);
+            admin.searchParams.set("editCategory", event.label === "その他" ? "年長" : event.label);
+            admin.searchParams.set("editEvent", eventId);
+            edit.href = admin.href;
+            edit.target = "_blank";
+            edit.rel = "noopener noreferrer";
+            edit.className = "calendar-attendance-open";
+            edit.textContent = "✎ この予定を編集";
+            details.append(edit);
+          }
+        }
+        if (event.recurring && editCalendar) {
+          const notice = document.createElement("p");
+          notice.textContent = "繰り返し予定の編集はGoogleカレンダーで行ってください。";
+          details.append(notice);
+        }
         const attendanceId = attendanceEventId(event);
         const attendanceKind = window.SMCCalendarAttendance?.upcomingKind(event);
         const date = eventDate(event.start);
@@ -1554,6 +1575,7 @@ function enhanceCalendarUpcomingAgenda() {
       return (data.items || []).map((event) => ({
         id: `${calendar.id}:${event.id || event.iCalUID || ""}:${event.start?.dateTime || event.start?.date || ""}`,
         sourceId: event.id ? `${calendar.id}:${event.id}` : "",
+        recurring: Boolean(event.recurringEventId || event.recurrence),
         title: event.summary || "（タイトル未設定）",
         girlsOnly: window.SMCCalendarAttendance?.girlsOnly?.(event.description,event.summary) === true,
         ...(isCalendarPage || matchPicker ? { status: event.status,
@@ -2255,3 +2277,4 @@ function enhanceCalendarUpcomingAgenda() {
     if(document.visibilityState==="visible")scheduleCheck();
   });
 })();
+
