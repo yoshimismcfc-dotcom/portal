@@ -22,3 +22,23 @@ assert.equal(b.date,'2026-12-26');assert.equal(b.address,'埼玉県北本市北�
 const c=parse('テスト大会\n開催日:2026/12/26 (日)','2026-12-19');assert.equal(c.date,'');assert.ok(c.warnings.length);
 const d=parse('大会\n開催日:12月26日〜27日','2026-12-19');assert.equal(d.date,'');
 console.log('4 parser scenarios passed');
+const real=`ご無沙汰しております。
+主催チームの担当者です。
+以下の日程でU-12大会を予定しております。ぜひご検討頂けますと幸いです。
+【ジュニアカップ開催概要】
+■カテゴリー
+U-12
+■開催日
+1月30日 (土)
+※予備日：1月31日 (日)
+■時間
+9:00〜15:00
+■会場
+吹上荒川総合運動公園
+多目的グラウンド
+■参加費
+6,500円
+■表彰
+優勝・準優勝・第3位`;
+const e=parse(real,'2026-12-19');
+assert.equal(e.title,'ジュニアカップ');assert.equal(e.date,'2027-01-30');assert.equal(e.start,'09:00');assert.equal(e.end,'15:00');assert.equal(e.category,'U12');assert.equal(e.venue,'吹上荒川総合運動公園 多目的グラウンド');assert.equal(e.fee,'6,500円');assert.ok(e.warnings.some(w=>w.includes('予備日')));assert.ok(e.isRecruitment===true);assert.ok(e.warnings.some(w=>w.includes('参加決定')));console.log('actual separated-heading example passed');
