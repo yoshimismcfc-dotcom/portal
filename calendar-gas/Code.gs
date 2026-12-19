@@ -22,7 +22,7 @@ function mode_(){const p=props_(),mode=p.getProperty('MODE')||'test';if(mode==='
 function accessEnabled_(){return mode_()==='preview'||props_().getProperty('WRITE_ENABLED')==='yes'}
 function writeAllowed_(){if(!publicEnabled_()||mode_()==='preview'||props_().getProperty('WRITE_ENABLED')!=='yes')throw Error('読み取り確認中、または書き込みが停止されています')}
 function category_(c){categoryValid_(c);const p=props_();if(mode_()==='test'){if(c!=='全体')throw Error('テストでは全体のみ選択してください');const id=p.getProperty('TEST_CALENDAR_ID');if(!id||!/@group\.calendar\.google\.com$/.test(id)||Object.values(IDS).includes(id)||id===p.getProperty('WOMEN_CALENDAR_ID'))throw Error('隔離テストカレンダーIDを設定してください');return id}if(c==='女子'){const id=p.getProperty('WOMEN_CALENDAR_ID');if(!id||!/@group\.calendar\.google\.com$/.test(id)||Object.values(IDS).includes(id)||id===p.getProperty('TEST_CALENDAR_ID'))throw Error('女子専用カレンダーが未設定です');return id}return IDS[c]}
-function config(token){auth_(token);return {mode:mode_(),categories:mode_()==='test'?['全体']:Object.keys(IDS).concat(props_().getProperty('WOMEN_CALENDAR_ID')?['女子']:[])}}
+function config(token){auth_(token);return {mode:mode_(),ocrEnabled:mode_()==='test'||(mode_()==='production'&&props_().getProperty('OCR_ENABLED')==='yes'),categories:mode_()==='test'?['全体']:Object.keys(IDS).concat(props_().getProperty('WOMEN_CALENDAR_ID')?['女子']:[])}}
 function maps_(location,route){return location?'https://www.google.com/maps/'+(route?'dir/?api=1&destination=':'search/?api=1&query=')+encodeURIComponent(location):''}
 function kitLines_(kits){if(kits===undefined)return [];if(!Array.isArray(kits)||kits.length>8)throw Error('服装の組み合わせは8件までです');const roles=['正ユニフォーム','副ユニフォーム','GKユニフォーム','追加・予備','その他'],uses=['指定なし','着用して集合','持参','現地で着替え','当日指示','持参不要'];const excluded=new Set(kits.filter(k=>k&&k.use==='持参不要').map(k=>k.role));return kits.map(k=>{if(!k||!roles.includes(k.role)||!uses.includes(k.use))throw Error('服装の区分を確認してください');const parts=[['シャツ',k.shirt],['パンツ',k.pants],['ソックス',k.socks],['補足',k.note]].map(([label,v])=>{v=clean_(v||'',100);if(/[<>\r\n]/.test(v))throw Error('服装の入力は1行で入力してください');return v?label+'：'+v:''}).filter(Boolean);if(k.use==='持参不要'){if(k.shirt||k.pants||k.socks)throw Error('持参不要の服装には色を指定しないでください');return k.role+'：持参不要'+(parts.length?'（'+parts.join(' ／ ')+'）':'')}if(excluded.has(k.role)&&parts.length)throw Error('同じ区分の持参指定と持参不要が重複しています');return parts.length?k.role+(k.use==='指定なし'?'':'（'+k.use+'）')+'：'+parts.join(' ／ '):''}).filter(Boolean)}
 function buildDescription_(x,grade,d,end){if(Array.isArray(x.kits)&&(x.kits.some(k=>k&&k.use==='持参不要'&&k.role==='副ユニフォーム')&&x.awayKit||x.kits.some(k=>k&&k.use==='持参不要'&&k.role==='正ユニフォーム')&&x.homeKit))throw Error('持参不要のユニフォーム補足は組み合わせ内の補足欄に入力してください');const section=(name,v)=>v?'【'+name+'】'+v:'';const fields=[section('対象',grade),section('参加対象',x.participantScope==='girls'?'女子のみ':'男女共通'),section('対象条件',clean_(x.eligibility||'',300)),section('種別',({match:'試合',tournament:'大会',practice:'練習',camp:'合宿',event:'行事',other:'その他'})[x.kind]||''),section('開催日',d===end?d:d+'〜'+end),section('会場',clean_(x.location||'',300)),section('集合',clean_(x.meeting||'',300)),section('時間',x.start&&x.end?x.start+'〜'+x.end:clean_(x.timeNote||'',200)),section('参加費',clean_(x.fee||'',300)),section('駐車場',clean_(x.parking||'',500)),section('駐車場住所',clean_(x.parkingAddress||'',300)),section('注意事項',[...kitLines_(x.kits),clean_(x.notes||'',2000)].filter(Boolean).join('\n')),section('正ユニフォーム補足',clean_(x.homeKit||'',500)),section('副ユニフォーム補足',clean_(x.awayKit||'',500)),section('持ち物',clean_(x.equipment||'',500)),section('昼食・飲み物',clean_(x.food||'',300)),section('連絡事項',clean_(x.description||'',4000))];const links=x.materialLinks||{};for(const key of ['要綱','対戦表','駐車場・会場図','その他']){const v=clean_(links[key]||'',2000);if(v){for(const line of v.split(/\r?\n/).filter(Boolean))if(!/^https:\/\/(?:drive\.google\.com|docs\.google\.com)\//.test(line.trim()))throw Error('資料リンクはGoogleドライブのHTTPSリンクを入力してください');fields.push('【'+key+'】\n'+v)}}return fields.filter(Boolean).join('\n')}
@@ -48,34 +48,64 @@ function backup_(action,category,id,before,after){const folder=backupFolder_(),d
 function verify_(event,body){if(!event||event.status==='cancelled')throw Error('登録結果を確認できません');for(const k of ['summary','description','location'])if((event[k]||'')!==(body[k]||''))throw Error('登録内容の照合に失敗: '+k);for(const k of ['start','end'])if(body[k].date?body[k].date!==event[k]?.date:Date.parse(body[k].dateTime)!==Date.parse(event[k]?.dateTime))throw Error('日時の照合に失敗');if(body.extendedProperties?.shared?.kind&&event.extendedProperties?.shared?.kind!==body.extendedProperties.shared.kind)throw Error('種別の照合に失敗');return event}
 function saveEvent(token,x){auth_(token);writeAllowed_();const {body}=payload_(x);const lock=LockService.getScriptLock();lock.waitLock(10000);try{writeAllowed_();if(x.eventId){if(!x.etag||x.originalCategory!==x.category)throw Error('カテゴリー移動は未対応です');const old=api_('get',path_(x.category,x.eventId));if(old&&old.etag!==x.etag)throw Error('他の端末で予定が変更されました。再取得してください');if(!publicEventAllowed_(old)||old.recurringEventId||old.recurrence)throw Error('繰り返し予定はGoogleで編集してください');if(x.preserveSchedule===true){body.start=old.start;body.end=old.end}if(x.kindChanged===true){if(!['match','tournament','practice','camp','event','other'].includes(x.kind))throw Error('種別を確認してください');body.extendedProperties={...(old.extendedProperties||{}),shared:{...(old.extendedProperties?.shared||{}),kind:x.kind}}}reserveWrite_(false,0);backup_('update',x.category,x.eventId,old,body);api_('patch',path_(x.category,x.eventId)+'?supportsAttachments=true',body,x.etag);return publicEvent_(verify_(api_('get',path_(x.category,x.eventId)),body))}if(!/^[a-f0-9]{32}$/.test(x.requestId))throw Error('再送識別子不正');const id='smc'+x.requestId;const prior=api_('get',path_(x.category,id));if(!prior){reserveWrite_(false,0);backup_('create',x.category,id,null,body);api_('post',path_(x.category),{...body,id})}else if(!publicEventAllowed_(prior))throw Error('この予定は公開編集の対象外です');return publicEvent_(verify_(api_('get',path_(x.category,id)),body))}finally{lock.releaseLock()}}
 function checkFolder_(folder){const expected=mode_()==='test'?'吉見SMC_連携テスト':'吉見SMC_カレンダー資料';if(folder.getName()!==expected||folder.getOwner()?.getEmail()!==OWNER||folder.getSharingAccess()!==DriveApp.Access.PRIVATE||[...folder.getEditors(),...folder.getViewers()].some(u=>u.getEmail()!==OWNER))throw Error('指定されたSMC所有の非公開専用フォルダを確認してください')}
-// Experimental OCR is restricted to the isolated test project.
+// OCR is disabled in production unless the owner explicitly enables it.
+// Pending records are private script properties; only our UUID-named documents are reconciled.
+function ocrReconcile_(folder,p,headers,now){
+ let pending;try{pending=JSON.parse(p.getProperty('OCR_PENDING_V1')||'[]')}catch(e){throw Error('一時ファイルの管理情報を確認してください')}
+ if(!Array.isArray(pending)||pending.length>50)throw Error('一時ファイルの管理情報を確認してください');
+ const keep=[];
+ for(const item of pending){
+  if(!item||!/^_SMC_OCR_[a-f0-9]{32}$/.test(item.name||'')||!Number.isFinite(item.at)||item.at>now)throw Error('一時ファイルの管理情報を確認してください');
+  // Another execution may have timed out before receiving a response. Never touch a recent request.
+  if(now-item.at<900000){keep.push(item);continue}
+  try{
+   const files=folder.getFilesByName(item.name);let count=0;
+   while(files.hasNext()){
+    const file=files.next();if(++count>2||file.getOwner()?.getEmail()!==OWNER||file.getSharingAccess()!==DriveApp.Access.PRIVATE)throw Error('一時ファイルの所有者または共有設定が不正です');
+    const res=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.getId()),{method:'delete',headers,muteHttpExceptions:true});
+    if(![204,404].includes(res.getResponseCode()))throw Error('一時ファイルの削除に失敗しました');
+   }
+   // With no result, retain the record for a day to tolerate delayed Drive indexing.
+   if(count===0&&now-item.at<86400000)keep.push(item);
+  }catch(e){keep.push(item);p.setProperty('OCR_PENDING_V1',JSON.stringify(keep.concat(pending.slice(pending.indexOf(item)+1))));throw Error('一時ファイルの後片付けを確認できません。管理者に連絡してください')}
+ }
+ p.setProperty('OCR_PENDING_V1',JSON.stringify(keep));return keep;
+}
 function testOcrAnnouncement(token,x){
  auth_(token);writeAllowed_();
- if(mode_()!=='test')throw Error('画像・PDFの読み取りはテスト環境専用です');
+ const mode=mode_(),p=props_();if(mode!=='test'&&(mode!=='production'||p.getProperty('OCR_ENABLED')!=='yes'))throw Error('画像・PDFの読み取りは停止中です');
  if(!x||typeof x.name!=='string'||typeof x.base64!=='string'||x.base64.length>2700000)throw Error('2MB以下のファイルを選んでください');
  const ext=x.name.split('.').pop().toLowerCase(), signatures={pdf:[37,80,68,70],png:[137,80,78,71,13,10,26,10],jpg:[255,216,255],jpeg:[255,216,255]},mime={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg'};
  if(!signatures[ext])throw Error('PDF・PNG・JPEGに対応しています');
  const bytes=Utilities.base64Decode(x.base64);if(!bytes.length||bytes.length>2000000||!signatures[ext].every((b,i)=>(bytes[i]&255)===b))throw Error('ファイルのサイズまたは形式を確認してください');
- const folder=DriveApp.getFolderById(props_().getProperty('DRIVE_FOLDER_ID'));checkFolder_(folder);
- const lock=LockService.getScriptLock();lock.waitLock(10000);try{
-  const p=props_(),day=new Date().toISOString().slice(0,10);let q;try{q=JSON.parse(p.getProperty('TEST_OCR_QUOTA')||'{}')}catch(e){throw Error('読み取り上限の設定を確認してください')}
-  if(q.day!==day)q={day,count:0};if(q.count>=10)throw Error('本日のテスト読み取り上限に達しました');q.count++;p.setProperty('TEST_OCR_QUOTA',JSON.stringify(q));
- }finally{lock.releaseLock()}
- const boundary='smcocr'+Utilities.getUuid().replace(/-/g,''),metadata={name:'_SMC_OCR_TEST_'+Utilities.getUuid(),mimeType:'application/vnd.google-apps.document',parents:[folder.getId()]};
- const head='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: '+mime[ext]+'\r\n\r\n',tail='\r\n--'+boundary+'--\r\n';
- const data=Utilities.newBlob(head,'text/plain').getBytes().concat(bytes,Utilities.newBlob(tail,'text/plain').getBytes()),headers={Authorization:'Bearer '+ScriptApp.getOAuthToken()};
- let id='',result='',cleanupError=false;
+ const folder=DriveApp.getFolderById(p.getProperty('DRIVE_FOLDER_ID'));checkFolder_(folder);
+ const lock=LockService.getScriptLock();lock.waitLock(10000);
  try{
-  const created=UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=ja&fields=id',{method:'post',contentType:'multipart/related; boundary='+boundary,headers,payload:data,muteHttpExceptions:true});
-  if(created.getResponseCode()<200||created.getResponseCode()>=300)throw Error('Googleドライブへの変換に失敗しました（'+created.getResponseCode()+'）');
-  id=JSON.parse(created.getContentText()).id;if(!/^[A-Za-z0-9_-]+$/.test(id||''))throw Error('一時ファイルを確認できません');
-  const exported=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'/export?mimeType=text%2Fplain',{method:'get',headers,muteHttpExceptions:true});
-  if(exported.getResponseCode()!==200)throw Error('読み取った文字を取得できません（'+exported.getResponseCode()+'）');
-  result=exported.getContentText('UTF-8').trim();if(!result)throw Error('文字を読み取れませんでした');
- }finally{
-  if(id){try{const del=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id),{method:'delete',headers,muteHttpExceptions:true});if(del.getResponseCode()!==204)cleanupError=true}catch(e){cleanupError=true}}
-  if(cleanupError)throw Error('一時データの削除を確認できません。管理者に連絡してください');
- }
- return {text:result};
+  // Serialize reconciliation and creation: a request in flight must never be mistaken for an orphan.
+  const now=Date.now(),headers={Authorization:'Bearer '+ScriptApp.getOAuthToken()},pending=ocrReconcile_(folder,p,headers,now);
+  if(pending.length>=10)throw Error('一時ファイルの確認待ちが多いため、時間をおいて再試行してください');
+  const day=new Date(now).toISOString().slice(0,10),hour=new Date(now).toISOString().slice(0,13);let q;try{q=JSON.parse(p.getProperty('OCR_QUOTA_V1')||'{}')}catch(e){throw Error('読み取り上限の設定を確認してください')}
+  if(q.day!==day)q={day,hour,count:0,hourCount:0,bytes:0};if(!['count','hourCount','bytes'].every(k=>Number.isSafeInteger(q[k])&&q[k]>=0)||typeof q.hour!=='string')throw Error('読み取り上限の設定を確認してください');if(q.hour!==hour){q.hour=hour;q.hourCount=0}
+  if(q.count>=20||q.hourCount>=5||q.bytes+bytes.length>20000000)throw Error('読み取りの利用上限に達しました。時間をおいて再試行してください');
+  q.count++;q.hourCount++;q.bytes+=bytes.length;p.setProperty('OCR_QUOTA_V1',JSON.stringify(q));
+  const uuid=Utilities.getUuid().replace(/-/g,'').toLowerCase();if(!/^[a-f0-9]{32}$/.test(uuid))throw Error('一時ファイルの識別に失敗しました');
+  const name='_SMC_OCR_'+uuid,record={name,at:now};pending.push(record);p.setProperty('OCR_PENDING_V1',JSON.stringify(pending));
+  const boundary='smcocr'+Utilities.getUuid().replace(/-/g,''),metadata={name,mimeType:'application/vnd.google-apps.document',parents:[folder.getId()]};
+  const head='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: '+mime[ext]+'\r\n\r\n',tail='\r\n--'+boundary+'--\r\n';
+  const data=Utilities.newBlob(head,'text/plain').getBytes().concat(bytes,Utilities.newBlob(tail,'text/plain').getBytes());let id='',result='',cleanupError=false;
+  try{
+   const created=UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=ja&fields=id',{method:'post',contentType:'multipart/related; boundary='+boundary,headers,payload:data,muteHttpExceptions:true});
+   if(created.getResponseCode()<200||created.getResponseCode()>=300)throw Error('Googleドライブへの変換に失敗しました（'+created.getResponseCode()+'）');
+   id=JSON.parse(created.getContentText()).id;if(!/^[A-Za-z0-9_-]+$/.test(id||''))throw Error('一時ファイルを確認できません');
+   const exported=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'/export?mimeType=text%2Fplain',{method:'get',headers,muteHttpExceptions:true});
+   if(exported.getResponseCode()!==200)throw Error('読み取った文字を取得できません（'+exported.getResponseCode()+'）');
+   result=exported.getContentText('UTF-8').trim();if(!result)throw Error('文字を読み取れませんでした');
+  }finally{
+   if(id){try{const del=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id),{method:'delete',headers,muteHttpExceptions:true});if(![204,404].includes(del.getResponseCode()))cleanupError=true;else p.setProperty('OCR_PENDING_V1',JSON.stringify(pending.filter(v=>v.name!==name)))}catch(e){cleanupError=true}}
+   if(cleanupError)throw Error('一時データの削除を確認できません。管理者に連絡してください');
+  }
+  return {text:result};
+ }finally{lock.releaseLock()}
 }
 function uploadMaterial(token,x){auth_(token);writeAllowed_();const folderId=props_().getProperty('DRIVE_FOLDER_ID');if(!folderId)throw Error('資料フォルダ未設定');if(x.publicConfirmed!==true)throw Error('公開用資料の確認が必要です');if(!/^[a-f0-9]{32}$/.test(x.requestId))throw Error('再送識別子不正');const name=clean_(x.name,180);if(!/\.(pdf|png|jpe?g|webp|xlsx|docx)$/i.test(name))throw Error('対応外ファイル');if(typeof x.base64!=='string'||x.base64.length>7000000)throw Error('上限5MB');const bytes=Utilities.base64Decode(x.base64);if(bytes.length>5000000||!bytes.length)throw Error('上限5MB');const ext=name.split('.').pop().toLowerCase();const signatures={pdf:[37,80,68,70],png:[137,80,78,71,13,10,26,10],jpg:[255,216,255],jpeg:[255,216,255],webp:[82,73,70,70],xlsx:[80,75,3,4],docx:[80,75,3,4]};if(!signatures[ext].every((b,i)=>(bytes[i]&255)===b))throw Error('ファイル形式不一致');const mime={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}[ext];const lock=LockService.getScriptLock();lock.waitLock(10000);try{writeAllowed_();const folder=DriveApp.getFolderById(folderId);checkFolder_(folder);if(!['要綱','対戦表','駐車場・会場図','その他'].includes(x.kind))throw Error('資料区分不正');const event=api_('get',path_(x.category,x.eventId));if(!publicEventAllowed_(event)||event.recurringEventId||event.recurrence)throw Error('対象予定を確認');const filename=x.requestId+'_'+name;const found=folder.getFilesByName(filename);reserveWrite_(true,bytes.length);backup_('upload',x.category,x.eventId,event,{kind:x.kind,filename,requestId:x.requestId});const file=found.hasNext()?found.next():folder.createFile(Utilities.newBlob(bytes,mime,filename));if(file.getOwner()?.getEmail()!==OWNER)throw Error('ファイル所有者不一致');if(!equal_(Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, file.getBlob().getBytes())),Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes))))throw Error('同じ再送IDのファイル内容が異なります');writeAllowed_();file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);if(file.getSharingAccess()!==DriveApp.Access.ANYONE_WITH_LINK||file.getSharingPermission()!==DriveApp.Permission.VIEW)throw Error('共有設定を確認できません');const url=file.getUrl();const description=event.description||'';if(!description.includes(url))api_('patch',path_(x.category,x.eventId),{description:description+'\n【'+x.kind+'】\n'+name+'\n'+url},event.etag);const verified=api_('get',path_(x.category,x.eventId));if(!verified?.description?.includes(url))throw Error('資料リンク反映未確認。同じ操作を再試行してください');return {url,name,id:file.getId()}}finally{lock.releaseLock()}}
+
