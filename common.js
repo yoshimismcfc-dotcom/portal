@@ -714,6 +714,7 @@ function enhanceCalendarUpcomingAgenda() {
     const calendarWrap = calendarFrame?.closest(".gcal-wrap");
     const matchPicker = document.getElementById("calendar-match-dialog");
     const isCalendarPage = Boolean(calendarFrame && calendarWrap);
+    const isManagementView = isCalendarPage && new URLSearchParams(location.search).get("manage") === "1";
     if ((!isCalendarPage && !matchPicker) || (isCalendarPage && document.getElementById("calendar-upcoming-agenda"))) return;
 
     const PUBLIC_CALENDAR_KEY = ["AIzaSyDRH2RymQBOFCcXIDDjJc", "EbBdyuVmfXLnQ"].join("");
@@ -740,6 +741,7 @@ function enhanceCalendarUpcomingAgenda() {
 
     function detailHref(date, event) {
       const query = new URLSearchParams({ date });
+      if (isManagementView) query.set("manage", "1");
       if (event && attendanceEventId(event)) query.set("event", attendanceEventId(event));
       return "calendar.html?" + query;
     }
@@ -848,6 +850,7 @@ function enhanceCalendarUpcomingAgenda() {
 
     const selectedDayPanel = isCalendarPage ? document.getElementById("calendar-selected-day") : null;
     const params = new URLSearchParams(location.search);
+    if (isManagementView && selectedDayPanel) selectedDayPanel.querySelector(".calendar-week-back").href = "calendar.html?manage=1";
     const selectedDate = params.get("date") || "";
     const selectedStart = new Date(selectedDate + "T00:00:00+09:00");
     const explicitDate = /^\d{4}-\d{2}-\d{2}$/.test(selectedDate) && eventDate(selectedStart) === selectedDate;
@@ -1155,7 +1158,7 @@ function enhanceCalendarUpcomingAgenda() {
         if(facts.childElementCount)summary.append(facts);
         const disclosure=document.createElement("span");disclosure.className="calendar-card-disclosure";const updateDisclosure=()=>{disclosure.textContent=details.open?"詳細を閉じる ▲":"詳細を見る ▼";};updateDisclosure();details.addEventListener("toggle",updateDisclosure);summary.append(disclosure);
         const editCalendar = CALENDARS.find(c => c.label === event.label);
-        if (editCalendar && !event.recurring && event.sourceId?.startsWith(editCalendar.id + ":")) {
+        if (isManagementView && editCalendar && !event.recurring && event.sourceId?.startsWith(editCalendar.id + ":")) {
           const eventId = event.sourceId.slice(editCalendar.id.length + 1);
           if (eventId) {
             const edit = document.createElement("a");
@@ -1170,7 +1173,7 @@ function enhanceCalendarUpcomingAgenda() {
             details.append(edit);
           }
         }
-        if (event.recurring && editCalendar) {
+        if (isManagementView && event.recurring && editCalendar) {
           const notice = document.createElement("p");
           notice.textContent = "繰り返し予定の編集はGoogleカレンダーで行ってください。";
           details.append(notice);
