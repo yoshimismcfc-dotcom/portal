@@ -42,3 +42,9 @@ U-12
 優勝・準優勝・第3位`;
 const e=parse(real,'2026-12-19');
 assert.equal(e.title,'ジュニアカップ');assert.equal(e.date,'2027-01-30');assert.equal(e.start,'09:00');assert.equal(e.end,'15:00');assert.equal(e.category,'U12');assert.equal(e.venue,'吹上荒川総合運動公園 多目的グラウンド');assert.equal(e.fee,'6,500円');assert.ok(e.warnings.some(w=>w.includes('予備日')));assert.ok(e.isRecruitment===true);assert.ok(e.warnings.some(w=>w.includes('参加決定')));console.log('actual separated-heading example passed');
+
+
+assert.equal(parse('大会\n開催日:12月19日','2026-12-19').date,''); // This month/day is ambiguous between today and the anniversary.
+assert.equal(parse('大会\n開催日:12月20日（月）','2026-12-19').date,'');
+assert.equal(parse('大会\n開催日:2月28日','2024-02-29').date,'2025-02-28');
+console.log('one-year inference boundaries passed');
