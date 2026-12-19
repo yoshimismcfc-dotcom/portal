@@ -1,0 +1,11 @@
+const assert = require('node:assert/strict');
+const {compose,shareUrl}=require('../line-notice.js');
+const msg=compose({title:'練習変更',common:'体育館に変更',date:'日曜 8:00',parent:'上履きを持参',coach:'会場準備をお願いします'});
+assert.match(msg.parent,/体育館に変更/);
+assert.match(msg.coach,/体育館に変更/);
+assert.match(msg.parent,/上履きを持参/);
+assert.doesNotMatch(msg.parent,/会場準備/);
+assert.doesNotMatch(msg.coach,/上履きを持参/);
+assert.equal(new URL(shareUrl(msg.parent)).searchParams.get('text'),msg.parent);
+assert.equal(compose({}).parent,'');
+console.log('LINE notice tests passed');
