@@ -1155,7 +1155,7 @@ function enhanceCalendarUpcomingAgenda() {
         if(facts.childElementCount)summary.append(facts);
         const disclosure=document.createElement("span");disclosure.className="calendar-card-disclosure";const updateDisclosure=()=>{disclosure.textContent=details.open?"詳細を閉じる ▲":"詳細を見る ▼";};updateDisclosure();details.addEventListener("toggle",updateDisclosure);summary.append(disclosure);
         const editCalendar = CALENDARS.find(c => c.label === event.label);
-        if (editCalendar && editCalendar.label !== "その他" && event.sourceId?.startsWith(editCalendar.id + ":")) {
+        if (editCalendar && editCalendar.label !== "その他" && !event.recurring && event.sourceId?.startsWith(editCalendar.id + ":")) {
           const eventId = event.sourceId.slice(editCalendar.id.length + 1);
           if (eventId) {
             const edit = document.createElement("a");
@@ -1169,6 +1169,11 @@ function enhanceCalendarUpcomingAgenda() {
             edit.textContent = "✎ この予定を編集";
             details.append(edit);
           }
+        }
+        if (event.recurring && editCalendar && editCalendar.label !== "その他") {
+          const notice = document.createElement("p");
+          notice.textContent = "繰り返し予定の編集はGoogleカレンダーで行ってください。";
+          details.append(notice);
         }
         const attendanceId = attendanceEventId(event);
         const attendanceKind = window.SMCCalendarAttendance?.upcomingKind(event);
@@ -1570,6 +1575,7 @@ function enhanceCalendarUpcomingAgenda() {
       return (data.items || []).map((event) => ({
         id: `${calendar.id}:${event.id || event.iCalUID || ""}:${event.start?.dateTime || event.start?.date || ""}`,
         sourceId: event.id ? `${calendar.id}:${event.id}` : "",
+        recurring: Boolean(event.recurringEventId || event.recurrence),
         title: event.summary || "（タイトル未設定）",
         girlsOnly: window.SMCCalendarAttendance?.girlsOnly?.(event.description,event.summary) === true,
         ...(isCalendarPage || matchPicker ? { status: event.status,
