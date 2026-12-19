@@ -61,7 +61,7 @@ function ocrReconcile_(folder,p,headers,now){
   try{
    const files=folder.getFilesByName(item.name);let count=0;
    while(files.hasNext()){
-    const file=files.next();if(++count>2||file.getOwner()?.getEmail()!==OWNER||file.getSharingAccess()!==DriveApp.Access.PRIVATE)throw Error('一時ファイルの所有者または共有設定が不正です');
+    const file=files.next();if(++count>2||file.getOwner()?.getEmail()!==OWNER||file.getSharingAccess()!==DriveApp.Access.PRIVATE||[...file.getEditors(),...file.getViewers()].some(u=>u.getEmail()!==OWNER))throw Error('一時ファイルの所有者または共有設定が不正です');
     const res=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.getId()),{method:'delete',headers,muteHttpExceptions:true});
     if(![204,404].includes(res.getResponseCode()))throw Error('一時ファイルの削除に失敗しました');
    }
