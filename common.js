@@ -1154,6 +1154,22 @@ function enhanceCalendarUpcomingAgenda() {
         }
         if(facts.childElementCount)summary.append(facts);
         const disclosure=document.createElement("span");disclosure.className="calendar-card-disclosure";const updateDisclosure=()=>{disclosure.textContent=details.open?"詳細を閉じる ▲":"詳細を見る ▼";};updateDisclosure();details.addEventListener("toggle",updateDisclosure);summary.append(disclosure);
+        const editCalendar = CALENDARS.find(c => c.label === event.label);
+        if (editCalendar && editCalendar.label !== "その他" && event.sourceId?.startsWith(editCalendar.id + ":")) {
+          const eventId = event.sourceId.slice(editCalendar.id.length + 1);
+          if (eventId) {
+            const edit = document.createElement("a");
+            const admin = new URL(document.getElementById("smc-calendar-admin").href);
+            admin.searchParams.set("editCategory", event.label);
+            admin.searchParams.set("editEvent", eventId);
+            edit.href = admin.href;
+            edit.target = "_blank";
+            edit.rel = "noopener noreferrer";
+            edit.className = "calendar-attendance-open";
+            edit.textContent = "✎ この予定を編集";
+            details.append(edit);
+          }
+        }
         const attendanceId = attendanceEventId(event);
         const attendanceKind = window.SMCCalendarAttendance?.upcomingKind(event);
         const date = eventDate(event.start);
@@ -2255,3 +2271,4 @@ function enhanceCalendarUpcomingAgenda() {
     if(document.visibilityState==="visible")scheduleCheck();
   });
 })();
+
