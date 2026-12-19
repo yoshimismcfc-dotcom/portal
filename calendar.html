@@ -274,7 +274,7 @@ body[data-theme="light"] .calendar-attendance-open{background:#ef941f;color:#182
     </div>
   </div>
 
-  <section class="calendar-tools" aria-label="予定管理">
+  <section class="calendar-tools" aria-label="予定管理" hidden style="display:none!important">
     <div class="calendar-tool-row"><button id="smc-calendar-today" type="button">今日の予定へ</button><button id="smc-calendar-reload" type="button">↻ 最新情報に更新</button><a id="smc-calendar-admin" href="https://script.google.com/macros/s/AKfycbz-Qu_StwjKxVH8w3Z3cmfWEbpPQDLn4Ay1fW_ob7Zha5owt4Tpa_LGzyteD8RytrjQag/exec" target="_blank" rel="noopener noreferrer">🔒 運営者用・予定／資料管理</a></div>
     <p id="calendar-action-status" role="status" aria-live="polite"></p>
     <details class="calendar-filter-panel"><summary>月表示の絞り込み・検索 <span id="calendar-filter-state" aria-live="polite"></span></summary><div class="calendar-filter-grid"><label>カテゴリー<select id="smc-calendar-filter"><option value="">すべて</option><option value="全体">全体</option><option value="U12">U12</option><option value="U11">U11</option><option value="U10">U10</option><option value="U9">U9</option><option value="U8">U8</option><option value="U7">U7</option><option value="その他">年長・その他</option><option value="祝日">祝日</option></select></label>
@@ -323,8 +323,7 @@ body[data-theme="light"] .calendar-attendance-open{background:#ef941f;color:#182
   </div>
 
   <div class="tip-bar">
-    💡 <div>予定・資料管理は上部の運営者用ボタンから開けます。現在は吉見SMC管理者による確認用です。従来のGoogleカレンダー編集も利用できます。<br>
-    「週表示」「リスト」に切り替えると時間・場所の詳細が見やすくなります。</div>
+    💡 <div>「週表示」「リスト」に切り替えると時間・場所の詳細が見やすくなります。</div>
   </div>
 </main>
 <footer class="site-footer"></footer>
