@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>LINE連絡共有｜吉見SMC FC</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a30;color:#fff;font:16px/1.6 system-ui,sans-serif}main{max-width:740px;margin:auto;padding:16px}a{color:#a4dbff}h1{font-size:1.55rem}h2{font-size:1.15rem;margin:0 0 10px}section{background:#192b49;border:1px solid #526785;border-radius:15px;padding:16px;margin:16px 0}label{display:block;font-weight:700;margin:10px 0 4px}input,textarea{width:100%;border:1px solid #7488a7;border-radius:8px;background:#0e1c33;color:#fff;padding:10px;font:inherit}textarea{min-height:95px;resize:vertical}button,.btn{display:inline-block;border:1px solid #8498b3;border-radius:9px;background:#274368;color:#fff;font:inherit;font-weight:700;padding:10px 14px;min-height:46px;cursor:pointer;text-decoration:none}button.primary{background:#ff981d;color:#17243b;border-color:#ff981d}button:disabled{opacity:.5;cursor:default}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.hint{color:#c0cfe1;font-size:.9rem}.check{display:flex;gap:10px;align-items:center}.check input{width:22px;height:22px}output{display:block;white-space:pre-wrap;color:#a9e2ff}.notice{border-left:4px solid #ff981d;padding:8px 12px;background:#203656} @media(max-width:480px){main{padding:12px}.row>*{flex:1;text-align:center}}
+</style></head><body><main>
+<a href="coach.html#coach-shared">← コーチ共有へ戻る</a>
+<h1>LINE連絡共有</h1>
+<p class="hint">保護者用とコーチ用の連絡をまとめて準備します。送信先の選択と送信はLINEで行ってください。</p>
+<section><h2>1. 連絡内容を入力</h2>
+<label for="title">件名</label><input id="title" placeholder="例：日曜の北小体育館練習">
+<label for="common">共通の連絡</label><textarea id="common" placeholder="変更点や連絡事項"></textarea>
+<label for="date">日時</label><input id="date" placeholder="例：12月20日 8:00〜9:30">
+<label for="venue">会場</label><input id="venue">
+<label for="target">対象</label><input id="target">
+<label for="items">持ち物</label><input id="items">
+<label for="deadline">回答期限</label><input id="deadline">
+<label for="parent">保護者向け補足（任意）</label><textarea id="parent"></textarea>
+<label for="coach">コーチ向け補足（任意）</label><textarea id="coach" placeholder="例：担当コーチは会場準備をお願いします"></textarea>
+<p class="hint">共通欄は両方に表示されます。個人情報や内部情報は共通欄に入れないでください。</p>
+<button class="primary" id="build">連絡文を作る</button></section>
+<section id="results" hidden><h2>2. 内容を確認して送信</h2>
+<p class="notice">LINEの送信先選択画面で両グループを選ぶか、それぞれの文章をコピーして送信してください。送信後に下の確認欄を付けてください。</p>
+<label for="parentOut">保護者向け</label><textarea id="parentOut"></textarea>
+<div class="row"><button id="copyParent">コピー</button><button id="lineParent">LINEで送る</button></div>
+<label class="check"><input type="checkbox" id="parentDone">保護者グループへの送信を確認した</label>
+<label for="coachOut">コーチ向け</label><textarea id="coachOut"></textarea>
+<div class="row"><button id="copyCoach">コピー</button><button id="lineCoach">LINEで送る</button></div>
+<label class="check"><input type="checkbox" id="coachDone">コーチグループへの送信を確認した</label>
+<p class="hint">LINEで送るを押すと文章がLINEに渡ります。長文はコピーをご利用ください。確認欄は手動記録で、この画面を閉じると消えます。</p>
+<output id="status" aria-live="polite"></output></section>
+</main><script src="line-notice.js"></script><script>
+'use strict';
+const el=id=>document.getElementById(id);
+const fields=['title','common','date','venue','target','items','deadline','parent','coach'];
+function status(){const p=el('parentDone').checked,c=el('coachDone').checked;el('status').textContent=p&&c?'両グループの送信を確認済みです。':p?'コーチへの送信が未確認です。':c?'保護者への送信が未確認です。':'両グループの送信を確認してください。'}
+el('build').onclick=()=>{let data=Object.fromEntries(fields.map(k=>[k,el(k).value]));let msg=LineNotice.compose(data);if(!msg.parent.trim()){alert('件名または連絡内容を入力してください。');return}if(!el('results').hidden&&!confirm('連絡文を作り直しますか？編集内容と送信確認欄はリセットされます。'))return;el('parentOut').value=msg.parent;el('coachOut').value=msg.coach;el('parentDone').checked=false;el('coachDone').checked=false;el('results').hidden=false;status();el('results').scrollIntoView({behavior:'smooth'});};
+fields.forEach(k=>el(k).addEventListener('input',()=>{if(!el('results').hidden){el('results').hidden=true;el('parentDone').checked=false;el('coachDone').checked=false;}}));
+['parent','coach'].forEach(k=>{const cap=k[0].toUpperCase()+k.slice(1);el(k+'Done').onchange=status;el(k+'Out').oninput=()=>{el(k+'Done').checked=false;status()};el('copy'+cap).onclick=async()=>{let v=el(k+'Out').value;if(!v.trim())return;try{await navigator.clipboard.writeText(v);el('status').textContent='コピーしました。LINEに貼り付けてください。'}catch(_){el(k+'Out').focus();el(k+'Out').select();el('status').textContent='文章を選択しました。端末のコピー操作を使ってください。'}};el('line'+cap).onclick=()=>{let v=el(k+'Out').value.trim();if(!v)return;let url=LineNotice.shareUrl(v);if(url.length>1800){el('status').textContent='長文のためコピーしてLINEに貼り付けてください。';return}if(confirm('この文章をLINEに渡して送信先を選びますか？'))window.open(url,'_blank','noopener,noreferrer');};});
+</script></body></html>
