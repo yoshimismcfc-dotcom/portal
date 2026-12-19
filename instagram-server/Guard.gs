@@ -24,6 +24,16 @@ function instagramRecordKey_(id) {
   if (!/^[0-9a-f-]{36}$/i.test(String(id))) throw new Error('無効な確認番号です。');
   return 'IG_JOB_' + id;
 }
+function instagramCleanupRecords_() {
+  const p = PropertiesService.getScriptProperties(), all = p.getProperties();
+  const cutoff = Date.now() - 7 * 86400000;
+  Object.keys(all).filter(k => k.startsWith('IG_JOB_')).forEach(k => {
+    try {
+      const record = JSON.parse(all[k]);
+      if (record.created < cutoff && ['published', 'failed', 'ready'].includes(record.state)) p.deleteProperty(k);
+    } catch (_) { /* Preserve malformed records for administrator review. */ }
+  });
+}
 function instagramCheckLimits_(timestamps, now) {
   const recent = timestamps.filter(t => Number.isFinite(t) && t > now - 86400000 && t <= now);
   if (recent.length >= 100 || recent.filter(t => t > now - 3600000).length >= 20) {
@@ -45,6 +55,7 @@ function instagramPrepareReviewedPost(input) {
   const fingerprint = instagramHash_(JSON.stringify([config.userId, input.imageUrl, input.caption]));
   instagramLocked_(function() {
     const p = PropertiesService.getScriptProperties();
+    instagramCleanupRecords_();
     const times = JSON.parse(p.getProperty('IG_USAGE_TIMES') || '[]');
     p.setProperty('IG_USAGE_TIMES', JSON.stringify(instagramCheckLimits_(times, now)));
     p.setProperty(key, JSON.stringify({ owner: instagramHash_(email), fingerprint: fingerprint,
