@@ -14,7 +14,7 @@ function setup({mode='test',enabled=false,failExport=false,failDelete=false,disc
   LockService:{getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>{}})},ScriptApp:{getOAuthToken:()=> 'fake'},
   Utilities:{base64Decode:s=>Array.from(Buffer.from(s,'base64')),getUuid:()=> (++counter).toString(16).padStart(32,'0'),newBlob:s=>({getBytes:()=>Array.from(Buffer.from(s))})},
   UrlFetchApp:{fetch:(url,opt)=>{calls.push(opt.method);
-   if(opt.method==='post'){let data=Buffer.from(opt.payload).toString('utf8');let name=data.match(/"name":"(_SMC_OCR_[a-f0-9]+)"/)[1];files.push({name,deleted:false,getId:()=> 'doc'+files.length,getOwner:()=>({getEmail:()=> 'owner@example.test'}),getSharingAccess:()=> 'private'});if(disconnect){disconnect=false;throw Error('network')}return reply(200,'{"id":"doc1"}')}
+   if(opt.method==='post'){let data=Buffer.from(opt.payload).toString('utf8');let name=data.match(/"name":"(_SMC_OCR_[a-f0-9]+)"/)[1];files.push({name,deleted:false,getId:()=> 'doc'+files.length,getOwner:()=>({getEmail:()=> 'owner@example.test'}),getSharingAccess:()=> 'private',getEditors:()=>[],getViewers:()=>[]});if(disconnect){disconnect=false;throw Error('network')}return reply(200,'{"id":"doc1"}')}
    if(opt.method==='get')return failExport?reply(500):reply(200,'開催日：2026年12月26日');
    if(opt.method==='delete'){if(failDelete)return reply(500);for(const f of files)if(!f.deleted){f.deleted=true;break}return reply(204)}
    throw Error('unexpected');}}
