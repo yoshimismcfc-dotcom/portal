@@ -24,12 +24,12 @@ const common=fs.readFileSync(new URL('../common.js', import.meta.url),'utf8');
 const linkStart=common.indexOf('        const editCalendar = CALENDARS.find(c => c.label === event.label);');
 const linkEnd=common.indexOf('        const attendanceId = attendanceEventId(event);',linkStart);
 assert.ok(linkStart>=0 && linkEnd>linkStart);
-function calendarEditLink(label,{recurring=false,sourceId}={}) {
+function calendarEditLink(label,{recurring=false,sourceId,manage=true}={}) {
  const children=[];
  const document={createElement:()=>({}),getElementById:()=>({href:'https://example.test/exec'})};
  const calendars=[{label:'その他',id:'kindergarten'},{label:'U9',id:'under9'}];
  const event={label,recurring,sourceId:sourceId ?? (label==='その他'?'kindergarten:event-id':'under9:event-id')};
- const context={CALENDARS:calendars,event,document,details:{append(x){children.push(x)}},URL};
+ const context={CALENDARS:calendars,event,document,details:{append(x){children.push(x)}},URL,isManagementView:manage};
  vm.runInNewContext(common.slice(linkStart,linkEnd),context);
  return children;
 }
@@ -44,4 +44,18 @@ test('links the selected U9 event and excludes mismatched sources and holidays',
 });
 test('recurring events show a notice rather than an unsupported edit link',()=>{
  const result=calendarEditLink('その他',{recurring:true});assert.equal(result.length,1);assert.match(result[0].textContent,/繰り返し予定/);assert.equal(result[0].href,undefined);
+});
+
+test('ordinary calendar hides editing and recurring notices',()=>{
+ assert.equal(calendarEditLink('U9',{manage:false}).length,0);
+ assert.equal(calendarEditLink('その他',{manage:false,recurring:true}).length,0);
+});
+
+test('calendar detail links keep management mode only when requested',()=>{
+ const start=common.indexOf('    function detailHref(date, event) {');
+ const end=common.indexOf('    function externalDetailLink',start);
+ assert.ok(start>=0&&end>start);
+ function build(manage){const context={URLSearchParams,isManagementView:manage,attendanceEventId:e=>e.id};vm.runInNewContext(common.slice(start,end),context);return new URL(context.detailHref('2026-12-26',{id:'event-1'}),'https://example.test/');}
+ assert.equal(build(true).searchParams.get('manage'),'1');assert.equal(build(false).searchParams.has('manage'),false);
+ assert.equal(build(true).searchParams.get('event'),'event-1');
 });
