@@ -87,7 +87,7 @@ function testOcrAnnouncement(token,x){
   if(pending.length>=10)throw Error('一時ファイルの確認待ちが多いため、時間をおいて再試行してください');
   const day=new Date(now).toISOString().slice(0,10),hour=new Date(now).toISOString().slice(0,13);let q;try{q=JSON.parse(p.getProperty('OCR_QUOTA_V1')||'{}')}catch(e){throw Error('読み取り上限の設定を確認してください')}
   if(q.day!==day)q={day,hour,count:0,hourCount:0,bytes:0};if(!['count','hourCount','bytes'].every(k=>Number.isSafeInteger(q[k])&&q[k]>=0)||typeof q.hour!=='string')throw Error('読み取り上限の設定を確認してください');if(q.hour!==hour){q.hour=hour;q.hourCount=0}
-  if(q.count>=20||q.hourCount>=5||q.bytes+bytes.length>20000000)throw Error('読み取りの利用上限に達しました。時間をおいて再試行してください');
+  if(q.count>=100||q.hourCount>=20||q.bytes+bytes.length>200000000)throw Error('読み取りの利用上限に達しました。時間をおいて再試行してください');
   q.count++;q.hourCount++;q.bytes+=bytes.length;p.setProperty('OCR_QUOTA_V1',JSON.stringify(q));
   const uuid=Utilities.getUuid().replace(/-/g,'').toLowerCase();if(!/^[a-f0-9]{32}$/.test(uuid))throw Error('一時ファイルの識別に失敗しました');
   const name='_SMC_OCR_'+uuid,record={name,at:now};pending.push(record);p.setProperty('OCR_PENDING_V1',JSON.stringify(pending));
