@@ -402,16 +402,26 @@ $('upload').onclick=()=>run(async()=>{const count=await sendFiles();msg('資料'
 // BEGIN LINE ANNOUNCEMENT PARSER
 function parseLineAnnouncement(raw, todayISO){
   const text=String(raw||'').replace(/\r\n?/g,'\n').slice(0,20000);
-  const lines=text.split('\n').map(s=>s.trim().replace(/^[*・●■]\s*/,'')).filter(Boolean);
+  const lines=text.split('\n').map(s=>s.trim().replace(/^[*・●■□▪◼◆]\s*/,'')).filter(Boolean);
   const norm=s=>String(s||'').normalize('NFKC');
   const clean=s=>s.replace(/^[\s:：]+/,'').trim();
   const warnings=[];
   const findLine=(re)=>lines.find(l=>re.test(norm(l)))||'';
-  const titleLine=lines.find(l=>/(?:大会|交流戦|練習試合|フェスティバル|フェス|カップ|リーグ)/i.test(norm(l))&&!/開催概要|競技形式/.test(l))||'';
+  // OCR often places a heading and its value on different lines.
+  const heading=/^(?:開催日|開催日時|日程|日時|時間|開催時間|試合時間帯|開催時刻|会場|開催場所|会場名|住所|所在地|会場住所|対象|カテゴリー|カテゴリ|参加費|大会参加費|参加料金|エントリー費|費用|表彰|開場|開門|駐車場|予備日)(?:\s*[：:]\s*.*)?$/;
+  const isHeading=l=>heading.test(norm(l));
+  const field=(names)=>{
+    const re=new RegExp('^(?:'+names+')\\s*(?:[：:]\\s*(.*))?$');
+    const i=lines.findIndex(l=>re.test(norm(l)));if(i<0)return '';
+    const match=norm(lines[i]).match(re);if(match[1])return match[1].trim();
+    const next=lines[i+1]||'';return next&&!isHeading(next)?next:'';
+  };
+  const explicitTitle=lines.find(l=>/^【[^】]*(?:大会|カップ|フェス|リーグ)[^】]*開催概要】$/.test(l))||'';
+  const titleLine=explicitTitle?explicitTitle.replace(/^【|開催概要】$/g,''):lines.find(l=>/(?:大会|交流戦|練習試合|フェスティバル|フェス|カップ|リーグ)/i.test(norm(l))&&!/開催概要|競技形式/.test(l))||'';
   const title=titleLine.replace(/[【\[].*?(?:残り|募集).*?[】\]]/g,'').replace(/(?:募集|参加者募集)\s*$/,'').trim().slice(0,160);
-  const u=norm((findLine(/^(?:対象|カテゴリー|カテゴリ)[：:]?/)||'')+' '+title).match(/\bU\s*[-‐－]?\s*(7|8|9|10|11|12)\b/i);
+  const u=norm((field('対象|カテゴリー|カテゴリ')||'')+' '+title).match(/\bU\s*[-‐－]?\s*(7|8|9|10|11|12)\b/i);
   const n=u?Number(u[1]):0, category=n?'U'+n:'';
-  const dateLine=findLine(/(?:開催日|日程|日時)[：:]?/);
+  const dateLine=field('開催日|開催日時|日程|日時');
   const dateText=norm(dateLine||lines.find(l=>/\d{1,2}\s*(?:月|[\/.-])\s*\d{1,2}/.test(norm(l)))||'')
     .replace(/(20\d{2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{1,2})/g,'$1年$2月$3日')
     .replace(/(?<!\d)(\d{1,2})\s*[\/.-]\s*(\d{1,2})(?!\d)/g,'$1月$2日');
@@ -425,22 +435,23 @@ function parseLineAnnouncement(raw, todayISO){
     if(candidates.length===1){date=candidates[0].toISOString().slice(0,10);if(!dm[1]){dateHint='年は案内にないため推定です。必ず確認してください。';warnings.push(dateHint)}}else warnings.push('開催年・曜日を確定できません。開催日を確認してください。');
   }else warnings.push('開催日を読み取れませんでした。');
   if(/(?:\d{1,2}\s*月\s*\d{1,2}\s*日\s*[~〜～－-]\s*(?:\d{1,2}\s*月\s*)?\d{1,2}\s*日)|(?:\d{1,2}\s*月\s*\d{1,2}\s*日\s*[、,・]\s*\d{1,2}\s*日)/.test(dateText)){date='';warnings.push('複数の日付があるため、開催日と終了日を確認してください。')}
-  const timeLine=findLine(/^(?:開催時間|試合時間帯|開催時刻|時間)[：:]/);
+  const timeLine=field('開催時間|試合時間帯|開催時刻|時間');
   const timeMatch=norm(timeLine).match(/(\d{1,2})\s*[:：時]\s*(\d{2})?\s*(?:分)?\s*[~〜～－-]\s*(\d{1,2})\s*[:：時]\s*(\d{2})?/);
   let start='',end='';
   if(timeMatch){const h1=Number(timeMatch[1]),m1=Number(timeMatch[2]||0),h2=Number(timeMatch[3]),m2=Number(timeMatch[4]||0);if(h1<24&&h2<24&&m1<60&&m2<60&&h1*60+m1<h2*60+m2){start=String(h1).padStart(2,'0')+':'+String(m1).padStart(2,'0');end=String(h2).padStart(2,'0')+':'+String(m2).padStart(2,'0')}else warnings.push('開催時間が不明確です。確認してください。')}
   const addr=lines.find(l=>/(?:北海道|東京都|京都府|大阪府|[一-龯]{2,3}県)/.test(l)&&/\d/.test(norm(l)))||'';
   let venue='',address=addr.replace(/^\s*(?:住所|所在地|会場住所)\s*[：:]\s*/, '').trim().slice(0,300);
   const header=lines.findIndex(l=>/^(?:会場|開催場所|会場名)\s*[：:]?\s*$/.test(norm(l)));
-  if(header>=0){let parts=[];for(let i=header+1;i<lines.length&&i<=header+3;i++){let l=lines[i];if(l===addr||/(?:北海道|東京都|京都府|大阪府|[一-龯]{2,3}県)/.test(l)||/^[^：:]{1,12}[：:]/.test(l))break;parts.push(l)}venue=parts.join(' ').slice(0,300)}
+  if(header>=0){let parts=[];for(let i=header+1;i<lines.length&&i<=header+3;i++){let l=lines[i];if(l===addr||/(?:北海道|東京都|京都府|大阪府|[一-龯]{2,3}県)/.test(l)||isHeading(l)||/^[^：:]{1,12}[：:]/.test(l))break;parts.push(l)}venue=parts.join(' ').slice(0,300)}
   if(!venue){const l=findLine(/^(?:会場|開催場所|会場名)[：:]/);venue=clean(l.replace(/^(?:会場|開催場所|会場名)\s*[：:]/,''));if(venue===addr)venue=''}
-  const target=findLine(/^(?:対象|カテゴリー|カテゴリ)[：:]/);
+  const target=field('対象|カテゴリー|カテゴリ');
   const opening=findLine(/^(?:開場|開門)[：:]/);
   const parking=findLine(/(?:駐車|車\s*\d+\s*チーム|車両制限|配車|車.{0,30}(?:台まで|台以内)|\d+\s*チーム.{0,12}\d+\s*台)/);
-  const feeLine=findLine(/^(?:参加費|大会参加費|参加料金|エントリー費|費用)[：:]/);
+  const feeLine=field('参加費|大会参加費|参加料金|エントリー費|費用');
   const fee=clean(feeLine.replace(/^(?:参加費|大会参加費|参加料金|エントリー費|費用)\s*[：:]/,''));
-  const isRecruitment=/(?:募集|参加チーム募集中|残り\s*\d+\s*チーム)/.test(norm(text));
+  const isRecruitment=/(?:募集|参加チーム募集中|残り\s*\d+\s*チーム|ご検討|参加.{0,12}検討)/.test(norm(text));
   if(isRecruitment)warnings.unshift('募集案内の可能性があります。吉見SMCの参加決定を確認してください。');
+  if(/予備日/.test(text))warnings.push('予備日があります。原文を確認してください。');
   if(!category)warnings.push('カテゴリーを確認してください。');
   if(!start||!end)warnings.push('開催時間を確認してください。');
   if(!address)warnings.push('会場の住所を確認してください。');
