@@ -82,6 +82,7 @@ function testOcrAnnouncement(token,x){
  const lock=LockService.getScriptLock();lock.waitLock(10000);
  try{
   // Serialize reconciliation and creation: a request in flight must never be mistaken for an orphan.
+  writeAllowed_();if(mode_()!==mode||(mode==='production'&&p.getProperty('OCR_ENABLED')!=='yes'))throw Error('画像・PDFの読み取りは停止中です');
   const now=Date.now(),headers={Authorization:'Bearer '+ScriptApp.getOAuthToken()},pending=ocrReconcile_(folder,p,headers,now);
   if(pending.length>=10)throw Error('一時ファイルの確認待ちが多いため、時間をおいて再試行してください');
   const day=new Date(now).toISOString().slice(0,10),hour=new Date(now).toISOString().slice(0,13);let q;try{q=JSON.parse(p.getProperty('OCR_QUOTA_V1')||'{}')}catch(e){throw Error('読み取り上限の設定を確認してください')}
