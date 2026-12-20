@@ -47,7 +47,7 @@ function publicEvent_(e){const out={};for(const k of ['id','etag','summary','des
 function reserveWrite_(upload,bytes){const p=props_(),now=new Date(),day=now.toISOString().slice(0,10),hour=now.toISOString().slice(0,13);let s;try{s=JSON.parse(p.getProperty('PUBLIC_WRITE_QUOTA')||'{}')}catch(e){throw Error('書き込み上限設定を確認してください')}if(s.day!==day)s={day,hour,writesDay:0,writesHour:0,uploadsDay:0,bytesDay:0};if(s.hour!==hour){s.hour=hour;s.writesHour=0}if(s.writesDay>=100||s.writesHour>=30||(upload&&(s.uploadsDay>=20||s.bytesDay+bytes>50000000)))throw Error('公開書き込みの上限に達しました。管理者に確認してください');s.writesDay++;s.writesHour++;if(upload){s.uploadsDay++;s.bytesDay+=bytes}p.setProperty('PUBLIC_WRITE_QUOTA',JSON.stringify(s))}
 function backupFolder_(){const parent=DriveApp.getFolderById(props_().getProperty('DRIVE_FOLDER_ID'));checkFolder_(parent);const name='_SMC変更履歴（非公開）',matches=parent.getFoldersByName(name);const f=matches.hasNext()?matches.next():parent.createFolder(name);if(matches.hasNext()||f.getOwner()?.getEmail()!==OWNER||f.getSharingAccess()!==DriveApp.Access.PRIVATE||[...f.getEditors(),...f.getViewers()].some(u=>u.getEmail()!==OWNER))throw Error('非公開の履歴フォルダを確認してください');return f}
 function backup_(action,category,id,before,after){const folder=backupFolder_(),data={version:1,createdAt:new Date().toISOString(),action,category,calendarId:category_(category),eventId:id,before,after};const file=folder.createFile('変更履歴_'+data.createdAt.replace(/[:.]/g,'-')+'_'+Utilities.getUuid()+'.json',JSON.stringify(data,null,2),MimeType.PLAIN_TEXT);if(file.getSharingAccess()!==DriveApp.Access.PRIVATE||file.getOwner()?.getEmail()!==OWNER||[...file.getEditors(),...file.getViewers()].some(u=>u.getEmail()!==OWNER))throw Error('履歴ファイルの非公開設定を確認してください')}
-function verify_(event,body){if(!event||event.status==='cancelled')throw Error('登録結果を確認できません');for(const k of ['summary','description','location'])if((event[k]||'')!==(body[k]||''))throw Error('登録内容の照合に失敗: '+k);for(const k of ['start','end'])if(body[k].date?body[k].date!==event[k]?.date:Date.parse(body[k].dateTime)!==Date.parse(event[k]?.dateTime))throw Error('日時の照合に失敗');if(body.extendedProperties?.shared?.kind&&event.extendedProperties?.shared?.kind!==body.extendedProperties.shared.kind)throw Error('種別の照合に失敗');return event}
+function verify_(event,body){if(!event||event.status==='cancelled')throw Error('登録結果を確認できません');for(const k of ['summary','description','location'])if((event[k]||'')!==(body[k]||''))throw Error('登録内容の照合に失敗: '+k);for(const k of ['start','end'])if(body[k].date?body[k].date!==event[k]?.date:Date.parse(body[k].dateTime)!==Date.parse(event[k]?.dateTime))throw Error('日時の照合に失敗');if(body.recurrence&&(!Array.isArray(event.recurrence)||!event.recurrence.some(r=>r.startsWith('RRULE:'))))throw Error('繰り返し設定の照合に失敗');if(body.extendedProperties?.shared?.kind&&event.extendedProperties?.shared?.kind!==body.extendedProperties.shared.kind)throw Error('種別の照合に失敗');return event}
 // Delete only a single, freshly verified public event. Keep the private change history.
 function deleteEvent(token,category,id,etag){
  auth_(token);writeAllowed_();
@@ -67,7 +67,88 @@ function deleteEvent(token,category,id,etag){
   return {deleted:true};
  }finally{lock.releaseLock()}
 }
-function saveEvent(token,x){auth_(token);writeAllowed_();const {body}=payload_(x);const lock=LockService.getScriptLock();lock.waitLock(10000);try{writeAllowed_();if(x.eventId){if(!x.etag||x.originalCategory!==x.category)throw Error('カテゴリー移動は未対応です');const old=api_('get',path_(x.category,x.eventId));if(old&&old.etag!==x.etag)throw Error('他の端末で予定が変更されました。再取得してください');if(!publicEventAllowed_(old)||old.recurringEventId||old.recurrence)throw Error('繰り返し予定はGoogleで編集してください');if(x.preserveSchedule===true){body.start=old.start;body.end=old.end}if(x.kindChanged===true){if(!['match','tournament','practice','camp','event','other'].includes(x.kind))throw Error('種別を確認してください');body.extendedProperties={...(old.extendedProperties||{}),shared:{...(old.extendedProperties?.shared||{}),kind:x.kind}}}reserveWrite_(false,0);backup_('update',x.category,x.eventId,old,body);api_('patch',path_(x.category,x.eventId)+'?supportsAttachments=true',body,x.etag);return publicEvent_(verify_(api_('get',path_(x.category,x.eventId)),body))}if(!/^[a-f0-9]{32}$/.test(x.requestId))throw Error('再送識別子不正');const id='smc'+x.requestId;const prior=api_('get',path_(x.category,id));if(!prior){reserveWrite_(false,0);backup_('create',x.category,id,null,body);api_('post',path_(x.category),{...body,id})}else if(!publicEventAllowed_(prior))throw Error('この予定は公開編集の対象外です');return publicEvent_(verify_(api_('get',path_(x.category,id)),body))}finally{lock.releaseLock()}}
+
+// Supported recurrence rules are generated on the server. Existing complex rules are preserved.
+function recurrenceRule_(r,start){
+ if(!r||r.frequency==='none')return null;
+ const frequencies={daily:'DAILY',weekly:'WEEKLY',monthly:'MONTHLY',yearly:'YEARLY'};
+ const freq=frequencies[r.frequency],interval=Number(r.interval);
+ if(!freq||!Number.isInteger(interval)||interval<1||interval>99)throw Error('繰り返し間隔を確認してください');
+ let parts=['FREQ='+freq,'INTERVAL='+interval];
+ if(freq==='WEEKLY'){
+  const days=['MO','TU','WE','TH','FR','SA','SU'],selected=Array.isArray(r.weekdays)?r.weekdays:[];
+  if(!selected.length||selected.some(d=>!days.includes(d)))throw Error('繰り返す曜日を選択してください');
+  parts.push('BYDAY='+days.filter(d=>selected.includes(d)).join(','));
+ }
+ if(r.end==='count'){
+  const n=Number(r.count);if(!Number.isInteger(n)||n<1||n>999)throw Error('繰り返し回数を確認してください');parts.push('COUNT='+n);
+ }else if(r.end==='until'){
+  const until=date_(r.until),first=start.date||Utilities.formatDate(new Date(start.dateTime),'Asia/Tokyo','yyyy-MM-dd');
+  if(until<first)throw Error('終了日は開始日以降を指定してください');
+  const value=start.date?until.replace(/-/g,''):new Date(until+'T23:59:59+09:00').toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+  parts.push('UNTIL='+value);
+ }else if(r.end!=='never')throw Error('繰り返しの終了条件を確認してください');
+ return 'RRULE:'+parts.join(';');
+}
+function recurringPair_(category,id){
+ if(typeof id!=='string'||!id||id.length>1024||/[\x00-\x1f/]/.test(id))throw Error('予定IDを確認してください');
+ const selected=api_('get',path_(category,id));
+ if(!publicEventAllowed_(selected))throw Error('この予定は編集対象外です');
+ const master=selected.recurringEventId?api_('get',path_(category,selected.recurringEventId)):selected;
+ if(!publicEventAllowed_(master)||!Array.isArray(master.recurrence)||!master.recurrence.length)throw Error('繰り返し予定を確認してください');
+ return {selected,master};
+}
+function getRecurringInfo(token,category,id){auth_(token);const p=recurringPair_(category,id);return {master:publicEvent_(p.master),selected:publicEvent_(p.selected)}}
+function shiftSeriesSchedule_(master,selected,body){
+ const a=selected.start,b=body.start,m=master.start;
+ if(!!a.date!==!!b.date||!!m.date!==!!b.date)throw Error('シリーズ全体の終日・時刻指定の切り替えはGoogleカレンダーで行ってください');
+ if(b.date){
+  const delta=Date.parse(b.date+'T00:00:00Z')-Date.parse(a.date+'T00:00:00Z');
+  const duration=Date.parse(body.end.date+'T00:00:00Z')-Date.parse(b.date+'T00:00:00Z');
+  const ms=Date.parse(m.date+'T00:00:00Z')+delta;
+  return {start:{date:new Date(ms).toISOString().slice(0,10)},end:{date:new Date(ms+duration).toISOString().slice(0,10)}};
+ }
+ const delta=Date.parse(b.dateTime)-Date.parse(a.dateTime),duration=Date.parse(body.end.dateTime)-Date.parse(b.dateTime),ms=Date.parse(m.dateTime)+delta;
+ if(!Number.isFinite(ms)||duration<=0)throw Error('日時を確認してください');
+ const fmt=t=>({dateTime:new Date(t).toISOString(),timeZone:m.timeZone||'Asia/Tokyo'});
+ return {start:fmt(ms),end:fmt(ms+duration)};
+}
+function saveRecurringEvent(token,x,scope,masterEtag){
+ auth_(token);writeAllowed_();if(!['instance','series'].includes(scope)||!x.etag||x.originalCategory!==x.category)throw Error('編集範囲を確認してください');
+ const {body}=payload_(x),lock=LockService.getScriptLock();lock.waitLock(10000);
+ try{
+  writeAllowed_();const {selected,master}=recurringPair_(x.category,x.eventId);
+  if(selected.etag!==x.etag||master.etag!==masterEtag)throw Error('予定が変更されました。再取得してください');
+  if(scope==='instance'&&!selected.recurringEventId)throw Error('個別予定を選択してください');
+  if(scope==='instance'&&x.recurrence)throw Error('繰り返し設定はシリーズ全体で変更してください');
+  const old=scope==='series'?master:selected;
+  if(scope==='series'){
+   if(x.preserveSchedule===true){body.start=master.start;body.end=master.end}
+   else Object.assign(body,shiftSeriesSchedule_(master,selected,body));
+   if(x.recurrence){const rule=recurrenceRule_(x.recurrence,body.start);if(!rule)throw Error('シリーズの繰り返し設定を確認してください');body.recurrence=[rule]}
+  }else if(x.preserveSchedule===true){body.start=old.start;body.end=old.end}
+  if(x.kindChanged===true){if(!['match','tournament','practice','camp','event','other'].includes(x.kind))throw Error('種別を確認してください');body.extendedProperties={...(old.extendedProperties||{}),shared:{...(old.extendedProperties?.shared||{}),kind:x.kind}}}
+  reserveWrite_(false,0);backup_('update-'+scope,x.category,old.id,old,body);
+  api_('patch',path_(x.category,old.id)+'?supportsAttachments=true',body,old.etag);
+  return publicEvent_(verify_(api_('get',path_(x.category,old.id)),body));
+ }finally{lock.releaseLock()}
+}
+function deleteRecurringEvent(token,category,id,etag,masterEtag,scope){
+ auth_(token);writeAllowed_();if(!['instance','series'].includes(scope))throw Error('削除範囲を確認してください');
+ const lock=LockService.getScriptLock();lock.waitLock(10000);
+ try{
+  writeAllowed_();const {selected,master}=recurringPair_(category,id);
+  if(selected.etag!==etag||master.etag!==masterEtag)throw Error('予定が変更されました。再取得してください');
+  if(scope==='instance'&&!selected.recurringEventId)throw Error('個別予定を選択してください');
+  const old=scope==='series'?master:selected;
+  reserveWrite_(false,0);backup_('delete-'+scope,category,old.id,old,null);
+  api_('delete',path_(category,old.id),undefined,old.etag);
+  const after=api_('get',path_(category,old.id));if(after&&after.status!=='cancelled')throw Error('削除結果を確認できません。再取得してください');
+  return {deleted:true};
+ }finally{lock.releaseLock()}
+}
+
+function saveEvent(token,x){auth_(token);writeAllowed_();const {body}=payload_(x);if(!x.eventId&&x.recurrence){const rule=recurrenceRule_(x.recurrence,body.start);if(rule)body.recurrence=[rule]}const lock=LockService.getScriptLock();lock.waitLock(10000);try{writeAllowed_();if(x.eventId){if(!x.etag||x.originalCategory!==x.category)throw Error('カテゴリー移動は未対応です');const old=api_('get',path_(x.category,x.eventId));if(old&&old.etag!==x.etag)throw Error('他の端末で予定が変更されました。再取得してください');if(!publicEventAllowed_(old)||old.recurringEventId||old.recurrence)throw Error('繰り返し予定はGoogleで編集してください');if(x.preserveSchedule===true){body.start=old.start;body.end=old.end}if(x.kindChanged===true){if(!['match','tournament','practice','camp','event','other'].includes(x.kind))throw Error('種別を確認してください');body.extendedProperties={...(old.extendedProperties||{}),shared:{...(old.extendedProperties?.shared||{}),kind:x.kind}}}reserveWrite_(false,0);backup_('update',x.category,x.eventId,old,body);api_('patch',path_(x.category,x.eventId)+'?supportsAttachments=true',body,x.etag);return publicEvent_(verify_(api_('get',path_(x.category,x.eventId)),body))}if(!/^[a-f0-9]{32}$/.test(x.requestId))throw Error('再送識別子不正');const id='smc'+x.requestId;const prior=api_('get',path_(x.category,id));if(!prior){reserveWrite_(false,0);backup_('create',x.category,id,null,body);api_('post',path_(x.category),{...body,id})}else if(!publicEventAllowed_(prior))throw Error('この予定は公開編集の対象外です');return publicEvent_(verify_(api_('get',path_(x.category,id)),body))}finally{lock.releaseLock()}}
 function checkFolder_(folder){const expected=mode_()==='test'?'吉見SMC_連携テスト':'吉見SMC_カレンダー資料';if(folder.getName()!==expected||folder.getOwner()?.getEmail()!==OWNER||folder.getSharingAccess()!==DriveApp.Access.PRIVATE||[...folder.getEditors(),...folder.getViewers()].some(u=>u.getEmail()!==OWNER))throw Error('指定されたSMC所有の非公開専用フォルダを確認してください')}
 // OCR is disabled in production unless the owner explicitly enables it.
 // Pending records are private script properties; only our UUID-named documents are reconciled.
