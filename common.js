@@ -1173,6 +1173,18 @@ function enhanceCalendarUpcomingAgenda() {
             details.append(edit);
           }
         }
+        if (isManagementView && editCalendar && event.sourceId?.startsWith(editCalendar.id + ":")) {
+          const day = eventDate(event.start);
+          const sourceEventId = event.sourceId.slice(editCalendar.id.length + 1);
+          if (day && sourceEventId) {
+            const notice = document.createElement("a");
+            const query = new URLSearchParams({ noticeDate: day, noticeCategory: editCalendar.label, noticeEvent: sourceEventId });
+            notice.href = "line-notice.html?" + query.toString();
+            notice.className = "calendar-attendance-open";
+            notice.textContent = "💬 この予定からLINE連絡文を作る";
+            details.append(notice);
+          }
+        }
         if (isManagementView && event.recurring && editCalendar) {
           const notice = document.createElement("p");
           notice.textContent = "繰り返し予定の編集はGoogleカレンダーで行ってください。";
