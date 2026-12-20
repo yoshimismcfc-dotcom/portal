@@ -225,8 +225,32 @@
 </div>
 
 <footer class="site-footer"></footer>
+<script src="annual-plan.js"></script>
 <script>
 var KEY = "smc_todo_v1";
+
+window.addEventListener("DOMContentLoaded",function(){
+  if(new URLSearchParams(location.search).get("seed")!=="meeting2027")return;
+  var panel=document.createElement("section");panel.className="facility-shortcut";
+  var title=document.createElement("strong");title.textContent="2027年度の会議タスク";
+  var button=document.createElement("button");button.className="btn btn-primary";button.textContent="9件の候補を共有リストに追加";
+  var status=document.createElement("p");status.setAttribute("role","status");status.textContent="同じIDの項目は追加しません。既存の内容を維持します。";
+  panel.append(title,status,button);document.body.prepend(panel);
+  button.onclick=function(){
+    if(!confirm("会議タスクの候補を共有リストに追加しますか？"))return;
+    if(typeof onFirebaseReady!=="function"||typeof FIREBASE_DB==="undefined"&&typeof FIREBASE_READY==="undefined"){status.textContent="クラウド接続を確認してください。";return;}
+    button.disabled=true;status.textContent="共有リストを更新中…";
+    var timer=setTimeout(function(){status.textContent="接続を確認できません。結果を一覧で確認してから再試行してください。";button.disabled=false;},12000);
+    onFirebaseReady(function(db){
+      db.ref("todo").transaction(function(old){return SMCAnnualPlan.merge(old);},function(error,committed,snapshot){
+        clearTimeout(timer);button.disabled=false;
+        if(error||!committed){status.textContent="共有できませんでした。接続と権限を確認してください。";return;}
+        _todoData=snapshot.val()||[];render();status.textContent="共有リストに反映しました。担当・期限を確認してください。";
+      },false);
+    });
+  };
+});
+
 var editId = null, currentFilter = "all";
 var _todoData = [];
 
