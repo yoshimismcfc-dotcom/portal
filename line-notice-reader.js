@@ -12,22 +12,23 @@ const labels={
 const lookup=new Map(Object.entries(labels).flatMap(([key,values])=>values.map(v=>[v,key])));
 function read(raw){
  const out={title:'',common:'',date:'',venue:'',target:'',items:'',deadline:'',parent:'',coach:''};
- const other=[];let current=null;
+ const other=[];let pending=null;
  const lines=String(raw||'').replace(/\r\n?/g,'\n').split('\n');
- for(let line of lines){
-  line=line.trim().replace(/^[■●◆▶▷※*・\-]+\s*/,'');
+ for(const rawLine of lines){
+  const line=rawLine.trim().replace(/^[■●◆▶▷※*・\-]+\s*/,'');
   if(!line)continue;
-  const match=line.match(/^(?:【([^】]+)】|\[([^\]]+)\]|([^：:]{1,12})[：:]\s*|(.{1,12})$)(.*)$/);
-  let label=match&&(match[1]||match[2]||match[3]||match[4]);
-  let key=lookup.get(String(label||'').trim());
+  let label='',rest='';
+  let m=line.match(/^【([^】]+)】\s*[：:]?\s*(.*)$/)||line.match(/^\[([^\]]+)\]\s*[：:]?\s*(.*)$/)||line.match(/^([^：:]{1,16})[：:]\s*(.*)$/);
+  if(m){label=m[1].trim();rest=m[2].trim();}else if(lookup.has(line))label=line;
+  const key=lookup.get(label);
   if(key){
-   const rest=(match[5]||'').trim().replace(/^[：:]\s*/,'');
-   current=key;
-   if(key==='common'){other.push(label+(rest?'：'+rest:''));current='common';}
-   else if(rest)out[key]=[out[key],rest].filter(Boolean).join(' / ');
-  }else if(current&&current!=='common'&&current!=='title'&& !/^【|^[■●◆]/.test(line)){
-   out[current]=[out[current],line].filter(Boolean).join(' / ');
-  }else{other.push(line);current=null;}
+   pending=null;
+   if(key==='common'){other.push(label+(rest?'：'+rest:''));continue;}
+   if(rest)out[key]=[out[key],rest].filter(Boolean).join(' / ');
+   else pending=key;
+  }else if(pending){
+   out[pending]=[out[pending],line].filter(Boolean).join(' / ');pending=null;
+  }else other.push(rawLine.trim());
  }
  out.common=other.join('\n');
  return out;
@@ -37,7 +38,7 @@ function fromEvent(event,formatDate,plainDescription){
  const parsed=read(plainDescription||'');
  for(const key of ['target','items','deadline'])out[key]=parsed[key];
  // Keep only explicitly labelled logistical details from the calendar description.
- out.common=parsed.common;
+ out.common=parsed.common.split('\n').filter(line=>/^(集合|開場|参加費|車・駐車|駐車場|台数制限)[：:]/.test(line)).map(line=>line.replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+/g,'').trim()).join('\n');
  return out;
 }
 return {read,fromEvent};
