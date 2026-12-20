@@ -815,4 +815,4 @@ const gasAdmin=fs.readFileSync(path.join(root,"calendar-gas/Admin.html"),"utf8")
 const gasCode=fs.readFileSync(path.join(root,"calendar-gas/Code.gs"),"utf8");
 assert.match(gasCode,/addMetaTag\('viewport','width=device-width, initial-scale=1'\)/);
 assert.match(gasAdmin,/@media\(max-width:600px\)/);
-assert.match(gasAdmin,/本番 v3\.8\.6/);
+assert.match(gasAdmin,/本番 v3\.8\.7/);
