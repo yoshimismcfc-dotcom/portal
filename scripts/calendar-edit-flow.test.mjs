@@ -29,7 +29,7 @@ function calendarEditLink(label,{recurring=false,sourceId,manage=true}={}) {
  const document={createElement:()=>({}),getElementById:()=>({href:'https://example.test/exec'})};
  const calendars=[{label:'その他',id:'kindergarten'},{label:'U9',id:'under9'}];
  const event={label,recurring,sourceId:sourceId ?? (label==='その他'?'kindergarten:event-id':'under9:event-id')};
- const context={CALENDARS:calendars,event,document,details:{append(x){children.push(x)}},URL,isManagementView:manage};
+ const context={CALENDARS:calendars,event,document,eventDate:()=>null,URLSearchParams,details:{append(x){children.push(x)}},URL,isManagementView:manage};
  vm.runInNewContext(common.slice(linkStart,linkEnd),context);
  return children;
 }
