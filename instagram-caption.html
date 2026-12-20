@@ -6,7 +6,18 @@
 </style></head><body><header class="site-header"></header><main>
 <a href="coach.html#coach-shared">← コーチ共有へ戻る</a>
 <h1>Instagram投稿文を作る</h1>
-<p>活動内容を入力して文章の下書きを作ります。写真の選択と投稿はInstagramアプリで行ってください。</p>
+<p>活動内容を入力して文章の下書きを作ります。写真の加工はこの端末内で行い、投稿はInstagramで最終確認してください。</p>
+<section><h2>写真を選んで隠す</h2>
+<p class="hint">画像はこの画面内で処理し、サーバーには送信しません。顔・名札・背番号など、公開できない部分を指やマウスで囲んで黒く隠してください。自動検出は行いません。</p>
+<label for="photoFile">写真を選ぶ（JPEG・PNG・WebP、25MB以下）</label><input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp">
+<canvas id="photoCanvas" hidden style="width:100%;height:auto;touch-action:none;border:1px solid #7488a7;margin-top:12px"></canvas>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button id="addCenter">中央に隠す枠を追加</button><button id="undoPhoto" disabled>一つ戻す</button><button id="clearPhoto">枠を全部消す</button></div>
+<p class="hint">枠を追加した後も画像全体を確認してください。枠は指で直接描けます。掲載許可が不明な場合は、対象者が写らない写真を選んでください。</p>
+<label class="check"><input type="checkbox" id="photoConsent">加工後の画像全体と掲載同意を確認した</label>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="savePhoto" disabled>加工画像を保存</button><button id="sharePhoto" disabled>画像を共有</button></div>
+<output id="photoStatus" aria-live="polite"></output>
+<p class="hint">共有先にInstagramが表示されない場合は、保存した画像をInstagramから選んでください。投稿文は下でコピーできます。</p>
+</section>
 <section><h2>投稿内容</h2>
 <label for="type">活動の種類</label><select id="type"><option value="match">試合</option><option value="practice">練習</option><option value="event">大会・行事</option><option value="other">その他</option></select>
 <label for="title">タイトル</label><input id="title" placeholder="例：U-9 吉見フェスティバル">
@@ -26,4 +37,4 @@ $('generate').onclick=()=>{const s=SMCInstagramCaption.compose(Object.fromEntrie
 $('consent').onchange=()=>{$('copy').disabled=!$('consent').checked;};
 $('caption').oninput=()=>{$('consent').checked=false;$('copy').disabled=true;};
 $('copy').onclick=async()=>{if(!$('consent').checked)return;try{await navigator.clipboard.writeText($('caption').value);$('status').textContent='コピーしました。Instagramで写真を選び、文章を貼り付けてください。';}catch(_){$('caption').focus();$('caption').select();$('status').textContent='文章を選択しました。端末のコピー操作を使ってください。';}};
-</script></body></html>
+</script><script src="instagram-photo.js"></script></body></html>

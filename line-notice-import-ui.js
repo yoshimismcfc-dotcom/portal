@@ -38,6 +38,22 @@ $('eventChoice').onchange=()=>{$('importEvent').disabled=$('eventChoice').value=
 $('importEvent').onclick=()=>{
  const e=events[Number($('eventChoice').value)];if(!e||$('eventChoice').value==='')return;
  const data=SMCNoticeReader.fromEvent(e,SMCNoticeCalendar.formatEvent,SMCNoticeCalendar.plain(e.description));
- if(apply(data))$('calendarStatus').textContent='選択した予定を反映しました。参加費・集合・駐車情報などを確認してください。';
+ if(apply(data)){
+  $('calendarStatus').textContent='予定から連絡文を作成しました。参加費・集合・駐車情報を確認してください。';
+  $('build').click();
+ }
 };
+
+const params=new URLSearchParams(location.search);
+const noticeDay=params.get('noticeDate'),noticeCategory=params.get('noticeCategory'),noticeId=params.get('noticeEvent');
+if(noticeDay&&/^\d{4}-\d{2}-\d{2}$/.test(noticeDay)&&Number.isFinite(Date.parse(noticeDay+'T00:00:00Z'))&&noticeCategory&&noticeId){
+ $('rangeStart').value=noticeDay;$('rangeEnd').value=noticeDay;
+ (async()=>{
+  await $('loadEvents').onclick();
+  const index=events.findIndex(e=>e.id===noticeId&&e.category===noticeCategory);
+  if(index<0){$('calendarStatus').textContent='指定された予定を取得できませんでした。期間と予定を選び直してください。';return;}
+  $('eventChoice').value=String(index);$('eventChoice').dispatchEvent(new Event('change'));
+  $('importEvent').click();
+ })();
+}
 })();
