@@ -42,8 +42,8 @@ test('links the selected U9 event and excludes mismatched sources and holidays',
  assert.equal(calendarEditLink('U9',{sourceId:'other:event-id'}).length,0);
  assert.equal(calendarEditLink('祝日').length,0);
 });
-test('recurring events show a notice rather than an unsupported edit link',()=>{
- const result=calendarEditLink('その他',{recurring:true});assert.equal(result.length,1);assert.match(result[0].textContent,/繰り返し予定/);assert.equal(result[0].href,undefined);
+test('recurring events link to the exact occurrence and explain edit scopes',()=>{
+ const result=calendarEditLink('その他',{recurring:true});assert.equal(result.length,2);assert.match(result[0].textContent,/繰り返し予定/);assert.equal(new URL(result[0].href).searchParams.get('editEvent'),'event-id');assert.match(result[1].textContent,/シリーズ全体/);
 });
 
 test('ordinary calendar hides editing and recurring notices',()=>{

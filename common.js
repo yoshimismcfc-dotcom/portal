@@ -1158,7 +1158,7 @@ function enhanceCalendarUpcomingAgenda() {
         if(facts.childElementCount)summary.append(facts);
         const disclosure=document.createElement("span");disclosure.className="calendar-card-disclosure";const updateDisclosure=()=>{disclosure.textContent=details.open?"詳細を閉じる ▲":"詳細を見る ▼";};updateDisclosure();details.addEventListener("toggle",updateDisclosure);summary.append(disclosure);
         const editCalendar = CALENDARS.find(c => c.label === event.label);
-        if (isManagementView && editCalendar && !event.recurring && event.sourceId?.startsWith(editCalendar.id + ":")) {
+        if (isManagementView && editCalendar && event.sourceId?.startsWith(editCalendar.id + ":")) {
           const eventId = event.sourceId.slice(editCalendar.id.length + 1);
           if (eventId) {
             const edit = document.createElement("a");
@@ -1169,7 +1169,7 @@ function enhanceCalendarUpcomingAgenda() {
             edit.target = "_blank";
             edit.rel = "noopener noreferrer";
             edit.className = "calendar-attendance-open";
-            edit.textContent = "✎ この予定を編集";
+            edit.textContent = event.recurring ? "✎ 繰り返し予定を編集" : "✎ この予定を編集";
             details.append(edit);
           }
         }
@@ -1187,7 +1187,7 @@ function enhanceCalendarUpcomingAgenda() {
         }
         if (isManagementView && event.recurring && editCalendar) {
           const notice = document.createElement("p");
-          notice.textContent = "繰り返し予定の編集はGoogleカレンダーで行ってください。";
+          notice.textContent = "この予定だけ、またはシリーズ全体を予定・資料管理で編集できます。";
           details.append(notice);
         }
         const attendanceId = attendanceEventId(event);
