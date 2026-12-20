@@ -1,0 +1,47 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "$path": {
+      ".read": "($path !== 'coachPublicDirectory' && $path !== 'smcAccess' && $path !== 'smcAdmins') && (auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && (root.child('smcAdmins').child(auth.uid).val() === true || root.child('smcAccess').child(auth.uid).val() === true))",
+      ".write": "($path !== 'coachPublicDirectory' && $path !== 'smcAccess' && $path !== 'smcAdmins') && (auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && (root.child('smcAdmins').child(auth.uid).val() === true || root.child('smcAccess').child(auth.uid).val() === true))",
+      ".validate": "newData.isString() ? newData.val().length < 500000 : true"
+    },
+    "coachPublicDirectory": {
+      ".read": true,
+      "$id": {
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && (root.child('smcAdmins').child(auth.uid).val() === true || root.child('smcAccess').child(auth.uid).val() === true)) && (root.child('smcAdmins').child(auth.uid).val() === true || !data.exists() && newData.child('ownerUid').val() === auth.uid || data.child('ownerUid').val() === auth.uid && (!newData.exists() || newData.child('ownerUid').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['role','name','ownerUid'])",
+        "role": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+        },
+        "ownerUid": {
+          ".validate": "newData.isString() && newData.val().length <= 128 && newData.val().matches(/^[A-Za-z0-9_-]+$/)"
+        },
+        "phone": {
+          ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^tel:(0[0-9]{9,10}|[+]81[0-9]{9,10})$/))"
+        },
+        "line": {
+          ".validate": "newData.isString() && newData.val().length <= 500 && (newData.val() === '' || newData.val().matches(/^https:\\/\\/(line[.]me|lin[.]ee)\\//))"
+        },
+        "photo": {
+          ".validate": "newData.isString() && newData.val().length <= 200000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/=]+$/)"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "smcAccess": {
+      ".read": false,
+      ".write": false
+    },
+    "smcAdmins": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}

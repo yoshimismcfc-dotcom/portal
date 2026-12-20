@@ -305,6 +305,7 @@ async function changeCoachRoster(update){
     var result=await SMCCoachRoster.update(window.FIREBASE_DB,update);
     return result.committed===true;
   }catch(error){
+    if(window.SMCPrivateAccess && SMCPrivateAccess.denied(error)){SMCPrivateAccess.show();return false;}
     alert("コーチ担当を保存できませんでした。通信状況を確認して、もう一度お試しください。");
     return false;
   }finally{
