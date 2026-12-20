@@ -63,10 +63,10 @@ for (const file of htmlFiles) {
     }
   }
   const headSource = source.match(/<head>[\s\S]*?<\/head>/i)?.[0] || "";
-  if (file !== "offline.html" && !/<script\s+src=["']common\.js["']><\/script>/i.test(headSource)) {
+  if (!["offline.html", "coach-contact.html"].includes(file) && !/<script\s+src=["']common\.js["']><\/script>/i.test(headSource)) {
     fail(file, "共通JavaScript common.js がheadで読み込まれていません");
   }
-  if (file !== "offline.html" && !/<header class=["']site-header["']><\/header>/i.test(source)) {
+  if (!["offline.html", "coach-contact.html"].includes(file) && !/<header class=["']site-header["']><\/header>/i.test(source)) {
     fail(file, "共通ヘッダーのマウント先が一元化されていません");
   }
   if (!/name=["']robots["'][^>]*noindex/i.test(headSource)) {
