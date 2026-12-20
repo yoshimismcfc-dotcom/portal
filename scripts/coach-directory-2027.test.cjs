@@ -31,3 +31,20 @@ test('staff contact publication requires consent and writes only selected fields
  context.window.FIREBASE_AUTH.currentUser.getIdTokenResult=async()=>({claims:{}});
  el('share-phone').checked=true;await handler();assert.equal(saves,2);
 });
+test('self publishing requires consent and writes only the authenticated user path',async()=>{
+ const elements={},writes=[];let authChange;
+ const el=id=>elements[id]||(elements[id]={value:'',checked:false,hidden:false,textContent:'',addEventListener(){},removeAttribute(){},reset(){}});
+ const user={uid:'coach-uid',email:'coach@example.com'};
+ const auth={getRedirectResult:async()=>null,onAuthStateChanged:fn=>{authChange=fn;}};
+ const db={ref:path=>({once:async()=>({val:()=>null,exists:()=>false}),set:async data=>writes.push({path,data})})};
+ const context={document:{getElementById:el},window:{FIREBASE_AUTH:auth,FIREBASE_DB:db},onFirebaseReady:fn=>fn(),SMCDirectory:directory,URL,
+ fetch:async()=>({ok:true,json:async()=>writes.at(-1)?.data})};
+ new vm.Script(fs.readFileSync('coach-self-profile.js','utf8')).runInNewContext(context);
+ authChange(user);await new Promise(resolve=>setImmediate(resolve));
+ el('self-name').value='テスト';el('self-role').value='担当';el('self-line').value='https://lin.ee/example';
+ const submit=()=>el('self-form').onsubmit({preventDefault(){}});
+ await submit();assert.equal(writes.length,0);
+ el('self-consent').checked=true;await submit();
+ assert.equal(writes[0].path,'coachPublicDirectory/coach-uid');assert.equal(writes[0].data.line,'https://lin.ee/example');
+ assert.match(el('self-status').textContent,/反映を確認/);
+});
