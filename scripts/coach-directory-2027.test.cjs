@@ -16,3 +16,17 @@ test('public page uses only the public directory and editor gates writes',()=>{
  assert.match(editor,/coachDirectoryEditor/);assert.match(editor,/!allowed/);
  for(const f of ['annual-fees-ui.js','coach-contact-share.js','coach-directory-editor.js'])new vm.Script(fs.readFileSync(f,'utf8'),{filename:f});
 });
+test('staff contact publication requires consent and writes only selected fields',async()=>{
+ const elements={},writes=[];let handler,saves=0;
+ const el=id=>elements[id]||(elements[id]={value:'',checked:false,textContent:'',addEventListener(type,fn){if(id==='publish-contact'&&type==='click')handler=fn;}});
+ const context={document:{getElementById:el},SMCDirectory:directory,confirm:()=>true,alert:()=>{},
+  window:{FIREBASE_AUTH:{currentUser:{getIdTokenResult:async()=>({claims:{coachDirectoryEditor:true}})}},FIREBASE_DB:{ref:path=>({set:async data=>writes.push({path,data})})}},
+  saveStaff:async()=>{saves++;return {id:'s1'};}};
+ vm.runInNewContext(fs.readFileSync('staff-contact-publish.js','utf8'),context);
+ el('m-role').value='担当';el('m-name').value='テスト';el('m-phone').value='09012345678';el('m-line').value='https://lin.ee/example';
+ await handler();assert.equal(saves,0);
+ el('share-line').checked=true;await handler();assert.equal(saves,1);
+ assert.equal(writes[0].path,'coachPublicDirectory/s1');assert.equal(writes[0].data.phone,'');assert.equal(writes[0].data.line,'https://lin.ee/example');
+ context.window.FIREBASE_AUTH.currentUser.getIdTokenResult=async()=>({claims:{}});
+ await handler();assert.equal(saves,1);
+});

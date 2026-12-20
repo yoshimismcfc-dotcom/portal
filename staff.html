@@ -98,6 +98,20 @@
       <input class="form-control" id="m-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="例：090-1234-5678"></div>
     <div class="form-group" id="coach-line-field" style="display:none"><label class="form-label" for="m-line">LINEの友だち追加URL（任意）</label>
       <input class="form-control" id="m-line" type="url" placeholder="https://lin.ee/..."><small>公開は本人の了解後、連絡先の公開設定から行います。</small></div>
+    <details class="form-group" id="line-help" style="display:none"><summary>LINEのURLのコピー方法</summary>
+      <ol><li>LINEアプリの「ホーム」から右上の友だち追加を開き、「QRコード」→「マイQRコード」を選びます。</li><li>「リンクをコピー」をタップします。</li><li>上のLINE URL欄を長押しして「ペースト」します。</li></ol>
+      <small>画面の名称は端末やLINEの版で異なる場合があります。リンクを知る人は友だち追加できるため、本人に公開の了解を確認してください。</small>
+      <a href="https://help.line.me/line/smartphone/?contentId=200000585&amp;lang=ja" target="_blank" rel="noopener noreferrer">LINE公式の説明を見る</a>
+    </details>
+    <fieldset id="contact-consent" class="form-group" style="display:none;border:1px solid #607797;border-radius:12px;padding:12px">
+      <legend>連絡先を他チームに知らせる</legend>
+      <p>公開した項目は連絡先ページのURLを知る人が閲覧できます。本人が了解した項目だけ選んでください。</p>
+      <label style="display:block;padding:6px 0"><input type="checkbox" id="share-phone"> 電話番号を知らせてよい</label>
+      <label style="display:block;padding:6px 0"><input type="checkbox" id="share-line"> LINEを知らせてよい</label>
+      <button type="button" class="btn btn-primary" id="publish-contact">保存して連絡先を知らせる</button>
+      <p id="publish-status" role="status" aria-live="polite"></p>
+      <small>通常の「保存」では公開しません。公開には権限のあるGoogleアカウントでの認証が必要です。</small>
+    </fieldset>
     <div class="form-group" id="coach-qualification-field" style="display:none"><label class="form-label" for="m-qualifications">保有資格（任意）</label>
       <textarea class="form-control" id="m-qualifications" rows="3" placeholder="例：JFA公認D級、サッカー4級審判員&#10;複数ある場合は1行ずつ入力できます"></textarea></div>
     <div class="form-group"><label class="form-label">備考（連絡先・メモ等）</label>
@@ -195,6 +209,11 @@ function showCoachQualification(type){
   document.getElementById("coach-qualification-field").style.display=isCoach?"block":"none";
   document.getElementById("coach-phone-field").style.display=isCoach?"block":"none";
   document.getElementById("coach-line-field").style.display=isCoach?"block":"none";
+  document.getElementById("line-help").style.display=isCoach?"block":"none";
+  document.getElementById("contact-consent").style.display=isCoach?"block":"none";
+  document.getElementById("share-phone").checked=false;
+  document.getElementById("share-line").checked=false;
+  document.getElementById("publish-status").textContent="";
 }
 
 function renderCoachPhone(phone){
@@ -221,8 +240,8 @@ async function changeCoachRoster(update){
   if(savingCoachRoster)return false;
   savingCoachRoster=true;
   try{
-    await SMCCoachRoster.update(window.FIREBASE_DB,update);
-    return true;
+    var result=await SMCCoachRoster.update(window.FIREBASE_DB,update);
+    return result.committed===true;
   }catch(error){
     alert("コーチ担当を保存できませんでした。通信状況を確認して、もう一度お試しください。");
     return false;
@@ -301,6 +320,7 @@ async function saveStaff(){
     renderParent();
   }
   closeModal();
+  return entry;
 }
 async function deleteStaff(){
   if(!editId||!confirm("削除しますか？"))return;
@@ -334,5 +354,6 @@ function closeModal(){document.getElementById("modal").classList.remove("open");
 document.getElementById("modal").addEventListener("click",function(e){if(e.target.id==="modal")closeModal();});
 function escH(s){return escapeHtml(s);}
 </script>
+<script src="coach-directory.js"></script><script src="staff-contact-publish.js"></script>
 </body>
 </html>
