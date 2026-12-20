@@ -42,8 +42,19 @@ function fromEvent(event,formatDate,plainDescription){
  const out={title:String(event.summary||''),date:formatDate(event),venue:String(event.location||''),target:'',items:'',deadline:'',common:'',parent:'',coach:''};
  const parsed=read(plainDescription||'');
  for(const key of ['target','items','deadline'])out[key]=parsed[key];
- if(!out.target&&/^U\d{1,2}$/.test(event.category||''))out.target=event.category;
- out.common=parsed.common.split('\n').filter(line=>/^(集合|開場|参加費|車・駐車|駐車場|台数制限)[：:]/.test(line)).map(line=>line.replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+/g,'').trim()).join('\n');
+ if(/^U\d{1,2}$/.test(event.category||'')&&!out.target.includes(event.category))out.target=[event.category,out.target].filter(Boolean).join(' / ');
+ if(event.start?.date&&!event.start?.dateTime){
+  const time=parsed.date.match(/\d{1,2}:\d{2}\s*(?:〜|~|～|－|-|–|—)\s*\d{1,2}:\d{2}/);
+  const single=parsed.date.match(/\d{1,2}:\d{2}/);
+  out.date=event.start.date+(time?' '+time[0]:single?' '+single[0]+'（終了時刻要確認）':'（時間要確認）');
+ }
+ const logistics=parsed.common.split('\n').filter(line=>/^(集合|開場|参加費|車・駐車|駐車場|台数制限)[：:]/.test(line)).map(line=>line.replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+/g,'').trim());
+ const notes=parsed.common.split('\n').filter(line=>/^(注意事項|連絡事項|備考)[：:]/.test(line)).join('\n');
+ const opening=notes.match(/開場\s*[:：]?\s*(\d{1,2}:\d{2})/);
+ const parking=notes.match(/(?:車|駐車)(?:は|が|は各|各)?\s*(?:1チーム|１チーム)?\s*(\d+\s*台(?:まで)?)/);
+ if(opening&&!logistics.some(x=>x.startsWith('開場：')))logistics.push('開場：'+opening[1]);
+ if(parking&&!logistics.some(x=>/^(車・駐車|駐車場|台数制限)[：:]/.test(x)))logistics.push('駐車場：'+parking[0].trim());
+ out.common=logistics.join('\n');
  return out;
 }
 return {read,fromEvent};
