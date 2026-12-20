@@ -38,6 +38,9 @@ $('eventChoice').onchange=()=>{$('importEvent').disabled=$('eventChoice').value=
 $('importEvent').onclick=()=>{
  const e=events[Number($('eventChoice').value)];if(!e||$('eventChoice').value==='')return;
  const data=SMCNoticeReader.fromEvent(e,SMCNoticeCalendar.formatEvent,SMCNoticeCalendar.plain(e.description));
- if(apply(data))$('calendarStatus').textContent='選択した予定を反映しました。参加費・集合・駐車情報などを確認してください。';
+ if(apply(data)){
+  $('calendarStatus').textContent='予定から連絡文を作成しました。参加費・集合・駐車情報を確認してください。';
+  $('build').click();
+ }
 };
 })();
