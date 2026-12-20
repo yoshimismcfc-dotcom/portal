@@ -43,4 +43,17 @@ $('importEvent').onclick=()=>{
   $('build').click();
  }
 };
+
+const params=new URLSearchParams(location.search);
+const noticeDay=params.get('noticeDate'),noticeCategory=params.get('noticeCategory'),noticeId=params.get('noticeEvent');
+if(noticeDay&&/^\d{4}-\d{2}-\d{2}$/.test(noticeDay)&&Number.isFinite(Date.parse(noticeDay+'T00:00:00Z'))&&noticeCategory&&noticeId){
+ $('rangeStart').value=noticeDay;$('rangeEnd').value=noticeDay;
+ (async()=>{
+  await $('loadEvents').onclick();
+  const index=events.findIndex(e=>e.id===noticeId&&e.category===noticeCategory);
+  if(index<0){$('calendarStatus').textContent='指定された予定を取得できませんでした。期間と予定を選び直してください。';return;}
+  $('eventChoice').value=String(index);$('eventChoice').dispatchEvent(new Event('change'));
+  $('importEvent').click();
+ })();
+}
 })();
