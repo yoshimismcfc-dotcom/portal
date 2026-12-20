@@ -45,7 +45,15 @@
 <label class="check"><input type="checkbox" id="coachDone">コーチグループへの送信を確認した</label>
 <p class="hint">LINEで送るを押すと文章がLINEに渡ります。長文はコピーをご利用ください。確認欄は手動記録で、この画面を閉じると消えます。</p>
 <output id="status" aria-live="polite"></output></section>
-</main><script src="line-notice.js"></script><script src="line-notice-reader.js"></script><script src="line-notice-calendar.js"></script><script>
+<section id="sharedStatus"><h2>3. コーチ間で送信確認を共有</h2>
+<p class="hint">送信後の手動確認を共有します。文章や氏名は共有状態に保存しません。リンクを知る人が状態を確認・変更できる場合があります。コーチ間だけで共有してください。</p>
+<label class="check"><input id="shareStatusEnable" type="checkbox">共有状態を使う</label>
+<p>保護者　<span id="sharedParent">未確認</span> <button type="button" id="markSharedParent">保護者の確認状態を共有</button></p>
+<p>コーチ　<span id="sharedCoach">未確認</span> <button type="button" id="markSharedCoach">コーチの確認状態を共有</button></p>
+<button type="button" id="copyStatusRef">共有状態のリンクをコピー</button>
+<input id="statusLink" hidden readonly><button type="button" id="newStatusRef">別の連絡として開始</button>
+<output id="sharedStatusMessage" aria-live="polite"></output></section>
+</main><script src="firebase-config.js"></script><script src="notice-status.js"></script><script src="notice-status-ui.js"></script><script src="line-notice.js"></script><script src="line-notice-reader.js"></script><script src="line-notice-calendar.js"></script><script>
 'use strict';
 const el=id=>document.getElementById(id);
 const fields=['title','common','date','venue','target','items','deadline','parent','coach'];
