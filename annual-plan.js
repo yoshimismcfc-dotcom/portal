@@ -9,6 +9,12 @@ const tasks=[
  ['uniform','ユニフォーム所有者の更新呼びかけ','担当未定','','借りたユニフォームは使用後に返却。'],
  ['contact','連絡先ページ掲載の本人了解確認','コーチ全員','','電話・LINEは各本人が了解した項目だけ掲載。'],
  ['recruit','新1年生の体験会日程と担当を決める','担当未定','','4月下旬を候補として検討。'],
+ ['privacy','Instagram・動画の公開前確認を統一','各学年担当','','相手チームの顔・公開同意・個人情報を確認。YouTube限定公開はURL共有に注意。'],
+ ['tents','テント2張の購入・保管場所確認','担当未定','','現物と予算を確認してから手配。'],
+ ['keeper','GK用ピンクユニフォームの購入確認','担当未定','','1番・12番のサイズと購入状況を確認。'],
+ ['equipment-location','備品の保管場所・貸出状況を確認','担当未定','','救急グッズ3セットとテントの保管場所を共有。WBGT計測器の借用方法を確認。'],
+ ['fees','新年度会費の未決定事項を確認','会計','','保険料実費、年長、集金時期、途中退団の扱いを確認。'],
+ ['roles','新年度担当の確認と担当フォルダ更新','事務局','','2027年4月からの担当を確認。電話・LINEの公開は本人の了解後。'],
  ['facility','町の施設予約変更を確認','担当未定','','雨天時の調整方法と支払いを確認。']
 ].map(([key,title,who,due,note])=>({id:'meeting2027-'+key,title,who,due,status:'todo',note,created:Date.UTC(2026,11,20)}));
 function merge(existing){if(existing!==null&&!Array.isArray(existing))throw Error('既存データの形式を確認してください');const result=(existing||[]).slice();for(const task of tasks)if(!result.some(x=>x&&x.id===task.id))result.push({...task});return result;}

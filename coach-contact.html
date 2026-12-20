@@ -5,9 +5,9 @@
 </style></head><body><main><h1>吉見SMC｜コーチ連絡先</h1><p>担当者へのご連絡はこちらからお願いします。</p><div id="contacts" aria-live="polite">読み込み中…</div><small>掲載に同意した連絡先のみ表示しています。</small></main>
 <script>
 (async()=>{const box=document.getElementById('contacts');try{
- const res=await fetch('coach-directory.json',{cache:'no-store'});if(!res.ok)throw Error();
- const rows=await res.json();if(!Array.isArray(rows))throw Error();box.replaceChildren();
- for(const row of rows.slice(0,30)){
+ const res=await fetch('https://yoshimi-smc-portal-default-rtdb.asia-southeast1.firebasedatabase.app/coachPublicDirectory.json',{cache:'no-store'});if(!res.ok)throw Error();
+ const data=await res.json();const rows=Object.values(data||{});box.replaceChildren();
+ for(const row of rows.slice(0,100)){
   if(!row||typeof row.name!=='string'||typeof row.role!=='string')continue;
   const article=document.createElement('article'),h=document.createElement('h2');h.textContent=row.role+'｜'+row.name;article.append(h);
   const actions=document.createElement('div');actions.className='actions';

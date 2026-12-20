@@ -1,0 +1,18 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const fees=require('../annual-fees.js'),directory=require('../coach-directory.js');
+test('fiscal year fee estimate covers all months and validates inputs',()=>{
+ assert.deepEqual(fees.calculate(4,1000),{months:12,monthly:12000,annual:3000,insurance:1000,total:16000});
+ assert.equal(fees.calculate(1,0).total,6000);assert.equal(fees.calculate(3,0).total,4000);
+ assert.throws(()=>fees.calculate(0,0));assert.throws(()=>fees.calculate(4,-1));assert.throws(()=>fees.calculate(4,1.5));
+});
+test('publication is limited to explicitly consented valid channels',()=>{
+ const r={role:'担当',name:'テスト',phone:'090-1234-5678',line:'https://lin.ee/example',phoneConsent:false,lineConsent:true};
+ assert.deepEqual(directory.publish([r]),[{role:'担当',name:'テスト',phone:'',line:'https://lin.ee/example'}]);
+ assert.deepEqual(directory.publish([{...r,line:'https://line.me.evil.example/'}]),[]);
+});
+test('public page uses only the public directory and editor gates writes',()=>{
+ const page=fs.readFileSync('coach-contact.html','utf8'),editor=fs.readFileSync('coach-directory-editor.js','utf8');
+ assert.match(page,/coachPublicDirectory\.json/);assert.doesNotMatch(page,/staff\/coach/);
+ assert.match(editor,/coachDirectoryEditor/);assert.match(editor,/!allowed/);
+ for(const f of ['annual-fees-ui.js','coach-contact-share.js','coach-directory-editor.js'])new vm.Script(fs.readFileSync(f,'utf8'),{filename:f});
+});

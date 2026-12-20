@@ -71,6 +71,7 @@
     <div style="display:flex;gap:8px;margin-bottom:14px">
       <button class="btn btn-primary" onclick="openAdd('coach')">＋ コーチを追加</button>
     </div>
+    <p><a class="btn btn-outline" href="coach-directory-editor.html">連絡先の公開・他チームへの共有</a></p>
     <p class="staff-order-help">矢印ボタンで順番を変更できます。変更はクラウドに保存されます。</p>
     <div class="staff-grid" id="coach-list"></div>
   </div>
@@ -95,6 +96,8 @@
       <input class="form-control" id="m-name" placeholder="例：片山"></div>
     <div class="form-group" id="coach-phone-field" style="display:none"><label class="form-label" for="m-phone">電話番号（任意・タップで発信）</label>
       <input class="form-control" id="m-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="例：090-1234-5678"></div>
+    <div class="form-group" id="coach-line-field" style="display:none"><label class="form-label" for="m-line">LINEの友だち追加URL（任意）</label>
+      <input class="form-control" id="m-line" type="url" placeholder="https://lin.ee/..."><small>公開は本人の了解後、連絡先の公開設定から行います。</small></div>
     <div class="form-group" id="coach-qualification-field" style="display:none"><label class="form-label" for="m-qualifications">保有資格（任意）</label>
       <textarea class="form-control" id="m-qualifications" rows="3" placeholder="例：JFA公認D級、サッカー4級審判員&#10;複数ある場合は1行ずつ入力できます"></textarea></div>
     <div class="form-group"><label class="form-label">備考（連絡先・メモ等）</label>
@@ -191,6 +194,7 @@ function showCoachQualification(type){
   var isCoach=type==="coach";
   document.getElementById("coach-qualification-field").style.display=isCoach?"block":"none";
   document.getElementById("coach-phone-field").style.display=isCoach?"block":"none";
+  document.getElementById("coach-line-field").style.display=isCoach?"block":"none";
 }
 
 function renderCoachPhone(phone){
@@ -243,7 +247,7 @@ function openAdd(type){
   document.getElementById("modal-title").textContent=type==="coach"?"コーチを追加":"保護者を追加";
   document.getElementById("del-btn").style.display="none";
   document.getElementById("m-type").value=type;
-  ["m-role","m-name","m-note","m-qualifications","m-phone"].forEach(function(id){document.getElementById(id).value="";});
+  ["m-role","m-name","m-note","m-qualifications","m-phone","m-line"].forEach(function(id){document.getElementById(id).value="";});
   showCoachQualification(type);
   document.getElementById("modal").classList.add("open");
 }
@@ -259,6 +263,7 @@ function openEdit(type,id){
   document.getElementById("m-name").value=s.name||"";
   document.getElementById("m-note").value=s.note||"";
   document.getElementById("m-phone").value=s.phone||"";
+  document.getElementById("m-line").value=s.line||"";
   document.getElementById("m-qualifications").value=s.qualifications||"";
   showCoachQualification(type);
   document.getElementById("modal").classList.add("open");
@@ -275,6 +280,13 @@ async function saveStaff(){
   };
   if(type==="coach"){
     entry.phone=document.getElementById("m-phone").value.trim();
+    entry.line=document.getElementById("m-line").value.trim();
+    if(entry.line){
+      try{
+        var u=new URL(entry.line);
+        if(u.protocol!=="https:"||!["line.me","lin.ee"].includes(u.hostname)||u.username||u.password||u.port)throw Error();
+      }catch(_){alert("LINEの友だち追加URLを確認してください。");return;}
+    }
     entry.qualifications=document.getElementById("m-qualifications").value.trim();
     var editing=Boolean(editId);
     if(!await changeCoachRoster(function(rows){
