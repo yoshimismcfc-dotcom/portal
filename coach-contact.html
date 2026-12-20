@@ -2,21 +2,17 @@
 <html lang="ja"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>吉見SMC｜コーチ連絡先</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101a30;color:#f7f9fc;font:16px/1.6 system-ui,sans-serif}
-main{max-width:650px;margin:auto;padding:24px 16px 40px}
-header{border-bottom:2px solid #ff981d;padding-bottom:14px;margin-bottom:18px}
-h1{font-size:clamp(1.5rem,5vw,2rem);margin:0}h2{font-size:1.15rem;margin:0;overflow-wrap:anywhere}
-p{margin:8px 0;overflow-wrap:anywhere}.role{font-size:.9rem;color:#ffc475;font-weight:700}
-.portrait{width:84px;height:84px;object-fit:cover;border-radius:14px;float:right;margin:0 0 8px 12px}article{display:flow-root;background:#192d4c;border:1px solid #59708e;border-radius:14px;padding:16px;margin:12px 0}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-a,button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border-radius:9px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
-a{background:#ff981d;color:#15243b}button{background:#263e61;color:#fff;border:1px solid #7185a3}
-small{color:#c5d4e8}a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-@media(max-width:420px){.actions>*{flex:1}}
-</style></head><body><main>
-<header><h1>吉見SMC｜コーチ連絡先</h1><p>担当者を選んで、電話またはLINEでご連絡ください。</p></header>
+<link rel="stylesheet" href="contact-design.css">
+</head><body class="contact-page"><main class="contact-shell">
+<header class="contact-hero">
+<img class="contact-logo" src="assets/yoshimi-smc-logo.jpeg" alt="">
+<div><p class="contact-kicker">YOSHIMI SMC FC</p><h1>コーチ連絡先</h1></div>
+</header>
+<p class="contact-intro">担当者の電話番号やLINEを確認できます。番号やURLのコピーもできます。</p>
 <div id="contacts" aria-live="polite">読み込み中…</div>
-<button type="button" id="refresh">最新の連絡先に更新</button>
-<p><small>本人が公開に同意した連絡先のみ掲載しています。</small></p>
-</main><script src="coach-contact-public.js"></script></body></html>
+<div class="contact-toolbar"><button type="button" id="refresh">最新の連絡先に更新</button></div>
+<p id="copy-status" role="status"></p>
+<p class="contact-foot">本人が公開に同意した連絡先のみ掲載しています。</p>
+</main>
+<script src="coach-directory.js"></script><script src="contact-design.js"></script><script src="coach-contact-public.js"></script>
+</body></html>
