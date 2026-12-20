@@ -16,20 +16,21 @@ test('public page uses only the public directory and editor gates writes',()=>{
  assert.match(editor,/coachDirectoryEditor/);assert.match(editor,/!allowed/);
  for(const f of ['annual-fees-ui.js','coach-contact-share.js','coach-directory-editor.js','staff-contact-publish.js','coach-contact-public.js'])new vm.Script(fs.readFileSync(f,'utf8'),{filename:f});
 });
-test('staff contact publication requires consent and writes only selected fields',async()=>{
+test('staff publication uses device session and requires explicit consent',async()=>{
  const elements={},writes=[];let handler,saves=0;
  const el=id=>elements[id]||(elements[id]={value:'',checked:false,textContent:'',addEventListener(type,fn){if(id==='publish-contact'&&type==='click')handler=fn;}});
+ const auth={currentUser:null,onAuthStateChanged(fn){queueMicrotask(fn);return ()=>{};},async signInAnonymously(){this.currentUser={uid:'device1'};return {user:this.currentUser};}};
  const context={document:{getElementById:el},SMCDirectory:directory,confirm:()=>true,URL,
-  fetch:async()=>({ok:true,json:async()=>writes[0]?.data||null}),
-  window:{FIREBASE_AUTH:{currentUser:{getIdTokenResult:async()=>({claims:{coachDirectoryEditor:true}})}},FIREBASE_DB:{ref:path=>({set:async data=>writes.push({path,data})})}},
+  fetch:async()=>({ok:true,json:async()=>writes.at(-1)?.data||null}),
+  window:{FIREBASE_AUTH:auth,FIREBASE_DB:{ref:path=>({set:async data=>writes.push({path,data})})},SMCStaffPhoto:{get:()=>'',isPending:()=>false}},
   saveStaff:async()=>{saves++;return {id:'s1'};}};
  vm.runInNewContext(fs.readFileSync('staff-contact-publish.js','utf8'),context);
  el('m-type').value='coach';el('m-role').value='担当';el('m-name').value='テスト';el('m-phone').value='09012345678';el('m-line').value='https://lin.ee/example';
  await handler();assert.equal(saves,1);assert.equal(writes.length,0);
- el('share-line').checked=true;await handler();assert.equal(saves,2);
- assert.equal(writes[0].path,'coachPublicDirectory/s1');assert.equal(writes[0].data.phone,'');assert.equal(writes[0].data.line,'https://lin.ee/example');
- context.window.FIREBASE_AUTH.currentUser.getIdTokenResult=async()=>({claims:{}});
- el('share-phone').checked=true;await handler();assert.equal(saves,2);
+ el('share-line').checked=true;await handler();
+ assert.equal(writes[0].path,'coachPublicDirectory/s1');assert.equal(writes[0].data.ownerUid,'device1');
+ assert.equal(writes[0].data.phone,'');assert.equal(writes[0].data.line,'https://lin.ee/example');
+ assert.match(el('publish-status').textContent,/反映を確認/);
 });
 test('self publishing requires consent and writes only the authenticated user path',async()=>{
  const elements={},writes=[];let authChange;
@@ -47,4 +48,17 @@ test('self publishing requires consent and writes only the authenticated user pa
  el('self-consent').checked=true;await submit();
  assert.equal(writes[0].path,'coachPublicDirectory/coach-uid');assert.equal(writes[0].data.line,'https://lin.ee/example');
  assert.match(el('self-status').textContent,/反映を確認/);
+});
+test('portrait uploads are bounded and public rules bind updates to the device owner',()=>{
+ const source=fs.readFileSync('staff-photo.js','utf8');
+ const photo={};const el=()=>({addEventListener(){},removeAttribute(){}});
+ vm.runInNewContext(source,{window:photo,document:{getElementById:el}});
+ assert.equal(photo.SMCStaffPhoto.valid('data:image/jpeg;base64,YWJj'),true);
+ assert.equal(photo.SMCStaffPhoto.valid('https://example.com/photo.jpg'),false);
+ assert.equal(photo.SMCStaffPhoto.valid('data:image/svg+xml;base64,YWJj'),false);
+ const rules=JSON.parse(fs.readFileSync('docs/coach-directory-rules-fragment.json','utf8')).coachPublicDirectory;
+ assert.match(rules.$id['.write'],/data\.child\('ownerUid'\)\.val\(\) === auth\.uid/);
+ assert.ok(rules.$id.photo['.validate']);
+ const html=fs.readFileSync('staff.html','utf8');
+ assert.match(html,/id="m-photo"/);assert.doesNotMatch(html,/id="self-login"/);
 });

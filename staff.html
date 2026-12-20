@@ -63,6 +63,25 @@
     .staff-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .staff-order-help{font-size:.8rem;color:var(--ink-3);margin:-4px 0 12px}
     @media(max-width:480px){.staff-grid{grid-template-columns:1fr}}
+
+    .staff-tip{color:var(--ink-3);line-height:1.6;margin:8px 0 16px;overflow-wrap:anywhere}
+    .role-card{min-width:0;overflow-wrap:anywhere}
+    .role-name{color:var(--ink,#f6f8fc)}
+    .coach-portrait{width:68px;height:68px;object-fit:cover;border-radius:12px;float:right;margin:0 0 8px 10px}
+    .role-card::after{content:"";display:block;clear:both}
+    .modal{box-sizing:border-box;min-width:0;max-width:100%;color:var(--ink,#f6f8fc)}
+    .modal .form-group,.modal fieldset{min-width:0;box-sizing:border-box}
+    .modal .form-control{box-sizing:border-box;width:100%;min-width:0;font-size:16px}
+    .modal ol,.modal ul{padding-inline-start:1.65em;margin-inline:0}
+    .modal summary{cursor:pointer;min-height:44px;overflow-wrap:anywhere}
+    .modal .contact-check{line-height:1.45;align-items:flex-start}
+    .modal .contact-check input{margin-top:4px}
+    .modal-btns .btn{min-height:44px;white-space:normal}
+    #m-photo-preview{width:100px;height:100px;object-fit:cover;border-radius:12px;margin:8px 0}
+    #m-photo-preview[hidden]{display:none!important}
+    #photo-status,#publish-status,#publication-state{display:block;overflow-wrap:anywhere;line-height:1.5}
+    .staff-tools .btn{flex:1 1 150px}
+    @media(max-width:480px){.modal-bg{padding:8px}.modal{padding:16px}.modal-btns .btn{flex:1 1 100%}.role-actions .act-edit{min-height:44px}}
   </style>
 </head>
 <body>
@@ -86,30 +105,8 @@
     <div class="staff-tools">
       <button class="btn btn-primary" onclick="openAdd('coach')">＋ コーチを追加</button>
       <a class="btn btn-outline" href="coach-contact.html" target="_blank" rel="noopener">公開ページを見る</a>
-      <a class="btn btn-outline" href="coach-directory-editor.html">共有・公開の管理</a>
     </div>
-    <details id="self-profile" class="self-profile">
-      <summary>自分の連絡先・顔写真を公開する</summary>
-      <p>本人のGoogleアカウントで認証し、公開する内容を保存します。公開ページのURLを知る人が閲覧できます。</p>
-      <button type="button" class="btn btn-primary" id="self-login">Googleで本人確認</button>
-      <button type="button" class="btn btn-outline" id="self-redirect">画面を切り替えて認証</button>
-      <button type="button" class="btn btn-outline" id="self-logout" hidden>認証を終了</button>
-      <p id="self-status" role="status" aria-live="polite"></p>
-      <form id="self-form" hidden>
-        <label>公開する名前<input class="form-control" id="self-name" maxlength="60" required></label>
-        <label>担当・役職<input class="form-control" id="self-role" maxlength="40" required placeholder="例：6年担当"></label>
-        <label>電話番号（任意）<input class="form-control" id="self-phone" type="tel" autocomplete="tel"></label>
-        <label>LINEの友だち追加URL（任意）<input class="form-control" id="self-line" type="url" placeholder="https://lin.ee/..."></label>
-        <label>顔写真（任意）<input class="form-control" id="self-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
-        <img id="self-preview" alt="公開する顔写真のプレビュー" hidden>
-        <button type="button" class="btn btn-outline" id="self-remove-photo">写真を外す</button>
-        <label class="contact-check"><input type="checkbox" id="self-photo-consent"> 顔写真の公開に同意する</label>
-        <label class="contact-check"><input type="checkbox" id="self-consent" required> 入力した内容の公開に同意する</label>
-        <button type="submit" class="btn btn-primary" id="self-save">自分のプロフィールを公開保存</button>
-        <button type="button" class="btn btn-outline" id="self-delete">自分の公開を取り消す</button>
-      </form>
-      <p><a class="btn btn-outline" href="coach-contact.html" target="_blank" rel="noopener">公開ページを見る</a></p>
-    </details>
+    <p class="staff-tip">コーチの「編集」から顔写真・電話・LINEを入力し、公開したい項目を選んで保存できます。Googleログイン画面は不要です。</p>
     <p class="staff-order-help">矢印ボタンで順番を変更できます。変更はクラウドに保存されます。</p>
     <div class="staff-grid" id="coach-list"></div>
   </div>
@@ -141,14 +138,23 @@
       <small>画面の名称は端末やLINEの版で異なる場合があります。リンクを知る人は友だち追加できるため、本人に公開の了解を確認してください。</small>
       <a href="https://help.line.me/line/smartphone/?contentId=200000585&amp;lang=ja" target="_blank" rel="noopener noreferrer">LINE公式の説明を見る</a>
     </details>
+    <div class="form-group" id="coach-photo-field" style="display:none">
+      <label class="form-label" for="m-photo">顔写真（任意）</label>
+      <input class="form-control" id="m-photo" type="file" accept="image/jpeg,image/png,image/webp">
+      <img id="m-photo-preview" alt="顔写真のプレビュー" hidden>
+      <button type="button" class="btn btn-outline" id="m-photo-remove">写真を外す</button>
+      <small>写真は担当フォルダの利用者にも共有されます。本人の了解を確認してください。</small>
+      <small id="photo-status" role="status"></small>
+    </div>
     <fieldset id="contact-consent" class="form-group" style="display:none;border:1px solid #607797;border-radius:12px;padding:12px">
       <legend>連絡先を他チームに知らせる</legend>
       <p>本人が公開に同意した項目にチェックしてください。URLを知る人が閲覧できます。</p>
       <label class="contact-check"><input type="checkbox" id="share-phone"> 電話番号を公開してよい</label>
       <label class="contact-check"><input type="checkbox" id="share-line"> LINEを公開してよい</label>
+      <label class="contact-check"><input type="checkbox" id="share-photo"> 顔写真を公開してよい</label>
       <p id="publication-state" role="status" aria-live="polite">公開状態を確認しています。</p>
       <p id="publish-status" role="status" aria-live="polite"></p>
-      <small>チェックした項目を公開します。公開には権限のあるGoogleアカウントが必要です。チェックなしでは担当情報だけを保存します。</small>
+      <small>チェックした項目だけを公開します。公開ページのURLを知る人が閲覧できます。チェックなしでは担当情報だけを保存します。</small>
       <a href="coach-contact.html" target="_blank" rel="noopener">公開ページを確認</a>
       <button type="button" class="btn btn-outline" id="unpublish-contact" hidden>公開を取り消す</button>
     </fieldset>
@@ -210,6 +216,7 @@ function renderCoach(){
   list.innerHTML=_coachData.map(function(s,index){
     return '<div class="role-card">'
       +'<div class="role-label">'+escH(s.role)+'</div>'
+      +(window.SMCStaffPhoto&&window.SMCStaffPhoto.valid(s.photo)?'<img class="coach-portrait" alt="顔写真" src="'+escH(s.photo)+'">':'')
       +'<div class="role-name">'+escH(withTitle("coach",s.name))+'</div>'
       +(s.phone?renderCoachPhone(s.phone):"")
       +(s.note?'<div class="role-sub">'+renderCoachNote(s.note)+'</div>':"")
@@ -249,10 +256,13 @@ function showCoachQualification(type){
   document.getElementById("coach-qualification-field").style.display=isCoach?"block":"none";
   document.getElementById("coach-phone-field").style.display=isCoach?"block":"none";
   document.getElementById("coach-line-field").style.display=isCoach?"block":"none";
+  document.getElementById("coach-photo-field").style.display=isCoach?"block":"none";
+  if(window.SMCStaffPhoto)window.SMCStaffPhoto.load((isCoach&&_coachData.find(function(r){return r.id===editId;})||{}).photo||"");
   document.getElementById("line-help").style.display=isCoach?"block":"none";
   document.getElementById("contact-consent").style.display=isCoach?"block":"none";
   document.getElementById("share-phone").checked=false;
   document.getElementById("share-line").checked=false;
+  document.getElementById("share-photo").checked=false;
   document.getElementById("publish-status").textContent="";
   document.getElementById("publish-contact").textContent="担当情報を保存";
   if(isCoach && window.SMCContactUI)window.SMCContactUI.inspect(editId);
@@ -334,7 +344,7 @@ async function saveStaff(keepOpen){
   var role=document.getElementById("m-role").value.trim();
   if(!role){alert("役職・担当を入力してください");return;}
   var entry={
-    id: editId||("s"+Date.now()),
+    id: editId||("s"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now())),
     role: role,
     name: document.getElementById("m-name").value.trim(),
     note: document.getElementById("m-note").value.trim(),
@@ -349,6 +359,9 @@ async function saveStaff(keepOpen){
       }catch(_){alert("LINEの友だち追加URLを確認してください。");return;}
     }
     entry.qualifications=document.getElementById("m-qualifications").value.trim();
+    entry.photo=window.SMCStaffPhoto?window.SMCStaffPhoto.get():"";
+    var previous=_coachData.find(function(row){return row.id===entry.id;});
+    if(previous)entry=Object.assign({},previous,entry);
     var editing=Boolean(editId);
     if(!await changeCoachRoster(function(rows){
       if(!editing)return rows.concat(entry);
@@ -397,6 +410,6 @@ function closeModal(){document.getElementById("modal").classList.remove("open");
 document.getElementById("modal").addEventListener("click",function(e){if(e.target.id==="modal")closeModal();});
 function escH(s){return escapeHtml(s);}
 </script>
-<script src="coach-directory.js"></script><script src="staff-contact-publish.js"></script><script src="coach-self-profile.js"></script>
+<script src="coach-directory.js"></script><script src="staff-photo.js"></script><script src="staff-contact-publish.js"></script>
 </body>
 </html>
