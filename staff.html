@@ -31,7 +31,17 @@
     .role-phone:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:4px}
     .role-qualification{margin-top:6px;color:var(--cyan);white-space:normal}
     .role-qualification strong{font-weight:900}
-    .role-actions{display:flex;gap:6px;margin-top:8px;justify-content:flex-end}
+    .role-actions{display:flex;gap:8px;margin-top:12px;justify-content:flex-start;flex-wrap:wrap}
+    .role-actions .act-btn{min-height:44px;font-size:.9rem}
+    .role-actions .act-edit{flex:1;min-width:90px}
+    .staff-tools{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+    .staff-tools .btn{min-height:46px;white-space:normal;text-align:center}
+    .contact-check{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 0;cursor:pointer}
+    .contact-check input{width:22px;height:22px;flex:none}
+    #unpublish-contact[hidden]{display:none!important}
+    #publish-status,#publication-state{overflow-wrap:anywhere;line-height:1.6}
+    #contact-consent a{display:inline-flex;align-items:center;min-height:44px}
+    #contact-consent[style*="display:none"]{display:none!important}
     .act-btn{border:1px solid;border-radius:6px;padding:4px 10px;font-size:.7rem;font-weight:700;cursor:pointer;background:none;transition:.15s}
     .act-move{color:var(--ink-2);border-color:var(--line-2);min-width:44px;min-height:44px;font-size:1rem;padding:4px 8px}
     .act-move:hover:not(:disabled){color:#fff;border-color:var(--cyan);background:rgba(0,212,255,.1)}
@@ -68,10 +78,11 @@
 
   <!-- コーチ -->
   <div class="staff-section active" id="sec-coach">
-    <div style="display:flex;gap:8px;margin-bottom:14px">
+    <div class="staff-tools">
       <button class="btn btn-primary" onclick="openAdd('coach')">＋ コーチを追加</button>
+      <a class="btn btn-outline" href="coach-contact.html" target="_blank" rel="noopener">公開ページを見る</a>
+      <a class="btn btn-outline" href="coach-directory-editor.html">共有・公開の管理</a>
     </div>
-    <p><a class="btn btn-outline" href="coach-directory-editor.html">連絡先の公開・他チームへの共有</a></p>
     <p class="staff-order-help">矢印ボタンで順番を変更できます。変更はクラウドに保存されます。</p>
     <div class="staff-grid" id="coach-list"></div>
   </div>
@@ -97,7 +108,7 @@
     <div class="form-group" id="coach-phone-field" style="display:none"><label class="form-label" for="m-phone">電話番号（任意・タップで発信）</label>
       <input class="form-control" id="m-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="例：090-1234-5678"></div>
     <div class="form-group" id="coach-line-field" style="display:none"><label class="form-label" for="m-line">LINEの友だち追加URL（任意）</label>
-      <input class="form-control" id="m-line" type="url" placeholder="https://lin.ee/..."><small>公開は本人の了解後、連絡先の公開設定から行います。</small></div>
+      <input class="form-control" id="m-line" type="url" placeholder="https://lin.ee/..."><small>下の公開項目を選んで保存すると、公開ページへの反映を確認します。</small></div>
     <details class="form-group" id="line-help" style="display:none"><summary>LINEのURLのコピー方法</summary>
       <ol><li>LINEアプリの「ホーム」から右上の友だち追加を開き、「QRコード」→「マイQRコード」を選びます。</li><li>「リンクをコピー」をタップします。</li><li>上のLINE URL欄を長押しして「ペースト」します。</li></ol>
       <small>画面の名称は端末やLINEの版で異なる場合があります。リンクを知る人は友だち追加できるため、本人に公開の了解を確認してください。</small>
@@ -105,12 +116,14 @@
     </details>
     <fieldset id="contact-consent" class="form-group" style="display:none;border:1px solid #607797;border-radius:12px;padding:12px">
       <legend>連絡先を他チームに知らせる</legend>
-      <p>公開した項目は連絡先ページのURLを知る人が閲覧できます。本人が了解した項目だけ選んでください。</p>
-      <label style="display:block;padding:6px 0"><input type="checkbox" id="share-phone"> 電話番号を知らせてよい</label>
-      <label style="display:block;padding:6px 0"><input type="checkbox" id="share-line"> LINEを知らせてよい</label>
-      <button type="button" class="btn btn-primary" id="publish-contact">保存して連絡先を知らせる</button>
+      <p>本人が公開に同意した項目にチェックしてください。URLを知る人が閲覧できます。</p>
+      <label class="contact-check"><input type="checkbox" id="share-phone"> 電話番号を公開してよい</label>
+      <label class="contact-check"><input type="checkbox" id="share-line"> LINEを公開してよい</label>
+      <p id="publication-state" role="status" aria-live="polite">公開状態を確認しています。</p>
       <p id="publish-status" role="status" aria-live="polite"></p>
-      <small>通常の「保存」では公開しません。公開には権限のあるGoogleアカウントでの認証が必要です。</small>
+      <small>チェックした項目を公開します。公開には権限のあるGoogleアカウントが必要です。チェックなしでは担当情報だけを保存します。</small>
+      <a href="coach-contact.html" target="_blank" rel="noopener">公開ページを確認</a>
+      <button type="button" class="btn btn-outline" id="unpublish-contact" hidden>公開を取り消す</button>
     </fieldset>
     <div class="form-group" id="coach-qualification-field" style="display:none"><label class="form-label" for="m-qualifications">保有資格（任意）</label>
       <textarea class="form-control" id="m-qualifications" rows="3" placeholder="例：JFA公認D級、サッカー4級審判員&#10;複数ある場合は1行ずつ入力できます"></textarea></div>
@@ -119,7 +132,7 @@
     <div class="modal-btns">
       <button class="btn btn-outline btn-sm" id="del-btn" style="color:var(--red);border-color:rgba(255,68,102,.4);display:none" onclick="deleteStaff()">🗑 削除</button>
       <button class="btn btn-outline" onclick="closeModal()">キャンセル</button>
-      <button class="btn btn-primary" onclick="saveStaff()">💾 保存</button>
+      <button type="button" class="btn btn-primary" id="publish-contact">担当情報を保存</button>
     </div>
   </div>
 </div>
@@ -214,6 +227,8 @@ function showCoachQualification(type){
   document.getElementById("share-phone").checked=false;
   document.getElementById("share-line").checked=false;
   document.getElementById("publish-status").textContent="";
+  document.getElementById("publish-contact").textContent="担当情報を保存";
+  if(isCoach && window.SMCContactUI)window.SMCContactUI.inspect(editId);
 }
 
 function renderCoachPhone(phone){
@@ -287,7 +302,7 @@ function openEdit(type,id){
   showCoachQualification(type);
   document.getElementById("modal").classList.add("open");
 }
-async function saveStaff(){
+async function saveStaff(keepOpen){
   var type=document.getElementById("m-type").value;
   var role=document.getElementById("m-role").value.trim();
   if(!role){alert("役職・担当を入力してください");return;}
@@ -319,7 +334,8 @@ async function saveStaff(){
     dbSave("staff/parent",_parentData,KEY_P,null);
     renderParent();
   }
-  closeModal();
+  if(keepOpen && type==="coach")editId=entry.id;
+  if(!keepOpen)closeModal();
   return entry;
 }
 async function deleteStaff(){
