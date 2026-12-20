@@ -69,7 +69,7 @@ form.onsubmit=async e=>{
  const p=SMCDirectory.phoneUrl(phone),l=SMCDirectory.lineUrl(line);
  if(!name||!role||(!p&&!l&&!photo)||(phone&&!p)||(line&&!l))return say('名前・担当と、電話・LINE・写真の内容を確認してください。');
  if(!$('self-consent').checked|| (photo&&!$('self-photo-consent').checked))return say('公開する内容と顔写真について同意を確認してください。');
- const entry={name:name.slice(0,60),role:role.slice(0,40),phone:p,line:l};if(photo)entry.photo=photo;
+ const entry={name:name.slice(0,60),role:role.slice(0,40),phone:p,line:l,ownerUid:user.uid};if(photo)entry.photo=photo;
  const uid=user.uid;$('self-save').disabled=true;
  try{
   await db.ref('coachPublicDirectory/'+uid).set(entry);
