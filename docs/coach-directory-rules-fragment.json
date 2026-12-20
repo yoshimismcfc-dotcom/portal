@@ -1,18 +1,17 @@
 {
-  "coachDirectoryMembers": {
-    ".read": false,
-    ".write": false
-  },
   "coachPublicDirectory": {
     ".read": true,
     "$id": {
-      ".write": "auth != null && (auth.token.coachDirectoryEditor === true || (auth.uid === $id && root.child('coachDirectoryMembers').child(auth.uid).val() === true && auth.token.firebase.sign_in_provider === 'google.com'))",
-      ".validate": "newData.hasChildren(['role', 'name'])",
+      ".write": "auth != null && (auth.token.coachDirectoryEditor === true || (!data.exists() && newData.child('ownerUid').val() === auth.uid) || (data.child('ownerUid').val() === auth.uid && (!newData.exists() || newData.child('ownerUid').val() === auth.uid)))",
+      ".validate": "newData.hasChildren(['role','name','ownerUid'])",
       "role": {
         ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
       },
       "name": {
         ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+      },
+      "ownerUid": {
+        ".validate": "newData.isString() && newData.val().length <= 128 && newData.val().matches(/^[A-Za-z0-9_-]+$/)"
       },
       "phone": {
         ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^tel:(0[0-9]{9,10}|[+]81[0-9]{9,10})$/))"

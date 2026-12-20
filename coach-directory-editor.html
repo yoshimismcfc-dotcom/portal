@@ -1,25 +1,22 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>コーチ連絡先の公開設定｜吉見SMC</title>
-<link rel="stylesheet" href="common.css"><script src="firebase-config.js"></script><script src="common.js"></script>
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>連絡先の共有｜吉見SMC</title>
+<link rel="stylesheet" href="common.css"><script src="common.js"></script>
 <style>
-main{box-sizing:border-box;max-width:760px;margin:auto;padding:16px}
-main section,main article{background:var(--surface-lt,#192d4c);color:var(--ink,#f7f9fc);border:1px solid var(--line-2,#59708e);border-radius:12px;padding:16px;margin:14px 0}
-main label{display:block;margin:10px 0}
-main input:not([type=checkbox]),main select,main button{font:inherit;width:100%;padding:10px;min-height:46px;border:1px solid #8498b3;border-radius:8px;background:#0e1c33;color:white}
-main button{font-weight:700;background:#ff981d;color:#17243a;cursor:pointer;margin:6px 0}
-main button.secondary{background:#263e61;color:white}
-main button:disabled{opacity:.55}main input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
-main img{background:white;max-width:160px}main output{display:block;overflow-wrap:anywhere}
-main a{display:inline-flex;align-items:center;min-height:44px}main details{margin:12px 0}main summary{cursor:pointer;font-weight:700}
-</style></head><body><header class="site-header"></header><main><h1>コーチ連絡先の公開設定</h1>
-<section><p>担当フォルダの編集画面で、本人が了解した電話・LINEを選び「保存して公開する」を押してください。</p></section>
-<section><h2>連絡先ページを共有</h2><p><a href="coach-contact.html" target="_blank" rel="noopener">公開ページを確認</a></p><button type="button" id="share">他チームに共有する</button><output id="shareStatus" aria-live="polite"></output><details><summary>QRコードを表示・保存</summary><img src="coach-contact-qr.svg" alt="連絡先ページのQRコード"><p><a href="coach-contact-qr.svg" download>QRコードを保存</a></p></details></section>
-<section><h2>公開担当者の認証</h2><p>公開設定の変更には、管理者が公開権限を付与したGoogleアカウントが必要です。</p><button id="signIn" type="button">Googleで認証する</button><button id="signOut" class="secondary" type="button" hidden>認証を終了</button><output id="authStatus" aria-live="polite"></output></section>
-<section><h2>LINE URLのコピー方法</h2><details><summary>スマホでの操作を見る</summary><ol><li>LINEの友だち追加から「QRコード」→「マイQRコード」を開きます。</li><li>「リンクをコピー」を押します。</li><li>担当フォルダのLINE URL欄に貼り付けます。</li></ol><a href="https://help.line.me/line/smartphone/?contentId=200000585&amp;lang=ja" target="_blank" rel="noopener noreferrer">LINE公式の説明を見る</a></details></section>
-<section><h2>担当フォルダから選ぶ</h2><output id="status" aria-live="polite">接続しています…</output><label>担当者<select id="person" disabled><option value="">選択してください</option></select></label>
-<form id="form" hidden>
-<p id="identity"></p>
-<label>電話番号<input id="phone" type="tel" autocomplete="off"></label><label><input id="phoneConsent" type="checkbox"> 電話番号の公開について本人が了解した</label>
-<label>LINEの友だち追加URL<input id="line" type="url" placeholder="https://line.me/... または https://lin.ee/..." autocomplete="off"></label><label><input id="lineConsent" type="checkbox"> LINE URLの公開について本人が了解した</label>
-<button type="submit" id="publish">選択した連絡先を公開する</button><button type="button" class="secondary" id="revoke">この担当者の公開を取り消す</button>
-</form></section><small>公開を取り消しても、第三者が保存した情報は回収できません。権限エラーの場合は管理者による公開用データベースの設定確認が必要です。</small></main>
-<script src="coach-directory.js"></script><script src="coach-contact-share.js"></script><script src="coach-directory-editor.js"></script></body></html>
+main{box-sizing:border-box;max-width:680px;margin:auto;padding:16px}
+main section{box-sizing:border-box;background:var(--surface-lt,#192d4c);border:1px solid var(--line-2,#59708e);border-radius:14px;padding:16px;margin:14px 0;overflow-wrap:anywhere}
+main .btn,main button{min-height:46px;white-space:normal;width:100%;margin:6px 0}
+main img{max-width:160px;background:white}main summary{min-height:44px;cursor:pointer}
+main output{display:block;overflow-wrap:anywhere}main ol{padding-inline-start:1.7em}
+</style></head><body><header class="site-header"></header>
+<main><a class="back-btn" href="staff.html">担当フォルダへ戻る</a>
+<h1>コーチ連絡先の共有</h1>
+<section><h2>連絡先・写真を編集</h2><p>担当フォルダでコーチの「編集」を押し、公開してよい項目を選んで保存してください。</p>
+<a class="btn btn-primary" href="staff.html">担当フォルダを開く</a></section>
+<section><h2>他チームに共有</h2><p>本人が公開に同意した情報を掲載したページを共有します。</p>
+<a class="btn btn-outline" href="coach-contact.html">公開ページを見る</a>
+<button class="btn btn-primary" type="button" id="share">共有する</button><output id="shareStatus" aria-live="polite"></output>
+<details><summary>QRコードを表示・保存</summary><img src="coach-contact-qr.svg" alt="連絡先ページのQRコード"><p><a href="coach-contact-qr.svg" download>QRコードを保存</a></p></details></section>
+<section><h2>LINEのURLをコピー</h2><details><summary>スマホでの操作を見る</summary><ol><li>LINEの友だち追加から「QRコード」→「マイQRコード」を開きます。</li><li>「リンクをコピー」を押します。</li><li>担当フォルダのLINE URL欄に貼り付けます。</li></ol>
+<a href="https://help.line.me/line/smartphone/?contentId=200000585&amp;lang=ja" target="_blank" rel="noopener noreferrer">LINE公式の説明を見る</a></details></section>
+</main><script src="coach-contact-share.js"></script></body></html>
