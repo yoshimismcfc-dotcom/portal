@@ -74,8 +74,18 @@
     .modal .form-control{box-sizing:border-box;width:100%;min-width:0;font-size:16px}
     .modal ol,.modal ul{padding-inline-start:1.65em;margin-inline:0}
     .modal summary{cursor:pointer;min-height:44px;overflow-wrap:anywhere}
-    .modal .contact-check{line-height:1.45;align-items:flex-start}
-    .modal .contact-check input{margin-top:4px}
+    #contact-consent{display:block;min-inline-size:0;margin:16px 0;padding:14px;border:1px solid var(--line-2);border-radius:12px}
+    #contact-consent[style*="display:none"]{display:none!important}
+    #contact-consent legend{max-width:100%;padding:0 5px;font-weight:800;line-height:1.4}
+    #contact-consent p,#contact-consent small{margin:8px 0;line-height:1.55}
+    .modal #contact-consent .contact-check{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:10px;min-height:44px;margin:4px 0;padding:6px 0;line-height:1.4}
+    .modal #contact-consent .contact-check input{width:22px!important;height:22px!important;min-height:22px!important;min-width:22px!important;margin:0!important;padding:0;justify-self:center;align-self:center}
+    #coach-photo-field .photo-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+    #coach-photo-field .photo-actions .btn{min-height:44px}
+    #coach-photo-field small{display:block;margin:6px 0;line-height:1.55}
+    #m-photo{display:block;max-width:100%;width:100%;min-width:0;font-size:16px;line-height:1.4;padding:8px;overflow:hidden}
+    #m-photo::file-selector-button{font:inherit;min-height:36px;border:1px solid var(--line-2);border-radius:8px;padding:4px 10px;margin-right:8px;cursor:pointer}
+    #contact-consent a{margin:6px 0;overflow-wrap:anywhere}
     .modal-btns .btn{min-height:44px;white-space:normal}
     #m-photo-preview{width:100px;height:100px;object-fit:cover;border-radius:12px;margin:8px 0}
     #m-photo-preview[hidden]{display:none!important}
@@ -142,11 +152,11 @@
       <label class="form-label" for="m-photo">顔写真（任意）</label>
       <input class="form-control" id="m-photo" type="file" accept="image/jpeg,image/png,image/webp">
       <img id="m-photo-preview" alt="顔写真のプレビュー" hidden>
-      <button type="button" class="btn btn-outline" id="m-photo-remove">写真を外す</button>
+      <div class="photo-actions"><button type="button" class="btn btn-outline" id="m-photo-remove">写真を外す</button></div>
       <small>写真は担当フォルダの利用者にも共有されます。本人の了解を確認してください。</small>
       <small id="photo-status" role="status"></small>
     </div>
-    <fieldset id="contact-consent" class="form-group" style="display:none;border:1px solid #607797;border-radius:12px;padding:12px">
+    <fieldset id="contact-consent" class="form-group" style="display:none">
       <legend>連絡先を他チームに知らせる</legend>
       <p>本人が公開に同意した項目にチェックしてください。URLを知る人が閲覧できます。</p>
       <label class="contact-check"><input type="checkbox" id="share-phone"> 電話番号を公開してよい</label>
