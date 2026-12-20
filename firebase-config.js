@@ -28,6 +28,13 @@ function onFirebaseReady(cb){
 }
 
 (function(){
+  if(!document.currentScript || !document.currentScript.src) return;
+  var helper=document.createElement("script");
+  helper.src=new URL("smc-private-access.js",document.currentScript.src).href;
+  document.head.appendChild(helper);
+})();
+
+(function(){
   var scripts = [
     "https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js",
     "https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js",
@@ -155,6 +162,7 @@ function dbListen(path, callback, localKey, fallback){
       record.applyCloud(snap.val(), "listener");
     }, function(err){
       console.error("[SMC Portal] dbListen error:", path, err);
+      if(window.SMCPrivateAccess && SMCPrivateAccess.denied(err)) SMCPrivateAccess.show();
       var local = readLocalResult(localKey, fallback);
       callback(local.has ? local.value : fallback, {source:local.has ? "local-error" : "error", authoritative:false});
     });
