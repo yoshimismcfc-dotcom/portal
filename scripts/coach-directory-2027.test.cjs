@@ -22,7 +22,7 @@ test('staff publication uses device session and requires explicit consent',async
  const auth={currentUser:null,onAuthStateChanged(fn){queueMicrotask(fn);return ()=>{};},async signInAnonymously(){this.currentUser={uid:'device1'};return {user:this.currentUser};}};
  const context={document:{getElementById:el},SMCDirectory:directory,confirm:()=>true,URL,
   fetch:async()=>({ok:true,json:async()=>writes.at(-1)?.data||null}),
-  window:{FIREBASE_AUTH:auth,FIREBASE_DB:{ref:path=>({set:async data=>writes.push({path,data})})},SMCStaffPhoto:{get:()=>'',isPending:()=>false}},
+  setTimeout,clearTimeout,window:{FIREBASE_AUTH:auth,FIREBASE_DB:{ref:path=>({set:async data=>writes.push({path,data}),once:async()=>({val:()=>writes.findLast(w=>w.path===path)?.data||null})})},SMCStaffPhoto:{get:()=>'',isPending:()=>false}},
   saveStaff:async()=>{saves++;return {id:'s1'};}};
  vm.runInNewContext(fs.readFileSync('staff-contact-publish.js','utf8'),context);
  el('m-type').value='coach';el('m-role').value='担当';el('m-name').value='テスト';el('m-phone').value='09012345678';el('m-line').value='https://lin.ee/example';
