@@ -47,6 +47,7 @@ test('self publishing requires consent and writes only the authenticated user pa
  await submit();assert.equal(writes.length,0);
  el('self-consent').checked=true;await submit();
  assert.equal(writes[0].path,'coachPublicDirectory/coach-uid');assert.equal(writes[0].data.line,'https://lin.ee/example');
+ assert.equal(writes[0].data.ownerUid,user.uid);
  assert.match(el('self-status').textContent,/反映を確認/);
 });
 test('portrait uploads are bounded and public rules bind updates to the device owner',()=>{
