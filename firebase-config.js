@@ -45,10 +45,40 @@ function onFirebaseReady(cb){
       if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       FIREBASE_DB = firebase.database();
       FIREBASE_AUTH = authAvailable && typeof firebase.auth === "function" ? firebase.auth() : null;
-      FIREBASE_READY = true;
-      FIREBASE_CALLBACKS.forEach(function(cb){ cb(FIREBASE_DB); });
-      FIREBASE_CALLBACKS = [];
-      console.log("[SMC Portal] Firebase ready");
+      // Restore the existing device session before listeners start. Anonymous
+      // authentication requires no Google login screen.
+      var ready = function(){
+        FIREBASE_READY = true;
+        FIREBASE_CALLBACKS.forEach(function(cb){ cb(FIREBASE_DB); });
+        FIREBASE_CALLBACKS = [];
+        console.log("[SMC Portal] Firebase ready");
+      };
+      if(!FIREBASE_AUTH){ ready(); return; }
+      var settled = false, unsubscribe = function(){};
+      var deviceOptIn = false;
+      try{
+        if(location.pathname.endsWith('/device-access.html')){
+          localStorage.setItem('smcDeviceAccessOptIn','1');
+        }
+        deviceOptIn = localStorage.getItem('smcDeviceAccessOptIn') === '1';
+      }catch(e){
+        deviceOptIn = location.pathname.endsWith('/device-access.html');
+      }
+      var finish = function(){
+        if(settled) return;
+        settled = true;
+        clearTimeout(timer);
+        unsubscribe();
+        ready();
+      };
+      var timer = setTimeout(finish, 8000);
+      unsubscribe = FIREBASE_AUTH.onAuthStateChanged(function(user){
+        if(user || !deviceOptIn){ finish(); return; }
+        FIREBASE_AUTH.signInAnonymously().then(finish, function(error){
+          console.warn("[SMC Portal] Device session unavailable:", error.code);
+          finish();
+        });
+      }, finish);
     }catch(e){
       FIREBASE_FAILED = true;
       console.error("[SMC Portal] Firebase init error:", e);
