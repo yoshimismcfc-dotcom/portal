@@ -13,8 +13,8 @@
       ['持ち物', input.items], ['回答期限', input.deadline]
     ].filter(pair => clean(pair[1])).map(pair => pair[0] + '：' + clean(pair[1]));
     const body = [title ? '【' + title + '】' : '', common, ...details].filter(Boolean).join('\n');
-    const parent = [body, clean(input.parent)].filter(Boolean).join('\n\n');
-    const coach = [body, clean(input.coach) ? '【コーチ向け補足】\n' + clean(input.coach) : ''].filter(Boolean).join('\n\n');
+    const parent = [body ? '保護者の皆さま、お疲れさまです。' : '', body, clean(input.parent)].filter(Boolean).join('\n\n');
+    const coach = [body ? 'コーチの皆さま、お疲れさまです。' : '', body, clean(input.coach) ? '【コーチ向け補足】\n' + clean(input.coach) : ''].filter(Boolean).join('\n\n');
     return {parent, coach};
   }
   function shareUrl(message) {
