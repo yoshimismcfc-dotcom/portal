@@ -8,10 +8,26 @@ function updateLabel(){
  const coach=$('m-type').value==='coach';
  $('publish-contact').textContent=coach&&selected().some(Boolean)?'保存して公開する':'担当情報を保存';
 }
+function withTimeout(promise,ms,message){
+ let timer;
+ return Promise.race([promise,new Promise((_,reject)=>{
+  timer=setTimeout(()=>reject(Error(message)),ms);
+ })]).finally(()=>clearTimeout(timer));
+}
+async function cloud(){
+ if(!window.FIREBASE_DB||!window.FIREBASE_AUTH){
+  if(typeof onFirebaseReady!=='function')throw Error('クラウド接続を読み込めませんでした。');
+  await withTimeout(new Promise(resolve=>onFirebaseReady(resolve)),15000,'クラウド接続がタイムアウトしました。通信を確認してください。');
+ }
+ const auth=window.FIREBASE_AUTH,db=window.FIREBASE_DB;
+ if(!auth||!db)throw Error('認証機能を読み込めませんでした。通信を確認してください。');
+ return {auth,db};
+}
 async function readPublic(id){
- if(!/^[A-Za-z0-9_-]{1,120}$/.test(id))throw Error();
- const r=await fetch(base+encodeURIComponent(id)+'.json',{cache:'no-store'});
- if(!r.ok)throw Error();return r.json();
+ if(!/^[A-Za-z0-9_-]{1,120}$/.test(id))throw Error('担当者IDを確認してください。');
+ const {db}=await cloud();
+ const snap=await withTimeout(db.ref('coachPublicDirectory/'+id).once('value'),15000,'公開状態の確認がタイムアウトしました。');
+ return snap.val();
 }
 async function inspect(id){
  const n=++generation;$('unpublish-contact').hidden=true;
@@ -31,15 +47,31 @@ async function inspect(id){
 }
 // No Google dialog. Firebase creates a device-local anonymous session for write protection.
 async function deviceSession(){
- const auth=window.FIREBASE_AUTH,db=window.FIREBASE_DB;
- if(!auth||!db)throw Error('クラウド接続を読み込めませんでした。');
- await new Promise((resolve,reject)=>{const off=auth.onAuthStateChanged(()=>{off();resolve();},reject);});
+ const {auth,db}=await cloud();
+ await withTimeout(new Promise((resolve,reject)=>{
+  let off=()=>{};
+  off=auth.onAuthStateChanged(()=>{off();resolve();},reject);
+ }),15000,'公開用の接続がタイムアウトしました。');
  let user=auth.currentUser;
  if(!user){
-  try{user=(await auth.signInAnonymously()).user;}
-  catch(_){throw Error('公開用の接続が許可されていません。管理者による公開設定の確認が必要です。');}
+  try{user=(await withTimeout(auth.signInAnonymously(),15000,'匿名接続がタイムアウトしました。')).user;}
+  catch(e){
+   const code=String(e&&e.code||'');
+   if(code==='auth/operation-not-allowed')throw Error('匿名接続が無効です。管理者に連絡してください。');
+   if(code==='auth/network-request-failed')throw Error('通信できませんでした。接続を確認してください。');
+   throw Error(e.message||'公開用の接続を開始できませんでした。');
+  }
  }
+ if(!user||!user.uid)throw Error('公開用の接続を確認できませんでした。');
  return {db,uid:user.uid};
+}
+function publicationError(error){
+ const code=String(error&&error.code||'').toLowerCase();
+ if(code.includes('permission')||code.includes('denied')){
+  if(window.SMCPrivateAccess)SMCPrivateAccess.show();
+  return '公開権限がありません。別端末で公開した情報や旧登録は、管理者による所有者確認が必要です。';
+ }
+ return error&&error.message||'公開できませんでした。通信を確認してください。';
 }
 for(const [field,key] of [['m-phone','phone'],['m-line','line']]){
  $(field).addEventListener('input',()=>{$('share-'+key).checked=false;updateLabel();});
@@ -72,8 +104,8 @@ $('publish-contact').addEventListener('click',async()=>{
   const saved=await saveStaff(true);if(!saved)throw Error('担当情報を保存できませんでした。');
   const entry={role:role.slice(0,40),name:name.slice(0,60),phone,line,ownerUid:uid};
   if(photo)entry.photo=photo;
-  try{await db.ref('coachPublicDirectory/'+saved.id).set(entry);}
-  catch(_){throw Error('担当情報は保存しましたが、公開できませんでした。公開権限または保存端末の設定を確認してください。');}
+  try{await withTimeout(db.ref('coachPublicDirectory/'+saved.id).set(entry),20000,'公開保存の応答を確認できません。公開状態を更新してから再試行してください。');}
+  catch(e){throw Error('担当情報は保存しました。'+publicationError(e));}
   try{
    const p=await readPublic(saved.id);
    if(!p||p.name!==entry.name||p.role!==entry.role||(p.phone||'')!==phone||(p.line||'')!==line||(p.photo||'')!==photo)throw Error();
