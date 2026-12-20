@@ -93,8 +93,9 @@
     .staff-tools .btn{flex:1 1 150px}
     @media(max-width:480px){.modal-bg{padding:8px}.modal{padding:16px}.modal-btns .btn{flex:1 1 100%}.role-actions .act-edit{min-height:44px}}
   </style>
+  <link rel="stylesheet" href="contact-design.css">
 </head>
-<body>
+<body class="staff-page">
 <header class="site-header"></header>
 <main class="page-wrap">
   <a class="back-btn" href="index.html">ホームに戻る</a>
@@ -115,7 +116,7 @@
     <div class="staff-tools">
       <button class="btn btn-primary" onclick="openAdd('coach')">＋ コーチを追加</button>
       <a class="btn btn-outline" href="coach-contact.html" target="_blank" rel="noopener">公開ページを見る</a>
-      <a class="btn btn-outline" href="device-access.html">端末の接続確認</a>
+
     </div>
     <p class="staff-tip">コーチの「編集」から顔写真・電話・LINEを入力し、公開したい項目を選んで保存できます。Googleログイン画面は不要です。</p>
     <p class="staff-order-help">矢印ボタンで順番を変更できます。変更はクラウドに保存されます。</p>
@@ -141,9 +142,9 @@
     <div class="form-group"><label class="form-label">名前（敬称は自動でつきます）</label>
       <input class="form-control" id="m-name" placeholder="例：片山"></div>
     <div class="form-group" id="coach-phone-field" style="display:none"><label class="form-label" for="m-phone">電話番号（任意・タップで発信）</label>
-      <input class="form-control" id="m-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="例：090-1234-5678"></div>
+      <input class="form-control" id="m-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="例：090-1234-5678"><button type="button" class="contact-copy" data-copy-field="m-phone">番号をコピー</button></div>
     <div class="form-group" id="coach-line-field" style="display:none"><label class="form-label" for="m-line">LINEの友だち追加URL（任意）</label>
-      <input class="form-control" id="m-line" type="url" placeholder="https://lin.ee/..."><small>下の公開項目を選んで保存すると、公開ページへの反映を確認します。</small></div>
+      <input class="form-control" id="m-line" type="url" placeholder="https://lin.ee/..."><button type="button" class="contact-copy" data-copy-field="m-line">URLをコピー</button><small>下の公開項目を選んで保存すると、公開ページへの反映を確認します。</small></div>
     <details class="form-group" id="line-help" style="display:none"><summary>LINEのURLのコピー方法</summary>
       <ol><li>LINEアプリの「ホーム」から右上の友だち追加を開き、「QRコード」→「マイQRコード」を選びます。</li><li>「リンクをコピー」をタップします。</li><li>上のLINE URL欄を長押しして「ペースト」します。</li></ol>
       <small>画面の名称は端末やLINEの版で異なる場合があります。リンクを知る人は友だち追加できるため、本人に公開の了解を確認してください。</small>
@@ -230,6 +231,7 @@ function renderCoach(){
       +(window.SMCStaffPhoto&&window.SMCStaffPhoto.valid(s.photo)?'<img class="coach-portrait" alt="顔写真" src="'+escH(s.photo)+'">':'')
       +'<div class="role-name">'+escH(withTitle("coach",s.name))+'</div>'
       +(s.phone?renderCoachPhone(s.phone):"")
+      +(s.line&&window.SMCDirectory&&SMCDirectory.lineUrl(s.line)?'<div class="staff-phone-row"><a class="role-phone" target="_blank" rel="noopener noreferrer" href="'+escH(SMCDirectory.lineUrl(s.line))+'">LINEを開く</a><button type="button" class="contact-copy" data-copy-value="'+escH(SMCDirectory.lineUrl(s.line))+'">URLをコピー</button></div>':"")
       +(s.note?'<div class="role-sub">'+renderCoachNote(s.note)+'</div>':"")
       +(s.qualifications?'<div class="role-sub role-qualification"><strong>保有資格：</strong>'+escH(s.qualifications).replace(/\r?\n/g,"<br>")+'</div>':"")
       +'<div class="role-actions">'
@@ -280,12 +282,12 @@ function showCoachQualification(type){
 }
 
 function renderCoachPhone(phone){
-  var display=String(phone||"").trim();
+  var url=window.SMCDirectory?SMCDirectory.phoneUrl(phone):"";
+  var display=window.SMCDirectory?SMCDirectory.formatPhone(phone):String(phone||"").trim();
   if(!display)return "";
-  var dial=display.replace(/[\s().-]/g,"");
-  var safeDial=/^\+?\d+$/.test(dial)&&dial.replace(/\D/g,"").length>=3?dial:"";
-  if(!safeDial)return '<div class="role-sub">電話番号：'+escH(display)+'</div>';
-  return '<a class="role-phone" href="tel:'+safeDial+'" aria-label="電話をかける：'+escH(display)+'">📞 '+escH(display)+'</a>';
+  if(!url)return '<div class="role-sub">電話番号：'+escH(display)+'</div>';
+  return '<div class="staff-phone-row"><a class="role-phone" href="'+escH(url)+'">☎ '+escH(display)+'</a>'
+    +'<button type="button" class="contact-copy" data-copy-value="'+escH(display)+'">番号をコピー</button></div>';
 }
 
 function renderCoachNote(note){
@@ -345,7 +347,7 @@ function openEdit(type,id){
   document.getElementById("m-role").value=s.role||"";
   document.getElementById("m-name").value=s.name||"";
   document.getElementById("m-note").value=s.note||"";
-  document.getElementById("m-phone").value=s.phone||"";
+  document.getElementById("m-phone").value=window.SMCDirectory?SMCDirectory.formatPhone(s.phone):s.phone||"";
   document.getElementById("m-line").value=s.line||"";
   document.getElementById("m-qualifications").value=s.qualifications||"";
   showCoachQualification(type);
@@ -363,6 +365,10 @@ async function saveStaff(keepOpen){
   };
   if(type==="coach"){
     entry.phone=document.getElementById("m-phone").value.trim();
+    if(entry.phone&&window.SMCDirectory){
+      if(!SMCDirectory.phoneDigits(entry.phone)){alert("電話番号を確認してください。");return;}
+      entry.phone=SMCDirectory.formatPhone(entry.phone);
+    }
     entry.line=document.getElementById("m-line").value.trim();
     if(entry.line){
       try{
@@ -422,6 +428,7 @@ function closeModal(){document.getElementById("modal").classList.remove("open");
 document.getElementById("modal").addEventListener("click",function(e){if(e.target.id==="modal")closeModal();});
 function escH(s){return escapeHtml(s);}
 </script>
-<script src="coach-directory.js"></script><script src="staff-photo.js"></script><script src="staff-contact-publish.js"></script>
+<p id="copy-status" role="status"></p>
+<script src="coach-directory.js"></script><script src="contact-design.js"></script><script src="staff-photo.js"></script><script src="staff-contact-publish.js"></script>
 </body>
 </html>
