@@ -9,10 +9,10 @@ main button{font-weight:700;background:#ff981d;color:#17243a;cursor:pointer;marg
 main button.secondary{background:#263e61;color:white}
 main button:disabled{opacity:.55}main input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
 main img{background:white;max-width:160px}main output{display:block;overflow-wrap:anywhere}
-main details{margin:12px 0}main summary{cursor:pointer;font-weight:700}
+main a{display:inline-flex;align-items:center;min-height:44px}main details{margin:12px 0}main summary{cursor:pointer;font-weight:700}
 </style></head><body><header class="site-header"></header><main><h1>コーチ連絡先の公開設定</h1>
-<section><strong>公開前に本人の了解を確認してください</strong><p>公開ページはURLを知る人が閲覧できます。電話とLINEはそれぞれ本人が公開に同意した項目だけ掲載します。GitHubには連絡先を追加しません。</p></section>
-<section><h2>連絡先ページを共有</h2><p><a href="coach-contact.html" target="_blank" rel="noopener">公開ページを確認</a></p><button type="button" id="share">他チームに共有する</button><output id="shareStatus" aria-live="polite"></output><img src="coach-contact-qr.svg" alt="連絡先ページのQRコード"><p><a href="coach-contact-qr.svg" download>QRコードを保存</a></p></section>
+<section><p>担当フォルダの編集画面で、本人が了解した電話・LINEを選び「保存して公開する」を押してください。</p></section>
+<section><h2>連絡先ページを共有</h2><p><a href="coach-contact.html" target="_blank" rel="noopener">公開ページを確認</a></p><button type="button" id="share">他チームに共有する</button><output id="shareStatus" aria-live="polite"></output><details><summary>QRコードを表示・保存</summary><img src="coach-contact-qr.svg" alt="連絡先ページのQRコード"><p><a href="coach-contact-qr.svg" download>QRコードを保存</a></p></details></section>
 <section><h2>公開担当者の認証</h2><p>公開設定の変更には、管理者が公開権限を付与したGoogleアカウントが必要です。</p><button id="signIn" type="button">Googleで認証する</button><button id="signOut" class="secondary" type="button" hidden>認証を終了</button><output id="authStatus" aria-live="polite"></output></section>
 <section><h2>LINE URLのコピー方法</h2><details><summary>スマホでの操作を見る</summary><ol><li>LINEの友だち追加から「QRコード」→「マイQRコード」を開きます。</li><li>「リンクをコピー」を押します。</li><li>担当フォルダのLINE URL欄に貼り付けます。</li></ol><a href="https://help.line.me/line/smartphone/?contentId=200000585&amp;lang=ja" target="_blank" rel="noopener noreferrer">LINE公式の説明を見る</a></details></section>
 <section><h2>担当フォルダから選ぶ</h2><output id="status" aria-live="polite">接続しています…</output><label>担当者<select id="person" disabled><option value="">選択してください</option></select></label>
