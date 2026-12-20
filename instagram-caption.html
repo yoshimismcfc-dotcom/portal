@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Instagram投稿文｜吉見SMC FC</title>
+<link rel="stylesheet" href="common.css"><script src="common.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a30;color:white;font:16px/1.6 system-ui,sans-serif}main{max-width:740px;margin:auto;padding:16px}a{color:#a4dbff}section{background:#192b49;border:1px solid #526785;border-radius:15px;padding:16px;margin:16px 0}label{display:block;font-weight:bold;margin:12px 0 4px}input,textarea,select{width:100%;font:inherit;padding:10px;border:1px solid #7488a7;border-radius:8px;background:#0e1c33;color:white}textarea{min-height:120px}button,.btn{display:inline-block;font:inherit;font-weight:bold;padding:10px 14px;border:1px solid #8498b3;border-radius:9px;background:#274368;color:white;min-height:46px;text-decoration:none;cursor:pointer}.primary{background:#ff981d;color:#17243b}.hint{color:#c0cfe1;font-size:.9rem}.check{display:flex;gap:8px;align-items:center}.check input{width:22px;height:22px}output{display:block;color:#a9e2ff}
+</style></head><body><header class="site-header"></header><main>
+<a href="coach.html#coach-shared">← コーチ共有へ戻る</a>
+<h1>Instagram投稿文を作る</h1>
+<p>活動内容を入力して文章の下書きを作ります。写真の選択と投稿はInstagramアプリで行ってください。</p>
+<section><h2>投稿内容</h2>
+<label for="type">活動の種類</label><select id="type"><option value="match">試合</option><option value="practice">練習</option><option value="event">大会・行事</option><option value="other">その他</option></select>
+<label for="title">タイトル</label><input id="title" placeholder="例：U-9 吉見フェスティバル">
+<label for="place">会場（任意）</label><input id="place">
+<label for="highlights">活動の様子（任意）</label><textarea id="highlights" placeholder="例：最後まで声を掛け合ってプレーしました。"></textarea>
+<p class="hint">子どもの氏名、学校名、連絡先などは入力しないでください。</p>
+<button class="primary" id="generate">投稿文を作る</button></section>
+<section id="result" hidden><h2>確認して投稿</h2>
+<label for="caption">投稿文（編集できます）</label><textarea id="caption"></textarea>
+<p class="hint">写真の掲載同意を確認してください。他チームの子どもは同意が確認できない場合、写らない写真を選ぶか、顔を確実に隠してください。背番号や名札にも注意してください。</p>
+<label class="check"><input id="consent" type="checkbox">写真と文章の公開内容を確認した</label>
+<button id="copy" disabled>文章をコピー</button> <a class="btn" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagramを開く</a>
+<output id="status" aria-live="polite"></output>
+</section></main><script src="instagram-caption.js"></script><script>
+const $=id=>document.getElementById(id);
+$('generate').onclick=()=>{const s=SMCInstagramCaption.compose(Object.fromEntries(['type','title','place','highlights'].map(k=>[k,$(k).value])));if(!s){$('title').focus();return;}if(!$('result').hidden&&!confirm('投稿文を作り直しますか？'))return;$('caption').value=s;$('consent').checked=false;$('copy').disabled=true;$('result').hidden=false;$('result').scrollIntoView({behavior:'smooth'});};
+$('consent').onchange=()=>{$('copy').disabled=!$('consent').checked;};
+$('caption').oninput=()=>{$('consent').checked=false;$('copy').disabled=true;};
+$('copy').onclick=async()=>{if(!$('consent').checked)return;try{await navigator.clipboard.writeText($('caption').value);$('status').textContent='コピーしました。Instagramで写真を選び、文章を貼り付けてください。';}catch(_){$('caption').focus();$('caption').select();$('status').textContent='文章を選択しました。端末のコピー操作を使ってください。';}};
+</script></body></html>
