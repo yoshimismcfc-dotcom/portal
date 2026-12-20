@@ -21,6 +21,9 @@ function read(raw){
   const m=line.match(/^【([^】]+)】\s*[:：]?\s*(.*)$/)||line.match(/^\[([^\]]+)\]\s*[:：]?\s*(.*)$/)||line.match(/^([^：:]{1,16})[：:]\s*(.*)$/);
   if(m){label=m[1].trim();rest=m[2].trim();}else if(lookup.has(line))label=line;
   const key=lookup.get(label);
+  if(!key&&!out.title&&m&&/^【/.test(line)&&/開催概要$/.test(label)){
+   out.title=label.replace(/開催概要$/,'').trim();pending=null;continue;
+  }
   if(key){
    pending=null;
    if(key==='common'){other.push(label+(rest?'：'+rest:''));if(!rest)pending='common';continue;}
