@@ -1,0 +1,47 @@
+:root{--smc-navy:#101a2c;--smc-card:#192b47;--smc-line:#405674;--smc-orange:#ff9b28;--smc-muted:#b7c7dd;--smc-text:#f5f8ff}
+.contact-page *,.staff-page *{box-sizing:border-box}
+.contact-page{margin:0;background:radial-gradient(ellipse at top right,#263a58 0,transparent 42%),var(--smc-navy);color:var(--smc-text);font:16px/1.6 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Meiryo",sans-serif;min-height:100vh}
+.contact-shell{max-width:920px;margin:auto;padding:clamp(18px,4vw,40px) clamp(16px,4vw,32px) 48px}
+.contact-hero{display:flex;align-items:center;gap:16px;padding:8px 0 22px;border-bottom:1px solid var(--smc-line);margin-bottom:22px}
+.contact-logo{width:58px;height:58px;border-radius:14px;background:white;object-fit:contain;border:2px solid var(--smc-orange);padding:3px;flex:none}
+.contact-kicker{margin:0;color:var(--smc-orange);font-size:.75rem;font-weight:800;letter-spacing:.13em}
+.contact-hero h1{font-size:clamp(1.45rem,5vw,2.25rem);line-height:1.3;margin:2px 0;font-weight:800}
+.contact-intro,.contact-foot{color:var(--smc-muted);margin:8px 0 16px}
+#contacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px}
+.contact-card{min-width:0;background:var(--smc-card);border:1px solid var(--smc-line);border-radius:18px;padding:18px;box-shadow:0 8px 22px #0002}
+.contact-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.contact-card h2{font-size:1.35rem;line-height:1.35;margin:6px 0 0;overflow-wrap:anywhere}
+.contact-role{display:inline-block;color:#ffd18f;background:#493623;border-radius:20px;padding:3px 10px;font-size:.83rem;font-weight:700;overflow-wrap:anywhere}
+.contact-card .portrait{width:64px;height:64px;object-fit:cover;border-radius:14px;flex:none}
+.contact-row{border-top:1px solid var(--smc-line);padding:12px 0 0;margin-top:10px;min-width:0}
+.contact-label{font-size:.78rem;font-weight:700;color:var(--smc-muted);margin:0 0 3px}
+.contact-value{display:block;overflow-wrap:anywhere;word-break:break-word;font-size:1rem;color:var(--smc-text);margin:0 0 8px;user-select:text}
+.contact-actions{display:flex;flex-wrap:wrap;gap:8px}
+.contact-page .contact-action,.contact-page button,.staff-page .contact-copy{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 13px;border-radius:10px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;line-height:1.4}
+.contact-page .contact-action{background:var(--smc-orange);border:1px solid transparent;color:#17243a}
+.contact-page button,.staff-page .contact-copy{background:transparent;color:inherit;border:1px solid #7084a1}
+.contact-page .contact-action:focus-visible,.contact-page button:focus-visible,.staff-page .contact-copy:focus-visible{outline:3px solid #ffc977;outline-offset:3px}
+.contact-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px}
+.contact-foot{font-size:.86rem}
+#copy-status{color:var(--smc-muted);font-size:.88rem;min-height:1.4em}
+.staff-page .staff-grid{gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.staff-page .role-card{margin:0;padding:18px 18px 14px;border-radius:16px;box-shadow:0 4px 14px #0002;display:flex;flex-direction:column;align-items:flex-start}
+.staff-page .role-label{font-size:.82rem;letter-spacing:.04em;margin-bottom:5px}
+.staff-page .role-name{font-size:1.23rem;line-height:1.4;margin-bottom:6px}
+.staff-page .role-sub{font-size:.9rem;line-height:1.6}
+.staff-page .role-actions{display:flex;width:100%;gap:8px;align-items:center;flex-wrap:wrap;margin-top:auto;padding-top:14px}
+.staff-page .role-actions .act-btn{min-height:44px;border-radius:9px}
+.staff-page .staff-phone-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}
+.staff-page .role-phone{font-size:1rem;overflow-wrap:anywhere}
+.staff-page .contact-copy{font-size:.82rem;min-height:40px;padding:5px 10px}
+.staff-page .coach-portrait{float:none;align-self:flex-end;margin:0 0 8px}
+.staff-page .staff-tools{gap:10px}
+.staff-page .staff-tip{max-width:68ch}
+@media(max-width:480px){.contact-hero{gap:12px}.contact-logo{width:48px;height:48px}.contact-card{padding:15px}.contact-actions>*{flex:1 1 105px}.staff-page .staff-tools .btn{flex:1 1 130px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.staff-page .role-card{position:relative;overflow-wrap:anywhere}
+.staff-page .coach-portrait{position:absolute;top:16px;right:16px;width:56px;height:56px;object-fit:cover;border-radius:14px;margin:0}
+.staff-page .role-card:has(.coach-portrait) .role-name,.staff-page .role-card:has(.coach-portrait) .role-label{padding-right:60px}
+.staff-page .form-group .contact-copy{margin-top:8px}
+.staff-page .staff-phone-row .role-phone{min-width:0}
+@media(max-width:480px){.staff-page .role-actions .act-edit{min-width:80px}}
