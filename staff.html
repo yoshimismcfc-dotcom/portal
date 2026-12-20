@@ -38,7 +38,12 @@
     .staff-tools .btn{min-height:46px;white-space:normal;text-align:center}
     .contact-check{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 0;cursor:pointer}
     .contact-check input{width:22px;height:22px;flex:none}
-    #unpublish-contact[hidden]{display:none!important}
+    .self-profile{background:var(--surface-lt);border:1px solid var(--line-2);border-radius:12px;padding:14px;margin:12px 0}
+    .self-profile summary{cursor:pointer;font-weight:800;min-height:44px}
+    .self-profile form>label:not(.contact-check){display:block;margin:12px 0}
+    .self-profile .btn{margin:4px 0;white-space:normal}
+    #self-preview{width:112px;height:112px;object-fit:cover;border-radius:12px}
+    #self-profile [hidden],#unpublish-contact[hidden]{display:none!important}
     #publish-status,#publication-state{overflow-wrap:anywhere;line-height:1.6}
     #contact-consent a{display:inline-flex;align-items:center;min-height:44px}
     #contact-consent[style*="display:none"]{display:none!important}
@@ -83,6 +88,28 @@
       <a class="btn btn-outline" href="coach-contact.html" target="_blank" rel="noopener">公開ページを見る</a>
       <a class="btn btn-outline" href="coach-directory-editor.html">共有・公開の管理</a>
     </div>
+    <details id="self-profile" class="self-profile">
+      <summary>自分の連絡先・顔写真を公開する</summary>
+      <p>本人のGoogleアカウントで認証し、公開する内容を保存します。公開ページのURLを知る人が閲覧できます。</p>
+      <button type="button" class="btn btn-primary" id="self-login">Googleで本人確認</button>
+      <button type="button" class="btn btn-outline" id="self-redirect">画面を切り替えて認証</button>
+      <button type="button" class="btn btn-outline" id="self-logout" hidden>認証を終了</button>
+      <p id="self-status" role="status" aria-live="polite"></p>
+      <form id="self-form" hidden>
+        <label>公開する名前<input class="form-control" id="self-name" maxlength="60" required></label>
+        <label>担当・役職<input class="form-control" id="self-role" maxlength="40" required placeholder="例：6年担当"></label>
+        <label>電話番号（任意）<input class="form-control" id="self-phone" type="tel" autocomplete="tel"></label>
+        <label>LINEの友だち追加URL（任意）<input class="form-control" id="self-line" type="url" placeholder="https://lin.ee/..."></label>
+        <label>顔写真（任意）<input class="form-control" id="self-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <img id="self-preview" alt="公開する顔写真のプレビュー" hidden>
+        <button type="button" class="btn btn-outline" id="self-remove-photo">写真を外す</button>
+        <label class="contact-check"><input type="checkbox" id="self-photo-consent"> 顔写真の公開に同意する</label>
+        <label class="contact-check"><input type="checkbox" id="self-consent" required> 入力した内容の公開に同意する</label>
+        <button type="submit" class="btn btn-primary" id="self-save">自分のプロフィールを公開保存</button>
+        <button type="button" class="btn btn-outline" id="self-delete">自分の公開を取り消す</button>
+      </form>
+      <p><a class="btn btn-outline" href="coach-contact.html" target="_blank" rel="noopener">公開ページを見る</a></p>
+    </details>
     <p class="staff-order-help">矢印ボタンで順番を変更できます。変更はクラウドに保存されます。</p>
     <div class="staff-grid" id="coach-list"></div>
   </div>
@@ -370,6 +397,6 @@ function closeModal(){document.getElementById("modal").classList.remove("open");
 document.getElementById("modal").addEventListener("click",function(e){if(e.target.id==="modal")closeModal();});
 function escH(s){return escapeHtml(s);}
 </script>
-<script src="coach-directory.js"></script><script src="staff-contact-publish.js"></script>
+<script src="coach-directory.js"></script><script src="staff-contact-publish.js"></script><script src="coach-self-profile.js"></script>
 </body>
 </html>

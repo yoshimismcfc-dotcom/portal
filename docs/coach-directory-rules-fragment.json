@@ -1,0 +1,31 @@
+{
+  "coachDirectoryMembers": {
+    ".read": false,
+    ".write": false
+  },
+  "coachPublicDirectory": {
+    ".read": true,
+    "$id": {
+      ".write": "auth != null && (auth.token.coachDirectoryEditor === true || (auth.uid === $id && root.child('coachDirectoryMembers').child(auth.uid).val() === true && auth.token.firebase.sign_in_provider === 'google.com'))",
+      ".validate": "newData.hasChildren(['role', 'name'])",
+      "role": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+      },
+      "name": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+      },
+      "phone": {
+        ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^tel:(0[0-9]{9,10}|[+]81[0-9]{9,10})$/))"
+      },
+      "line": {
+        ".validate": "newData.isString() && newData.val().length <= 500 && (newData.val() === '' || newData.val().matches(/^https:\\/\\/(line[.]me|lin[.]ee)\\//))"
+      },
+      "photo": {
+        ".validate": "newData.isString() && newData.val().length <= 200000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/=]+$/)"
+      },
+      "$other": {
+        ".validate": false
+      }
+    }
+  }
+}

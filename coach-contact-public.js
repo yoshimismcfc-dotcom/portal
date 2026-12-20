@@ -13,9 +13,11 @@ function render(data){
  for(const row of Object.values(data||{}).slice(0,100)){
   if(!row||typeof row.name!=='string'||typeof row.role!=='string')continue;
   const links=[['phone','電話する'],['line','LINEで友だち追加']].map(([k,label])=>[safeLink(row[k],k),label,k]).filter(([href])=>href);
-  if(!links.length)continue;
+  const photo=typeof row.photo==='string'&&row.photo.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(row.photo)?row.photo:'';
+  if(!links.length&&!photo)continue;
   const card=document.createElement('article'),role=document.createElement('p'),name=document.createElement('h2'),actions=document.createElement('div');
   role.className='role';role.textContent=row.role;name.textContent=row.name;actions.className='actions';
+  if(photo){const img=document.createElement('img');img.className='portrait';img.src=photo;img.alt=row.name+'の顔写真';img.loading='lazy';card.append(img);}
   card.append(role,name,actions);
   for(const [href,label,key] of links){
    const a=document.createElement('a');a.href=href;a.textContent=label;
