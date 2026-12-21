@@ -66,3 +66,9 @@
 #copy-status:empty{display:none;min-height:0}
 .contact-foot{margin-top:10px}
 @media(max-width:480px){.contact-card{padding:10px 12px}.contact-actions>*{flex:1 1 100px}.contact-card .portrait{width:42px;height:42px}}
+
+/* Transparent portraits on the public contact cards. */
+.contact-card-head{align-items:center;gap:12px}
+.contact-card-head>div{min-width:0}
+.contact-card .portrait{width:clamp(112px,18vw,148px);height:clamp(112px,18vw,148px);object-fit:contain;border-radius:0;background:transparent;flex:none}
+@media(max-width:480px){.contact-card .portrait{width:112px;height:112px}}

@@ -2,7 +2,21 @@
 'use strict';
 const box=document.getElementById('contacts'),refresh=document.getElementById('refresh');
 const url='https://yoshimi-smc-portal-default-rtdb.asia-southeast1.firebasedatabase.app/coachPublicDirectory.json';
-let loading=false;
+let loading=false,observer;
+const portraitUrls=new Set();
+function preparePortrait(img,photo){
+ const run=async()=>{
+  if(!window.SMCCoachImage)return;
+  try{
+   const url=await window.SMCCoachImage.cutout(photo);
+   if(!img.isConnected){URL.revokeObjectURL(url);return;}
+   portraitUrls.add(url);img.src=url;
+  }catch(_){/* Keep the original photo if processing is unavailable. */}
+ };
+ if(observer)observer.observe(img);
+ else queueMicrotask(()=>void run());
+ img._preparePortrait=run;
+}
 function element(tag,className,text){
  const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;
 }
@@ -20,6 +34,14 @@ function addContact(card,key,href){
  actions.append(open,copy);row.append(actions);card.append(row);
 }
 function render(data){
+ if(observer)observer.disconnect();
+ observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting){
+   observer.unobserve(entry.target);void entry.target._preparePortrait?.();
+  }
+ },{rootMargin:'120px'}):null;
+ for(const url of portraitUrls)URL.revokeObjectURL(url);
+ portraitUrls.clear();
  const fragment=document.createDocumentFragment();
  for(const row of Object.values(data||{}).slice(0,100)){
   if(!row||typeof row.name!=='string'||typeof row.role!=='string')continue;
@@ -29,7 +51,7 @@ function render(data){
   if(!phone&&!line&&!photo)continue;
   const card=element('article','contact-card'),head=element('div','contact-card-head'),identity=element('div','');
   identity.append(element('span','contact-role',row.role),element('h2','',row.name));head.append(identity);
-  if(photo){const img=element('img','portrait');img.src=photo;img.alt=row.name+'の顔写真';img.loading='lazy';head.append(img);}
+  if(photo){const img=element('img','portrait');img.src=photo;img.alt=row.name+'の顔写真';img.loading='lazy';head.append(img);preparePortrait(img,photo);}
   card.append(head);if(phone)addContact(card,'phone',phone);if(line)addContact(card,'line',line);
   fragment.append(card);
  }
