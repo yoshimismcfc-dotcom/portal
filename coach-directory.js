@@ -17,6 +17,14 @@ function formatPhone(s){
 }
 function phoneUrl(s){const v=phoneDigits(s);return v?'tel:'+v:'';}
 function lineUrl(s){try{const u=new URL(String(s||'').trim());return u.protocol==='https:'&&['line.me','lin.ee'].includes(u.hostname)&&!u.username&&!u.password&&!u.port?u.href:'';}catch(_){return '';}}
+function splitRole(value){
+ const text=String(value||'').trim(),marker='｜担当学年：',i=text.lastIndexOf(marker);
+ return i<0?{title:text,grade:''}:{title:text.slice(0,i).trim(),grade:text.slice(i+marker.length).trim()};
+}
+function composeRole(title,grade){
+ const t=String(title||'').trim(),g=String(grade||'').trim();
+ return g?t+'｜担当学年：'+g:t;
+}
 function publish(rows){
  if(!Array.isArray(rows)||rows.length>30)throw Error('一覧の形式を確認してください');
  return rows.map(r=>{
@@ -26,5 +34,5 @@ function publish(rows){
   return phone||line?{role,name,phone,line}:null;
  }).filter(Boolean);
 }
-return {roles,blank,phoneDigits,formatPhone,phoneUrl,lineUrl,publish};
+return {roles,blank,phoneDigits,formatPhone,phoneUrl,lineUrl,publish,splitRole,composeRole};
 });

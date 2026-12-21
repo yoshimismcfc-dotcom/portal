@@ -63,3 +63,10 @@ test('portrait uploads are bounded and public rules bind updates to the device o
  const html=fs.readFileSync('staff.html','utf8');
  assert.match(html,/id="m-photo"/);assert.doesNotMatch(html,/id="self-login"/);
 });
+
+test('coach title and assigned grade round trip without changing legacy roles',()=>{
+ const role=directory.composeRole('コーチ','新6年・新5年');
+ assert.deepEqual(directory.splitRole(role),{title:'コーチ',grade:'新6年・新5年'});
+ assert.deepEqual(directory.splitRole('事務局'),{title:'事務局',grade:''});
+ assert.equal(directory.composeRole('事務局',''),'事務局');
+});

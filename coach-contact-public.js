@@ -50,7 +50,10 @@ function render(data){
   const photo=typeof row.photo==='string'&&row.photo.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(row.photo)?row.photo:'';
   if(!phone&&!line&&!photo)continue;
   const card=element('article','contact-card'),head=element('div','contact-card-head'),identity=element('div','');
-  identity.append(element('span','contact-role',row.role),element('h2','',row.name));head.append(identity);
+  const parts=SMCDirectory.splitRole(row.role);
+  identity.append(element('span','contact-role',parts.title),element('h2','',row.name));
+  if(parts.grade)identity.append(element('p','contact-grade','担当学年：'+parts.grade));
+  head.append(identity);
   if(photo){const img=element('img','portrait');img.src=photo;img.alt=row.name+'の顔写真';img.loading='lazy';head.append(img);preparePortrait(img,photo);}
   card.append(head);if(phone)addContact(card,'phone',phone);if(line)addContact(card,'line',line);
   fragment.append(card);

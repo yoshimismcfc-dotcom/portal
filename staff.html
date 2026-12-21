@@ -138,7 +138,10 @@
     <h3 id="modal-title">担当者を追加</h3>
     <input type="hidden" id="m-type">
     <div class="form-group"><label class="form-label">役職・担当 <span style="color:var(--red)">*</span></label>
-      <input class="form-control" id="m-role" placeholder="例：監督、6年担当、会計"></div>
+      <input class="form-control" id="m-role" maxlength="40" placeholder="例：監督、コーチ、事務局"></div>
+    <div class="form-group" id="coach-grade-field" style="display:none"><label class="form-label" for="m-grade">担当学年（任意）</label>
+      <input class="form-control" id="m-grade" maxlength="24" placeholder="例：新6年、3年・4年">
+      <small>公開すると肩書きと担当学年がコーチ連絡先に表示されます。</small></div>
     <div class="form-group"><label class="form-label">名前（敬称は自動でつきます）</label>
       <input class="form-control" id="m-name" placeholder="例：片山"></div>
     <div class="form-group" id="coach-phone-field" style="display:none"><label class="form-label" for="m-phone">電話番号（任意・タップで発信）</label>
@@ -166,7 +169,7 @@
       <label class="contact-check"><input type="checkbox" id="share-photo"> 顔写真を公開してよい</label>
       <p id="publication-state" role="status" aria-live="polite">公開状態を確認しています。</p>
       <p id="publish-status" role="status" aria-live="polite"></p>
-      <small>チェックした項目だけを公開します。公開ページのURLを知る人が閲覧できます。チェックなしでは担当情報だけを保存します。</small>
+      <small>肩書き・担当学年は、電話・LINE・写真のいずれかを公開すると一緒に反映されます。チェックなしでは担当情報だけを保存します。</small>
       <a href="coach-contact.html" target="_blank" rel="noopener">公開ページを確認</a>
       <button type="button" class="btn btn-outline" id="unpublish-contact" hidden>公開を取り消す</button>
     </fieldset>
@@ -267,6 +270,7 @@ function switchTab(id,btn){
 function showCoachQualification(type){
   var isCoach=type==="coach";
   document.getElementById("coach-qualification-field").style.display=isCoach?"block":"none";
+  document.getElementById("coach-grade-field").style.display=isCoach?"block":"none";
   document.getElementById("coach-phone-field").style.display=isCoach?"block":"none";
   document.getElementById("coach-line-field").style.display=isCoach?"block":"none";
   document.getElementById("coach-photo-field").style.display=isCoach?"block":"none";
@@ -332,7 +336,7 @@ function openAdd(type){
   document.getElementById("modal-title").textContent=type==="coach"?"コーチを追加":"保護者を追加";
   document.getElementById("del-btn").style.display="none";
   document.getElementById("m-type").value=type;
-  ["m-role","m-name","m-note","m-qualifications","m-phone","m-line"].forEach(function(id){document.getElementById(id).value="";});
+  ["m-role","m-grade","m-name","m-note","m-qualifications","m-phone","m-line"].forEach(function(id){document.getElementById(id).value="";});
   showCoachQualification(type);
   document.getElementById("modal").classList.add("open");
 }
@@ -344,7 +348,9 @@ function openEdit(type,id){
   document.getElementById("modal-title").textContent="編集";
   document.getElementById("del-btn").style.display="inline-flex";
   document.getElementById("m-type").value=type;
-  document.getElementById("m-role").value=s.role||"";
+  var roleParts=type==="coach"&&window.SMCDirectory?SMCDirectory.splitRole(s.role):{title:s.role||"",grade:""};
+  document.getElementById("m-role").value=roleParts.title;
+  document.getElementById("m-grade").value=roleParts.grade;
   document.getElementById("m-name").value=s.name||"";
   document.getElementById("m-note").value=s.note||"";
   document.getElementById("m-phone").value=window.SMCDirectory?SMCDirectory.formatPhone(s.phone):s.phone||"";
@@ -357,6 +363,8 @@ async function saveStaff(keepOpen){
   if(window.SMCStaffPhoto&&window.SMCStaffPhoto.isPending()){alert("写真の処理が終わるまでお待ちください。");return;}
   var type=document.getElementById("m-type").value;
   var role=document.getElementById("m-role").value.trim();
+  if(type==="coach"&&window.SMCDirectory)role=SMCDirectory.composeRole(role,document.getElementById("m-grade").value);
+  if(role.length>40){alert("肩書きと担当学年を合わせて40文字以内にしてください。");return;}
   if(!role){alert("役職・担当を入力してください");return;}
   var entry={
     id: editId||("s"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now())),
@@ -430,6 +438,6 @@ document.getElementById("modal").addEventListener("click",function(e){if(e.targe
 function escH(s){return escapeHtml(s);}
 </script>
 <p id="copy-status" role="status"></p>
-<script src="coach-directory.js"></script><script src="contact-design.js"></script><script src="coach-image.js?v=20261221"></script><script src="staff-photo.js?v=20261221"></script><script src="staff-contact-publish.js?v=20261221-2"></script>
+<script src="coach-directory.js?v=20261221-4"></script><script src="contact-design.js"></script><script src="coach-image.js?v=20261221"></script><script src="staff-photo.js?v=20261221"></script><script src="staff-contact-publish.js?v=20261221-4"></script>
 </body>
 </html>
