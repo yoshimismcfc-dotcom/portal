@@ -756,24 +756,6 @@ function enhanceCalendarUpcomingAgenda() {
       return link;
     }
 
-    function calendarMaterialLinks(description) {
-      const text = String(description || "").replace(/\[[^\]\r\n]*\]\((https:\/\/(?:drive\.google\.com|docs\.google\.com)\/[^\s)]+)\)/gi, " $1 ").replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, "\n");
-      const chunks = text.split(/(?=【[^】\n]+】)/);
-      const seen = new Set(), out = [];
-      for (const chunk of chunks) {
-        const heading = chunk.match(/^【([^】]+)】/)?.[1] || "";
-        const label = /要綱|要項/.test(heading) ? "大会要項" : /対戦表|組合せ/.test(heading) ? "対戦表" : /駐車場|会場図/.test(heading) ? "駐車場・会場図" : "その他の資料";
-        for (const raw of chunk.match(/https:\/\/(?:drive\.google\.com|docs\.google\.com)\/[^\s<>"'[\]）)】]+/gi) || []) {
-          try {
-            const url = new URL(raw.replace(/&amp;/g, "&").replace(/[。、，,;]+$/, ""));
-            if (url.protocol !== "https:" || !["drive.google.com","docs.google.com"].includes(url.hostname) || seen.has(url.href)) continue;
-            seen.add(url.href);out.push({label,href:url.href});
-          } catch (_) {}
-        }
-      }
-      return out;
-    }
-
     function calendarUniformArt(description) {
       const table = {"オレンジ":"uniform-orange.svg","緑":"uniform-goalkeeper-green.svg","黄色":"uniform-goalkeeper-yellow.svg","白":"uniform-white.svg","オレンジ × 赤":"uniform-orange-red-stripes.svg","オレンジ赤縦じま":"uniform-orange-red-stripes.svg","オレンジ赤縦縞":"uniform-orange-red-stripes.svg","白 × 黒":"uniform-white-black.svg","白黒":"uniform-white-black.svg","白 × 赤":"uniform-white-red.svg","白赤":"uniform-white-red.svg","白 × 青":"uniform-white-blue-collar.svg","白青":"uniform-white-blue-collar.svg","水色 × ピンク":"uniform-water-pink.svg","水色ピンク":"uniform-water-pink.svg","水色 × オレンジ":"uniform-water-orange.svg","水色オレンジ":"uniform-water-orange.svg","オレンジ × 紺":"uniform-orange-navy.svg","オレンジ紺":"uniform-orange-navy.svg"};
       const text=String(description||"").replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi,"\n").replace(/<\/?[a-z][a-z0-9]*(?:\s[^>]*)?\s*\/?>/gi,"").replace(/&nbsp;|&#160;|&#xA0;/gi," ").replace(/\*+/g,"");
@@ -1136,13 +1118,27 @@ function enhanceCalendarUpcomingAgenda() {
         const timeFormat = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
         const time = event.allDay ? event.descriptionTime : [event.start, event.end]
           .filter((value) => value && !Number.isNaN(Date.parse(value))).map((value) => timeFormat.format(new Date(value))).join("〜");
+        const materials=window.SMCCalendarAttendance.calendarMaterials(event.description,event.attachments);
+        if(materials.length){
+          const panel=document.createElement("span");panel.className="calendar-material-spotlight";
+          const heading=document.createElement("strong");heading.textContent="📎 大会資料・要項";panel.append(heading);
+          const links=document.createElement("span");links.className="calendar-material-buttons";
+          const counts=new Map();
+          for(const item of materials){
+            const n=(counts.get(item.label)||0)+1;counts.set(item.label,n);
+            const link=externalDetailLink(item.label+(n>1?" "+n:"")+" を開く",item.href);
+            link.className="calendar-material-button"+(item.label==="大会要項"?" is-primary":"");
+            link.addEventListener("click",e=>e.stopPropagation());links.append(link);
+          }
+          panel.append(links);summary.append(panel);
+        }
         const facts=document.createElement("div");facts.className="calendar-card-facts";
         const fact=(label,value,cls="")=>{if(!value)return;const item=document.createElement("span");item.className="calendar-card-fact "+cls;const caption=document.createElement("span");caption.textContent=label;const val=document.createElement("strong");val.textContent=value;item.append(caption,val);facts.append(item);};
         fact("集合",window.SMCCalendarAttendance.meetingDisplay(fields["集合"]),"calendar-card-meeting");
         fact("開催時間",window.SMCCalendarAttendance.displayTime(fields["時間"] || time || (event.allDay?"終日":"")));
-        if(fields["会場"]) fact("会場",fields["会場"],"calendar-card-venue");
-        else if(event.location?.trim()) fact("会場",event.location.trim().split(/[,，]/)[0],"calendar-card-venue");
-        const address=window.SMCCalendarAttendance.venueAddress(event.location,fields["住所"],fields["会場"]);
+        const venueParts=window.SMCCalendarAttendance.venueDisplay(event.location,fields);
+        if(venueParts.venue) fact("会場",venueParts.venue,"calendar-card-venue");
+        const address=venueParts.address;
         if(address){const venue=facts.querySelector(".calendar-card-venue");if(venue){const line=document.createElement("span");line.className="calendar-card-venue-address";line.textContent=address;venue.append(line);}else fact("住所",address,"calendar-card-venue");}
         const mapLocation=event.location?.trim() || [fields["会場"],address].filter(Boolean).join(" ");
         if(mapLocation){
@@ -1226,12 +1222,6 @@ function enhanceCalendarUpcomingAgenda() {
           details.append(button);
         }
         if (event.description) {
-          const materials = calendarMaterialLinks(event.description);
-          if (materials.length) {
-            const actions = document.createElement("div");actions.className = "calendar-material-actions";actions.setAttribute("aria-label", "大会資料");
-            const counts = new Map();for (const m of materials) {const n=(counts.get(m.label)||0)+1;counts.set(m.label,n);actions.append(externalDetailLink(m.label+(n>1?" "+n:""),m.href));}
-            details.append(actions);
-          }
           const kits=calendarUniformArt(event.description);
           if(kits.length){
             const panel=document.createElement("div");panel.className="calendar-uniform-preview";panel.setAttribute("aria-label","ユニフォーム・服装");
@@ -1611,7 +1601,7 @@ function enhanceCalendarUpcomingAgenda() {
         start: event.start?.dateTime || event.start?.date || "",
         end: event.end?.dateTime || event.end?.date || "",
         allDay: !event.start?.dateTime,
-        ...(includeDescription ? { description: event.description || "" } : {}),
+        ...(includeDescription ? { description: event.description || "", attachments: (event.attachments || []).map(a => ({ title: a.title || "", fileUrl: a.fileUrl || "" })) } : {}),
         descriptionTime: !event.start?.dateTime ? extractDescriptionTime(event.description) : "",
         location: event.location || "",
         url: event.htmlLink || "",

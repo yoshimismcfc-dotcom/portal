@@ -367,6 +367,65 @@
     return /〒|\d{3}[-－]\d{4}|(?:都|道|府|県).*(?:市|区|町|村)|(?:市|区|町|村).*\d/.test(s)?s:"";
   }
 
+  // Calendar locations often contain the venue name followed by an address
+  // without a comma. Show each part once, while retaining the original map URL.
+  function venueDisplay(location, fields){
+    fields=fields||{};
+    var venue=text(fields["会場"]).trim(), raw=text(location).trim();
+    var explicit=text(fields["住所"]).trim();
+    var addressStart=/(?:〒\s*\d{3}[-－]\d{4}|北海道|東京都|京都府|大阪府|[一-龯]{2,3}県)/;
+    function split(value){
+      var hit=addressStart.exec(value);
+      if(!hit)return null;
+      return {name:value.slice(0,hit.index).replace(/[\s,，、（(]+$/g,"").trim(),address:value.slice(hit.index).trim()};
+    }
+    var fromVenue=split(venue),fromLocation=split(raw);
+    if(fromVenue&&fromVenue.name)venue=fromVenue.name;
+    else if(fromVenue&&!fromVenue.name)venue="";
+    if(!venue&&fromLocation)venue=fromLocation.name;
+    if(!venue&&!fromLocation)venue=raw;
+    var address=explicit||fromVenue?.address||fromLocation?.address||"";
+    if(address&&venue&&address.startsWith(venue))address=address.slice(venue.length).replace(/^[\s,，、]+/,"");
+    if(!address)address=venueAddress(raw,"",venue);
+    if(address===venue)address="";
+    return {venue:venue,address:address};
+  }
+
+  function calendarMaterials(description, attachments){
+    var out=[],seen=new Map();
+    function labelFor(value){
+      return /要項|要綱|開催要領|大会案内/.test(value)?"大会要項":
+        /対戦表|組合せ|組み合わせ|日程表/.test(value)?"対戦表":
+        /駐車|会場図|会場案内/.test(value)?"駐車場・会場図":"その他の資料";
+    }
+    function add(raw,label,attachment){
+      try{
+        var url=new URL(String(raw||"").replace(/&amp;/g,"&").replace(/[。、，,;]+$/,""));
+        if(url.protocol!=="https:"||url.username||url.password)return;
+        if(!attachment&&!["drive.google.com","docs.google.com"].includes(url.hostname))return;
+        var existing=seen.get(url.href);
+        if(existing){if(existing.label==="その他の資料"&&label!=="その他の資料")existing.label=label;return;}
+        var item={label:label,href:url.href};seen.set(url.href,item);out.push(item);
+      }catch(error){}
+    }
+    function titledUrl(title,url){
+      var name=plainDescription(title);
+      return (labelFor(name)!=="その他の資料"?"【"+name+"】":"")+url;
+    }
+    var source=String(description||"").replace(/\[([^\]\r\n]*)\]\((https:\/\/(?:drive\.google\.com|docs\.google\.com)\/[^\s)]+)\)/gi,(_,title,url)=>titledUrl(title,url))
+      .replace(/<a\b[^>]*?href=["'](https:\/\/(?:drive\.google\.com|docs\.google\.com)\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,(_,url,title)=>titledUrl(title,url))
+      .replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi,"\n");
+    for(var chunk of source.split(/(?=【[^】\n]+】)/)){
+      var heading=chunk.match(/^【([^】]+)】/)?.[1]||"",label=labelFor(heading);
+      for(var raw of chunk.match(/https:\/\/(?:drive\.google\.com|docs\.google\.com)\/[^\s<>"'[\]）)】]+/gi)||[])add(raw,label,false);
+    }
+    for(var attachment of Array.isArray(attachments)?attachments:[]){
+      if(attachment&&attachment.fileUrl)add(attachment.fileUrl,labelFor(text(attachment.title)),true);
+    }
+    var priority={"大会要項":0,"対戦表":1,"駐車場・会場図":2,"その他の資料":3};
+    return out.sort(function(a,b){return priority[a.label]-priority[b.label];});
+  }
+
   // Only remove exact, independently displayed metadata before the first free-text section.
   // Never infer that equipment, food, parking, or other notes are redundant.
   function detailDescription(value, shown, options){
@@ -397,6 +456,8 @@
     detailDescription: detailDescription,
     meetingDisplay: meetingDisplay,
     venueAddress: venueAddress,
+    venueDisplay: venueDisplay,
+    calendarMaterials: calendarMaterials,
     calendarWeek: calendarWeek,
     displayTime: displayTime,
     displayEvent: displayEvent,
