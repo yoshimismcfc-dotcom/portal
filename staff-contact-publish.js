@@ -65,11 +65,14 @@ async function deviceSession(){
  if(!user||!user.uid)throw Error('公開用の接続を確認できませんでした。');
  return {db,uid:user.uid};
 }
-function publicationError(error){
+function publicationError(error,record,uid,checked){
  const code=String(error&&error.code||'').toLowerCase();
  if(code.includes('permission')||code.includes('denied')){
-  if(window.SMCPrivateAccess)SMCPrivateAccess.show();
-  return '公開権限がありません。別端末で公開した情報や旧登録は、管理者による所有者確認が必要です。';
+  if(checked&&record&&record.ownerUid&&record.ownerUid!==uid)
+   return 'この公開情報は別の接続で登録されています。登録時の端末・ブラウザでお試しください。使えない場合は管理者に所有者の確認を依頼してください。';
+  if(checked&&record&&!record.ownerUid)
+   return '旧登録の公開情報です。管理者に所有者と公開設定の確認を依頼してください。';
+  return '公開先への書き込みが拒否されました。管理者に公開用データベースのルールと認証設定を確認してもらってください。';
  }
  return error&&error.message||'公開できませんでした。通信を確認してください。';
 }
@@ -105,7 +108,13 @@ $('publish-contact').addEventListener('click',async()=>{
   const entry={role:role.slice(0,40),name:name.slice(0,60),phone,line,ownerUid:uid};
   if(photo)entry.photo=photo;
   try{await withTimeout(db.ref('coachPublicDirectory/'+saved.id).set(entry),20000,'公開保存の応答を確認できません。公開状態を更新してから再試行してください。');}
-  catch(e){throw Error('担当情報は保存しました。'+publicationError(e));}
+  catch(e){
+   let record=null,checked=false;
+   if(/permission|denied/i.test(String(e&&e.code||''))){
+    try{record=await readPublic(saved.id);checked=true;}catch(_){}
+   }
+   throw Error('担当情報は保存しました。'+publicationError(e,record,uid,checked));
+  }
   try{
    const p=await readPublic(saved.id);
    if(!p||p.name!==entry.name||p.role!==entry.role||(p.phone||'')!==phone||(p.line||'')!==line||(p.photo||'')!==photo)throw Error();
