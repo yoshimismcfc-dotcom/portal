@@ -113,6 +113,143 @@ function shiftSeriesSchedule_(master,selected,body){
  const fmt=t=>({dateTime:new Date(t).toISOString(),timeZone:m.timeZone||'Asia/Tokyo'});
  return {start:fmt(ms),end:fmt(ms+duration)};
 }
+
+// Split only simple, unmodified series. Google resets later exceptions on a split.
+function splitRule_(rules){
+ if(!Array.isArray(rules)||rules.length!==1||!rules[0].startsWith('RRULE:'))throw Error('複雑な繰り返し設定はGoogleカレンダーで編集してください');
+ const parts=rules[0].slice(6).split(';'),p={};
+ for(const part of parts){const m=part.match(/^([A-Z]+)=([^=;]+)$/);if(!m||p[m[1]]!==undefined)throw Error('繰り返し設定を確認してください');p[m[1]]=m[2]}
+ if(!['DAILY','WEEKLY','MONTHLY','YEARLY'].includes(p.FREQ)||Object.keys(p).some(k=>!['FREQ','INTERVAL','BYDAY','COUNT','UNTIL','WKST'].includes(k))||
+ (p.BYDAY&&(p.FREQ!=='WEEKLY'||!p.BYDAY.split(',').every(d=>['MO','TU','WE','TH','FR','SA','SU'].includes(d))))||
+ (p.WKST&&!['MO','TU','WE','TH','FR','SA','SU'].includes(p.WKST))||(p.COUNT&&p.UNTIL)||
+ (p.COUNT&&(!/^\d+$/.test(p.COUNT)||Number(p.COUNT)<1||Number(p.COUNT)>10000))||
+ (p.INTERVAL&&(!/^\d+$/.test(p.INTERVAL)||Number(p.INTERVAL)<1||Number(p.INTERVAL)>999))||
+ (p.UNTIL&&!/^\d{8}(T\d{6}Z)?$/.test(p.UNTIL)))throw Error('この繰り返し形式はGoogleカレンダーで編集してください');
+ return p;
+}
+function splitRuleText_(p){return 'RRULE:'+Object.keys(p).map(k=>k+'='+p[k]).join(';')}
+function splitRules_(rules,previous,dayShift=0){
+ const p=splitRule_(rules);
+ if(!Number.isInteger(previous)||previous<1||p.COUNT&&previous>=Number(p.COUNT))throw Error('先頭の予定はシリーズ全体から編集してください');
+ const before={...p};delete before.UNTIL;before.COUNT=String(previous);
+ const after={...p};if(p.COUNT)after.COUNT=String(Number(p.COUNT)-previous);
+ if(p.BYDAY&&dayShift){
+  const days=['MO','TU','WE','TH','FR','SA','SU'];
+  after.BYDAY=p.BYDAY.split(',').map(d=>days[((days.indexOf(d)+dayShift)%7+7)%7]).join(',');
+  after.WKST=days[((days.indexOf(p.WKST||'MO')+dayShift)%7+7)%7];
+ }
+ return {before:[splitRuleText_(before)],after:[splitRuleText_(after)]};
+}
+function sameRule_(a,b){
+ try{const canon=r=>Object.entries({INTERVAL:'1',WKST:'MO',...splitRule_(r)}).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+'='+(k==='BYDAY'?v.split(',').sort().join(','):v)).join(';');return canon(a)===canon(b)}catch(e){return false}
+}
+function originalStamp_(v){if(v?.date)return Date.parse(date_(v.date)+'T00:00:00Z');if(v?.dateTime)return Date.parse(v.dateTime);throw Error('元の繰り返し日時を確認できません')}
+function followingPlan_(category,selected,master){
+ if(!selected.recurringEventId||!selected.originalStartTime||!master.iCalUID)throw Error('個別の繰り返し予定を選択してください');
+ splitRule_(master.recurrence);
+ if(master.start?.dateTime&&master.start.timeZone&&master.start.timeZone!=='Asia/Tokyo')throw Error('日本時間以外の繰り返しはGoogleカレンダーで編集してください');
+ const cutoff=originalStamp_(selected.originalStartTime);
+ if(!Number.isFinite(cutoff)||originalStamp_(selected.start)!==cutoff)throw Error('移動済みの予定はGoogleカレンダーで編集してください');
+ // The unexpanded list includes exceptions, including cancellations when showDeleted is enabled.
+ let page='',pages=0,found=false;
+ do{
+  const url=path_(category)+'?singleEvents=false&showDeleted=true&maxResults=250&iCalUID='+encodeURIComponent(master.iCalUID)+(page?'&pageToken='+encodeURIComponent(page):'');
+  const result=api_('get',url);
+  for(const e of result.items||[]){if(e.id===master.id)found=true;if(e.recurringEventId===master.id)throw Error('個別変更・取消のあるシリーズはGoogleカレンダーで編集してください')}
+  page=result.nextPageToken||'';pages++;
+ }while(page&&pages<20);
+ if(page||!found)throw Error('繰り返しの例外を確認できませんでした');
+ const max=selected.originalStartTime.date?
+  new Date(cutoff+2*86400000).toISOString():
+  new Date(cutoff+1000).toISOString();
+ page='';pages=0;let previous=0,seen=false,lastPrevious=-Infinity;
+ do{
+  const url=path_(category,master.id)+'/instances?showDeleted=true&maxResults=250&timeMax='+encodeURIComponent(max)+(page?'&pageToken='+encodeURIComponent(page):'');
+  const result=api_('get',url);
+  for(const e of result.items||[]){
+   if(!e.originalStartTime)throw Error('繰り返し日時を確認できません');
+   const stamp=originalStamp_(e.originalStartTime);
+   if(e.id===selected.id&&stamp===cutoff)seen=true;
+   if(stamp<cutoff){previous++;lastPrevious=Math.max(lastPrevious,stamp)}
+  }
+  page=result.nextPageToken||'';pages++;
+ }while(page&&pages<20);
+ if(page||!seen)throw Error('繰り返し回数を確認できませんでした');
+ const rules=splitRules_(master.recurrence,previous);
+ return {previous,cutoff,lastPrevious,...rules};
+}
+function getFollowingInfo(token,category,id){
+ auth_(token);const {selected,master}=recurringPair_(category,id);
+ const p=followingPlan_(category,selected,master);
+ return {previous:p.previous,recurrence:p.after};
+}
+function followingBody_(master,selected,body,plan,override){
+ if(!!selected.start.date!==!!body.start.date)throw Error('以降の予定の終日・時刻指定の切り替えはGoogleカレンダーで編集してください');
+ const localDay=v=>v.date||Utilities.formatDate(new Date(v.dateTime),'Asia/Tokyo','yyyy-MM-dd');
+ if(originalStamp_(body.start)<=plan.lastPrevious)throw Error('変更後の開始日時は直前の予定より後にしてください');
+ const shift=Math.round((Date.parse(localDay(body.start)+'T00:00:00Z')-Date.parse(localDay(selected.start)+'T00:00:00Z'))/86400000);
+ const rules=override?[recurrenceRule_(override,body.start)]:splitRules_(master.recurrence,plan.previous,shift).after;
+ if(!rules[0])throw Error('繰り返し設定を確認してください');
+ const p=splitRule_(rules);
+ if(p.UNTIL){
+  const start=body.start.date?body.start.date.replace(/-/g,''):new Date(body.start.dateTime).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+  if(start>p.UNTIL)throw Error('新しい開始日が繰り返し終了日を超えています');
+ }
+ const out={...body,recurrence:rules};
+ for(const key of ['colorId','reminders','transparency','visibility','extendedProperties','attachments','status'])if(master[key]!==undefined)out[key]=master[key];
+ return out;
+}
+function saveFollowingEvent(token,x,masterEtag){
+ auth_(token);writeAllowed_();
+ if(!x.etag||x.originalCategory!==x.category||!/^[a-f0-9]{32}$/.test(x.requestId))throw Error('予定情報を再取得してください');
+ const {body}=payload_(x),lock=LockService.getScriptLock();lock.waitLock(10000);
+ try{
+  writeAllowed_();const {selected,master}=recurringPair_(x.category,x.eventId);
+  const newId='smc'+x.requestId;
+  // An uncertain previous attempt must be reconciled before another write.
+  const existing=api_('get',path_(x.category,newId));
+  if(existing)throw Error('分割先が既に存在します。カレンダーと変更履歴を確認してください。分割先ID：'+newId);
+  if(selected.etag!==x.etag||master.etag!==masterEtag)throw Error('予定が変更されました。再取得してください');
+  const plan=followingPlan_(x.category,selected,master),next=followingBody_(master,selected,body,plan,x.recurrence);
+  if(x.kindChanged===true){
+   if(!['match','tournament','practice','camp','event','other'].includes(x.kind))throw Error('種別を確認してください');
+   next.extendedProperties={...(master.extendedProperties||{}),shared:{...(master.extendedProperties?.shared||{}),kind:x.kind}};
+  }
+  const cut={recurrence:plan.before};
+  reserveWrite_(false,0);reserveWrite_(false,0);
+  backup_('split-before',x.category,master.id,master,cut);
+  backup_('split-create',x.category,newId,null,next);
+  let created;
+  try{
+   created=api_('post',path_(x.category)+'?supportsAttachments=true',{...next,id:newId});
+  }catch(err){
+   throw Error('分割先の作成結果を確認してください。ID：'+newId+'。'+String(err.message||err));
+  }
+  try{
+   const checked=verify_(api_('get',path_(x.category,newId)),next);
+   if(!sameRule_(checked.recurrence,next.recurrence))throw Error('新シリーズの繰り返し設定を確認できません');
+   api_('patch',path_(x.category,master.id)+'?supportsAttachments=true',cut,master.etag);
+   const truncated=api_('get',path_(x.category,master.id));
+   if(!truncated||!truncated.recurrence||!sameRule_(truncated.recurrence,plan.before))throw Error('元シリーズの終了を確認できません');
+   return publicEvent_(verify_(api_('get',path_(x.category,newId)),next));
+  }catch(err){
+   // Never delete the new series if the original update may have succeeded.
+   let oldNow,newNow;
+   try{oldNow=api_('get',path_(x.category,master.id));newNow=api_('get',path_(x.category,newId))}catch(e){throw Error('分割結果が未確認です。管理者は変更履歴と両シリーズを確認してください。分割先ID：'+newId)}
+   if(sameRule_(oldNow?.recurrence,plan.before)&&newNow){
+    return publicEvent_(verify_(newNow,next));
+   }
+   if(oldNow?.etag===master.etag&&newNow&&created?.etag===newNow.etag){
+    try{backup_('split-rollback',x.category,newId,newNow,null);api_('delete',path_(x.category,newId),undefined,newNow.etag);
+     const gone=api_('get',path_(x.category,newId));if(gone&&gone.status!=='cancelled')throw Error('未確認');
+    }catch(e){throw Error('分割先の取り消しを確認できません。管理者に連絡してください。ID：'+newId)}
+    throw Error('元シリーズを更新できなかったため分割先を取り消しました。再取得してください');
+   }
+   throw Error('分割結果を管理者が確認してください。分割先ID：'+newId);
+  }
+ }finally{lock.releaseLock()}
+}
+
 function saveRecurringEvent(token,x,scope,masterEtag){
  auth_(token);writeAllowed_();if(!['instance','series'].includes(scope)||!x.etag||x.originalCategory!==x.category)throw Error('編集範囲を確認してください');
  const {body}=payload_(x),lock=LockService.getScriptLock();lock.waitLock(10000);
