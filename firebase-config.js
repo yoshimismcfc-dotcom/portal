@@ -40,6 +40,27 @@ function onFirebaseReady(cb){
     "https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js",
     "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"
   ];
+  var connectionNotice = null;
+  function clearConnectionNotice(){
+    if(connectionNotice){ connectionNotice.remove(); connectionNotice = null; }
+  }
+  function showConnectionNotice(retry){
+    function mount(){
+      clearConnectionNotice();
+      var notice = document.createElement("aside");
+      notice.setAttribute("role","status");
+      notice.style.cssText = "position:fixed;bottom:12px;left:12px;right:12px;z-index:10001;max-width:480px;margin:auto;padding:14px;border-radius:12px;background:#172a4d;color:white;font:16px/1.5 system-ui";
+      var message = document.createElement("p");
+      message.textContent = "クラウド接続を読み込めませんでした。通信を確認して再試行してください。";
+      var button = document.createElement("button");
+      button.type = "button"; button.textContent = "接続を再試行";
+      button.style.cssText = "min-height:44px;padding:8px 14px;font:inherit";
+      button.onclick = function(){ button.disabled = true; retry(); };
+      notice.append(message,button); document.body.appendChild(notice); connectionNotice = notice;
+    }
+    if(document.body) mount();
+    else document.addEventListener("DOMContentLoaded",mount,{once:true});
+  }
   function finishFirebaseInitialization(authAvailable){
     try{
       if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
@@ -48,9 +69,15 @@ function onFirebaseReady(cb){
       // Restore the existing device session before listeners start. Anonymous
       // authentication requires no Google login screen.
       var ready = function(){
+        clearConnectionNotice();
+        FIREBASE_FAILED = false;
         FIREBASE_READY = true;
-        FIREBASE_CALLBACKS.forEach(function(cb){ cb(FIREBASE_DB); });
+        var callbacks = FIREBASE_CALLBACKS;
         FIREBASE_CALLBACKS = [];
+        callbacks.forEach(function(cb){
+          try{ cb(FIREBASE_DB); }
+          catch(error){ console.error("[SMC Portal] Firebase callback error:", error); }
+        });
         console.log("[SMC Portal] Firebase ready");
       };
       if(!FIREBASE_AUTH){ ready(); return; }
@@ -82,6 +109,7 @@ function onFirebaseReady(cb){
     }catch(e){
       FIREBASE_FAILED = true;
       console.error("[SMC Portal] Firebase init error:", e);
+      showConnectionNotice(function(){ finishFirebaseInitialization(authAvailable); });
     }
   }
 
@@ -97,7 +125,10 @@ function onFirebaseReady(cb){
       console.error("[SMC Portal] Firebase SDK load error:", src);
       // 認証SDKだけが取得できない場合も、通常の在庫閲覧・入力は止めない。
       if(index === scripts.length - 1) finishFirebaseInitialization(false);
-      else FIREBASE_FAILED = true;
+      else {
+        FIREBASE_FAILED = true;
+        showConnectionNotice(function(){ loadFirebaseScript(index); });
+      }
     };
     document.head.appendChild(s);
   }
@@ -245,7 +276,7 @@ function emitSaveStatus(detail){
 
 function dbSave(path, data, localKey, onSuccess, onError){
   emitSaveStatus({saving:true,path:path,ok:false});
-  var localSaved = true;
+  var localSaved = Boolean(localKey);
   try{
     if(localKey) localStorage.setItem(localKey, JSON.stringify(data));
   }catch(e){
@@ -272,6 +303,7 @@ function dbSave(path, data, localKey, onSuccess, onError){
   return new Promise(function(resolve){
     var settled = false;
     var waitingNoticeSent = false;
+    var writeStarted = false;
 
     function settle(result){
       if(settled) return;
@@ -293,13 +325,16 @@ function dbSave(path, data, localKey, onSuccess, onError){
         localSaved: localSaved,
         cloudSaved: false,
         localOnly: false,
-        queued: localSaved,
+        queued: writeStarted,
         error: "クラウド接続がタイムアウトしました"
       });
     }, FIREBASE_SAVE_TIMEOUT);
 
     onFirebaseReady(function(db){
-      db.ref(path).set(data).then(function(){
+      // A request that timed out before initialization must never be sent later.
+      if(settled) return;
+      writeStarted = true;
+      Promise.resolve().then(function(){ return db.ref(path).set(data); }).then(function(){
         window.clearTimeout(timer);
         var result = {
           ok: true,
@@ -325,7 +360,7 @@ function dbSave(path, data, localKey, onSuccess, onError){
           localSaved: localSaved,
           cloudSaved: false,
           localOnly: false,
-          queued: localSaved,
+          queued: false,
           error: err && err.message ? err.message : "クラウド保存に失敗しました"
         });
       });
@@ -360,3 +395,4 @@ function normalizeExternalUrl(value){
 function inlineJsArg(value){
   return escapeHtml(JSON.stringify(String(value == null ? "" : value)));
 }
+

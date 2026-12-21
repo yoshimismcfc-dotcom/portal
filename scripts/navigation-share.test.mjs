@@ -58,7 +58,7 @@ assert.match(css, /\.smc-smart-back\{[^}]*min-height:44px/,
   "戻るボタンは44px以上のタップ領域が必要です");
 assert.match(css, /@media print\{\.smc-page-nav\{display:none!important\}\}/,
   "戻るナビゲーションを印刷しないでください");
-assert.ok(firebase.indexOf("emitSaveStatus({saving:true,path:path,ok:false})") < firebase.indexOf("var localSaved = true", firebase.indexOf("function dbSave")),
+assert.ok(firebase.indexOf("emitSaveStatus({saving:true,path:path,ok:false})") < firebase.indexOf("var localSaved = Boolean(localKey)", firebase.indexOf("function dbSave")),
   "保存開始を戻る処理へ通知してください");
 
 for (const required of [
@@ -82,3 +82,4 @@ assert.doesNotMatch(coach, /coachEventShareUrl[\s\S]{0,500}tournamentName/,
   "共有URLに大会名や個人情報を含めないでください");
 
 console.log("shared tournament URL and smart back navigation tests passed");
+
