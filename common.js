@@ -1119,19 +1119,6 @@ function enhanceCalendarUpcomingAgenda() {
         const time = event.allDay ? event.descriptionTime : [event.start, event.end]
           .filter((value) => value && !Number.isNaN(Date.parse(value))).map((value) => timeFormat.format(new Date(value))).join("〜");
         const materials=window.SMCCalendarAttendance.calendarMaterials(event.description,event.attachments);
-        if(materials.length){
-          const panel=document.createElement("span");panel.className="calendar-material-spotlight";
-          const heading=document.createElement("strong");heading.textContent="📎 大会資料・要項";panel.append(heading);
-          const links=document.createElement("span");links.className="calendar-material-buttons";
-          const counts=new Map();
-          for(const item of materials){
-            const n=(counts.get(item.label)||0)+1;counts.set(item.label,n);
-            const link=externalDetailLink(item.label+(n>1?" "+n:"")+" を開く",item.href);
-            link.className="calendar-material-button"+(item.label==="大会要項"?" is-primary":"");
-            link.addEventListener("click",e=>e.stopPropagation());links.append(link);
-          }
-          panel.append(links);summary.append(panel);
-        }
         const facts=document.createElement("div");facts.className="calendar-card-facts";
         const fact=(label,value,cls="")=>{if(!value)return;const item=document.createElement("span");item.className="calendar-card-fact "+cls;const caption=document.createElement("span");caption.textContent=label;const val=document.createElement("strong");val.textContent=value;item.append(caption,val);facts.append(item);};
         fact("集合",window.SMCCalendarAttendance.meetingDisplay(fields["集合"]),"calendar-card-meeting");
@@ -1152,7 +1139,6 @@ function enhanceCalendarUpcomingAgenda() {
           }
         }
         if(facts.childElementCount)summary.append(facts);
-        const disclosure=document.createElement("span");disclosure.className="calendar-card-disclosure";const updateDisclosure=()=>{disclosure.textContent=details.open?"詳細を閉じる ▲":"詳細を見る ▼";};updateDisclosure();details.addEventListener("toggle",updateDisclosure);summary.append(disclosure);
         const editCalendar = CALENDARS.find(c => c.label === event.label);
         if (isManagementView && editCalendar && event.sourceId?.startsWith(editCalendar.id + ":")) {
           const eventId = event.sourceId.slice(editCalendar.id.length + 1);
@@ -1219,8 +1205,55 @@ function enhanceCalendarUpcomingAgenda() {
             frame.src = "attendance-preview.html?" + query;
             dialog.showModal();
           };
-          details.append(button);
+          button.addEventListener("click",e=>{e.preventDefault();e.stopPropagation()});
+          summary.append(button);
         }
+        if(materials.length){
+          const panel=document.createElement("span");panel.className="calendar-material-spotlight";
+          panel.setAttribute("aria-label","大会資料・要項");
+          const heading=document.createElement("strong");heading.textContent="📎 大会資料・要項";panel.append(heading);
+          const links=document.createElement("span");links.className="calendar-material-buttons";
+          const preview=document.createElement("span");preview.className="calendar-material-preview";preview.hidden=true;
+          const counts=new Map();let active=null,initialPreview=null;
+          for(const item of materials){
+            const n=(counts.get(item.label)||0)+1;counts.set(item.label,n);
+            const label=item.label+(n>1?" "+n:"");
+            const embed=window.SMCCalendarAttendance.materialPreviewUrl(item.href);
+            if(!embed){
+              const link=externalDetailLink(label+" を開く",item.href);
+              link.className="calendar-material-button is-primary";
+              link.addEventListener("click",e=>e.stopPropagation());links.append(link);continue;
+            }
+            const button=document.createElement("button");button.type="button";
+            button.className="calendar-material-button is-primary";button.textContent=label+" を見る";
+            button.setAttribute("aria-expanded","false");
+            const showPreview=()=>{
+              if(active)active.setAttribute("aria-expanded","false");
+              active=button;button.setAttribute("aria-expanded","true");preview.replaceChildren();preview.hidden=false;
+              const frame=document.createElement("iframe");frame.src=embed;frame.title=label+"のプレビュー";frame.loading="lazy";
+              const original=externalDetailLink("Googleドライブで原本を開く",item.href);
+              original.addEventListener("click",ev=>ev.stopPropagation());
+              preview.append(frame,original);
+            };
+            if(!initialPreview)initialPreview=showPreview;
+            button.addEventListener("click",e=>{
+              e.preventDefault();e.stopPropagation();
+              if(active===button){preview.replaceChildren();preview.hidden=true;button.setAttribute("aria-expanded","false");active=null;return;}
+              showPreview();
+            });
+            links.append(button);
+          }
+          panel.addEventListener("keydown",e=>e.stopPropagation());
+          preview.addEventListener("click",e=>e.stopPropagation());
+          panel.append(links,preview);summary.append(panel);
+          if(initialPreview){
+            let initialized=false;
+            const initialize=()=>{if(details.open&&!initialized){initialized=true;initialPreview();}};
+            details.addEventListener("toggle",initialize);
+            initialize();
+          }
+        }
+        const disclosure=document.createElement("span");disclosure.className="calendar-card-disclosure";const updateDisclosure=()=>{disclosure.textContent=details.open?"詳細を閉じる ▲":"詳細を見る ▼";};updateDisclosure();details.addEventListener("toggle",updateDisclosure);summary.append(disclosure);
         if (event.description) {
           const kits=calendarUniformArt(event.description);
           if(kits.length){
