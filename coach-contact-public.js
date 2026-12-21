@@ -33,7 +33,7 @@ function addContact(card,key,href){
  copy.setAttribute('aria-label',isPhone?'電話番号をコピー':'LINEのURLをコピー');
  actions.append(open,copy);row.append(actions);card.append(row);
 }
-function render(data){
+function render(data,order){
  if(observer)observer.disconnect();
  observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
   for(const entry of entries)if(entry.isIntersecting){
@@ -43,7 +43,7 @@ function render(data){
  for(const url of portraitUrls)URL.revokeObjectURL(url);
  portraitUrls.clear();
  const fragment=document.createDocumentFragment();
- for(const row of Object.values(data||{}).slice(0,100)){
+ for(const [,row] of SMCCoachPublicOrder.sortedEntries(data,order).slice(0,100)){
   if(!row||typeof row.name!=='string'||typeof row.role!=='string')continue;
   const phone=typeof row.phone==='string'&&row.phone.startsWith('tel:')?SMCDirectory.phoneUrl(row.phone):'';
   const line=SMCDirectory.lineUrl(row.line);
@@ -63,7 +63,9 @@ function render(data){
 }
 async function load(){
  if(loading)return;loading=true;refresh.disabled=true;box.textContent='読み込み中…';
- try{const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error();render(await response.json());}
+ try{const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error();const data=await response.json();let order=[];
+ try{const r=await fetch(url.replace('coachPublicDirectory.json','coachPublicOrder.json'),{cache:'no-store'});if(r.ok)order=await r.json();}catch(_){}
+ render(data,order);}
  catch(_){box.textContent='連絡先を読み込めませんでした。通信状況を確認して更新してください。';}
  finally{loading=false;refresh.disabled=false;}
 }

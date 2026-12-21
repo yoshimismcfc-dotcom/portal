@@ -1,10 +1,11 @@
 // Yoshimi SMC FC Portal Service Worker
-const APP_VERSION = "20261221-5";
+const APP_VERSION = "20261221-6";
 const CACHE_PREFIX = "smc-portal-";
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 
 // 公開ページと共通アセットだけを事前保存する。
 const PRECACHE_URLS = [
+  "./coach-public-order.js",
   "./",
   "./index.html",
   "./offline.html",

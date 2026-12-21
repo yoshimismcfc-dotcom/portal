@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="common.css">
   <script src="common.js"></script>
   <script src="staff-coach-roster.js"></script>
+  <script src="coach-public-order.js?v=20261221-6"></script>
   <style>
     /* タブ */
     .staff-tab-bar{display:flex;gap:0;margin-bottom:20px;border-radius:var(--r8);overflow:hidden;border:1px solid var(--line-2)}
@@ -119,7 +120,9 @@
 
     </div>
     <p class="staff-tip">コーチの「編集」から顔写真・電話・LINEを入力し、公開したい項目を選んで保存できます。Googleログイン画面は不要です。</p>
-    <p class="staff-order-help">矢印ボタンで順番を変更できます。変更はクラウドに保存されます。</p>
+    <p class="staff-order-help">矢印ボタンで順番を変更できます。公開連絡先にも反映されます。</p>
+    <button type="button" class="btn btn-outline" onclick="syncPublicOrder()">公開順を同期</button>
+    <p id="public-order-status" role="status" aria-live="polite"></p>
     <div class="staff-grid" id="coach-list"></div>
   </div>
 
@@ -319,8 +322,8 @@ async function changeCoachRoster(update){
     savingCoachRoster=false;
   }
 }
-function moveCoach(id,direction){
-  void changeCoachRoster(function(rows){
+async function moveCoach(id,direction){
+  var changed=await changeCoachRoster(function(rows){
     var from=rows.findIndex(function(row){return row.id===id;});
     var to=from+direction;
     if(from<0||to<0||to>=rows.length)return;
@@ -329,6 +332,11 @@ function moveCoach(id,direction){
     reordered[to]=rows[from];
     return reordered;
   });
+  if(changed)await syncPublicOrder();
+}
+async function syncPublicOrder(){
+  try{await SMCCoachPublicOrder.sync(window.FIREBASE_DB);document.getElementById("public-order-status").textContent="公開連絡先の順番を同期しました。";}
+  catch(_){alert("担当順は保存しましたが、公開順を更新できませんでした。担当フォルダの「公開順を同期」をお試しください。");}
 }
 
 function openAdd(type){
@@ -438,6 +446,6 @@ document.getElementById("modal").addEventListener("click",function(e){if(e.targe
 function escH(s){return escapeHtml(s);}
 </script>
 <p id="copy-status" role="status"></p>
-<script src="coach-directory.js?v=20261221-5"></script><script src="contact-design.js"></script><script src="coach-image.js?v=20261221"></script><script src="staff-photo.js?v=20261221"></script><script src="staff-contact-publish.js?v=20261221-5"></script>
+<script src="coach-directory.js?v=20261221-6"></script><script src="contact-design.js"></script><script src="coach-image.js?v=20261221"></script><script src="staff-photo.js?v=20261221"></script><script src="staff-contact-publish.js?v=20261221-6"></script>
 </body>
 </html>
