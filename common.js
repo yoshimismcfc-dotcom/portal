@@ -1213,45 +1213,37 @@ function enhanceCalendarUpcomingAgenda() {
           panel.setAttribute("aria-label","大会資料・要項");
           const heading=document.createElement("strong");heading.textContent="📎 大会資料・要項";panel.append(heading);
           const links=document.createElement("span");links.className="calendar-material-buttons";
-          const preview=document.createElement("span");preview.className="calendar-material-preview";preview.hidden=true;
-          const counts=new Map();let active=null,initialPreview=null;
+          const counts=new Map();
           for(const item of materials){
             const n=(counts.get(item.label)||0)+1;counts.set(item.label,n);
             const label=item.label+(n>1?" "+n:"");
+            const kind=/対戦|試合日程|組合せ|組み合わせ/.test(label)?"schedule":/要項|要綱|大会概要/.test(label)?"guidelines":/駐車/.test(label)?"parking":"other";
             const embed=window.SMCCalendarAttendance.materialPreviewUrl(item.href);
-            if(!embed){
-              const link=externalDetailLink(label+" を開く",item.href);
-              link.className="calendar-material-button is-primary";
-              link.addEventListener("click",e=>e.stopPropagation());links.append(link);continue;
-            }
-            const button=document.createElement("button");button.type="button";
-            button.className="calendar-material-button is-primary";button.textContent=label+" を見る";
-            button.setAttribute("aria-expanded","false");
-            const showPreview=()=>{
-              if(active)active.setAttribute("aria-expanded","false");
-              active=button;button.setAttribute("aria-expanded","true");preview.replaceChildren();preview.hidden=false;
-              const frame=document.createElement("iframe");frame.src=embed;frame.title=label+"のプレビュー";frame.loading="lazy";
-              const original=externalDetailLink("Googleドライブで原本を開く",item.href);
-              original.addEventListener("click",ev=>ev.stopPropagation());
-              preview.append(frame,original);
-            };
-            if(!initialPreview)initialPreview=showPreview;
-            button.addEventListener("click",e=>{
-              e.preventDefault();e.stopPropagation();
-              if(active===button){preview.replaceChildren();preview.hidden=true;button.setAttribute("aria-expanded","false");active=null;return;}
-              showPreview();
-            });
+            const button=embed?document.createElement("button"):externalDetailLink(label+" を開く",item.href);
+            button.className="calendar-material-button";
+            button.dataset.materialKind=kind;
+            if(embed){
+              button.type="button";button.textContent=label+" を見る";
+              button.setAttribute("aria-haspopup","dialog");
+              button.addEventListener("click",e=>{
+                e.preventDefault();e.stopPropagation();
+                const dialog=document.createElement("dialog");dialog.className="calendar-material-dialog";
+                const header=document.createElement("div");header.className="calendar-material-dialog-header";
+                const title=document.createElement("strong");title.textContent=label;
+                const original=externalDetailLink("原本を開く",item.href);
+                const close=document.createElement("button");close.type="button";close.textContent="× 閉じる";
+                const frame=document.createElement("iframe");frame.title=label+"のプレビュー";frame.src=embed;frame.allowFullscreen=true;
+                header.append(title,original,close);dialog.append(header,frame);
+                dialog.addEventListener("click",ev=>ev.stopPropagation());
+                close.addEventListener("click",()=>dialog.close());
+                dialog.addEventListener("close",()=>{frame.removeAttribute("src");dialog.remove();button.focus({preventScroll:true});},{once:true});
+                document.body.append(dialog);dialog.showModal();close.focus();
+              });
+            } else button.addEventListener("click",e=>e.stopPropagation());
             links.append(button);
           }
           panel.addEventListener("keydown",e=>e.stopPropagation());
-          preview.addEventListener("click",e=>e.stopPropagation());
-          panel.append(links,preview);summary.append(panel);
-          if(initialPreview){
-            let initialized=false;
-            const initialize=()=>{if(details.open&&!initialized){initialized=true;initialPreview();}};
-            details.addEventListener("toggle",initialize);
-            initialize();
-          }
+          panel.append(links);summary.append(panel);
         }
         const disclosure=document.createElement("span");disclosure.className="calendar-card-disclosure";const updateDisclosure=()=>{disclosure.textContent=details.open?"詳細を閉じる ▲":"詳細を見る ▼";};updateDisclosure();details.addEventListener("toggle",updateDisclosure);summary.append(disclosure);
         if (event.description) {
@@ -2328,4 +2320,5 @@ function enhanceCalendarUpcomingAgenda() {
     if(document.visibilityState==="visible")scheduleCheck();
   });
 })();
+
 
