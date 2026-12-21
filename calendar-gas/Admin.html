@@ -558,7 +558,8 @@ function parseLineAnnouncement(raw, todayISO){
   };
   const explicitTitle=lines.find(l=>/^【[^】]*(?:大会|カップ|フェス|リーグ)[^】]*開催概要】$/.test(l))||'';
   const titleLine=explicitTitle?explicitTitle.replace(/^【|開催概要】$/g,''):lines.find(l=>/(?:大会|交流戦|練習試合|フェスティバル|フェス|カップ|リーグ)/i.test(norm(l))&&!/開催概要|競技形式/.test(l))||'';
-  const title=titleLine.replace(/[【\[].*?(?:残り|募集).*?[】\]]/g,'').replace(/(?:募集|参加者募集)\s*$/,'').trim().slice(0,160);
+  const datedTitle=lines.map(l=>norm(l).match(/^(?:(?:20\d{2})\s*[\/.-]\s*)?\d{1,2}\s*[\/.-]\s*\d{1,2}(?:\s*[（(][日月火水木金土](?:曜(?:日)?)?[）)])?\s+(.+)$/)||norm(l).match(/^(?:(?:20\d{2})年)?\d{1,2}月\d{1,2}日(?:\s*[（(][日月火水木金土](?:曜(?:日)?)?[）)])?\s+(.+)$/)).find(Boolean);
+  const title=(titleLine||datedTitle?.[1]||'').replace(/[【\[].*?(?:残り|募集).*?[】\]]/g,'').replace(/(?:募集|参加者募集)\s*$/,'').replace(/(?:の)?(?:修正|変更|訂正)(?:です|します)?[。！!\s]*$/,'').trim().slice(0,160);
   const u=norm((field('対象|カテゴリー|カテゴリ')||'')+' '+title).match(/\bU\s*[-‐－]?\s*(7|8|9|10|11|12)\b/i);
   const n=u?Number(u[1]):0, category=n?'U'+n:'';
   const dateLine=field('開催日|開催日時|日程|日時');
@@ -579,12 +580,32 @@ function parseLineAnnouncement(raw, todayISO){
   const timeMatch=norm(timeLine).match(/(\d{1,2})\s*[:：時]\s*(\d{2})?\s*(?:分)?\s*[~〜～－-]\s*(\d{1,2})\s*[:：時]\s*(\d{2})?/);
   let start='',end='';
   if(timeMatch){const h1=Number(timeMatch[1]),m1=Number(timeMatch[2]||0),h2=Number(timeMatch[3]),m2=Number(timeMatch[4]||0);if(h1<24&&h2<24&&m1<60&&m2<60&&h1*60+m1<h2*60+m2){start=String(h1).padStart(2,'0')+':'+String(m1).padStart(2,'0');end=String(h2).padStart(2,'0')+':'+String(m2).padStart(2,'0')}else warnings.push('開催時間が不明確です。確認してください。')}
+  // Timed agendas often have no heading or range. Preserve the original in
+  // the description and infer a span only when the last entry ends the day.
+  const agenda=[];
+  for(const line of lines){
+    const m=norm(line).match(/^(\d{1,2}):([0-5]\d)\s+(.+)$/);
+    if(m&&Number(m[1])<24&&!/^[~〜～－-]/.test(m[3])){
+      const time=String(Number(m[1])).padStart(2,'0')+':'+m[2];
+      agenda.push({time,label:m[3],minutes:Number(m[1])*60+Number(m[2])});
+    }
+  }
+  if(!start&&!end&&agenda.length>=2){
+    const ordered=agenda.every((item,i)=>!i||item.minutes>=agenda[i-1].minutes);
+    const last=agenda[agenda.length-1];
+    if(ordered&&last.minutes>agenda[0].minutes&&/(?:終了|解散|閉会|終了予定)/.test(last.label)){
+      start=agenda[0].time;end=last.time;
+      warnings.push('開始は最初の時刻から推定しました。準備時間を含め、開始・終了を確認してください。');
+    }else warnings.push('時刻表から開催時間を確定できません。開始・終了を確認してください。');
+  }
   const addr=lines.find(l=>/(?:北海道|東京都|京都府|大阪府|[一-龯]{2,3}県)/.test(l)&&/\d/.test(norm(l)))||'';
   let venue='',address=addr.replace(/^\s*(?:住所|所在地|会場住所)\s*[：:]\s*/, '').trim().slice(0,300);
   const header=lines.findIndex(l=>/^(?:会場|開催場所|会場名)\s*[：:]?\s*$/.test(norm(l)));
   if(header>=0){let parts=[];for(let i=header+1;i<lines.length&&i<=header+3;i++){let l=lines[i];if(l===addr||/(?:北海道|東京都|京都府|大阪府|[一-龯]{2,3}県)/.test(l)||isHeading(l)||/^[^：:]{1,12}[：:]/.test(l))break;parts.push(l)}venue=parts.join(' ').slice(0,300)}
   if(!venue){const l=findLine(/^(?:会場|開催場所|会場名)[：:]/);venue=clean(l.replace(/^(?:会場|開催場所|会場名)\s*[：:]/,''));if(venue===addr)venue=''}
-  const target=field('対象|カテゴリー|カテゴリ');
+  const mixedTarget=lines.find(l=>/(?:午前|午後).*(?:大人|子供|子ども|児童)/.test(l))||'';
+  const target=field('対象|カテゴリー|カテゴリ')||mixedTarget;
+  if(mixedTarget)warnings.push('大人と子供で参加条件が異なります。対象学年と時間帯を原文で確認してください。');
   const opening=findLine(/^(?:開場|開門)[：:]/);
   const parking=findLine(/(?:駐車|車\s*\d+\s*チーム|車両制限|配車|車.{0,30}(?:台まで|台以内)|\d+\s*チーム.{0,12}\d+\s*台)/);
   const feeLine=field('参加費|大会参加費|参加料金|エントリー費|費用');
@@ -596,7 +617,7 @@ function parseLineAnnouncement(raw, todayISO){
   if(!start||!end)warnings.push('開催時間を確認してください。');
   if(!address)warnings.push('会場の住所を確認してください。');
   if(!venue)warnings.push('会場名を確認してください。');
-  return {title,date,dateHint,category,target,start,end,venue,address,opening,parking,fee,isRecruitment,warnings,original:text};
+  return {title,date,dateHint,category,target,start,end,venue,address,opening,parking,fee,agenda,isRecruitment,warnings,original:text};
 }
 // END LINE ANNOUNCEMENT PARSER
 
@@ -625,6 +646,7 @@ $('lineImportParse').onclick=()=>{
  const box=$('lineImportSummary');box.replaceChildren();
  const row=(label,value)=>{const item=mk('p');const strong=mk('strong',label+'：');item.append(strong,document.createTextNode(value||'要確認'));box.append(item)};
  row('予定名',p.title);row('開催日',p.date);row('開催時間',p.start&&p.end?p.start+'〜'+p.end:'要確認');row('カテゴリー',p.category);row('対象',p.target);row('会場名',p.venue);row('住所',p.address);row('開場',p.opening);row('車・駐車',p.parking);row('参加費',p.fee);
+ if(p.agenda?.length)row('時刻表',p.agenda.map(item=>item.time+' '+item.label).join('／'));
  for(const warning of p.warnings){let w=mk('p','⚠ '+warning);w.setAttribute('role','note');box.append(w)}
  $('ocrCompareLabel').hidden=!ocrImported;$('ocrCompareConfirm').checked=false;$('lineImportRecruitLabel').hidden=!p.isRecruitment;$('lineImportRecruitConfirm').checked=false;$('lineImportResult').hidden=false;
 };
@@ -646,10 +668,11 @@ $('lineImportApply').onclick=()=>{
  $('parking').value=p.parking;
  $('fee').value=p.fee;
  $('description').value=p.original;
- $('kind').value=/大会|フェス|カップ/.test(p.title)?'tournament':/試合|交流戦/.test(p.title)?'match':'other';
+ $('kind').value=/初蹴り|蹴り納め|卒団式/.test(p.title)?'event':/大会|フェス|カップ/.test(p.title)?'tournament':/試合|交流戦/.test(p.title)?'match':'other';
  $('allDay').checked=true;
  const target=p.target.normalize('NFKC');const grade=target.match(/([1-6])年生?以下/);
  if(grade){const upper=Number(grade[1]);chooseGrades(GRADES.filter(g=>g==='年長'||Number(g.slice(0,1))<=upper))}
+ else if(/(?:午前|午後)/.test(target)&&/(?:子供|子ども|児童)/.test(target)&&!/[1-6]年生?以下/.test(target))chooseGrades(GRADES);
  else chooseGrades([]);
  maps();formDirty=true;$('lineImport').open=false;
  $('formTitle').focus();$('formSection').scrollIntoView({block:'start'});
