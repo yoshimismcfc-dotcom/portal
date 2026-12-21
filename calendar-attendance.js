@@ -426,12 +426,53 @@
     return out.sort(function(a,b){return priority[a.label]-priority[b.label];});
   }
 
+  // Preview only known Google file URLs. Other links remain ordinary links.
+  function materialPreviewUrl(href){
+    try{
+      var u=new URL(href);
+      if(u.protocol!=="https:"||u.username||u.password)return "";
+      var file=u.pathname.match(/^\/file\/d\/([a-zA-Z0-9_-]+)/);
+      var open=u.pathname==="/open"?u.searchParams.get("id"):"";
+      if(u.hostname==="drive.google.com"&&(file||/^[a-zA-Z0-9_-]+$/.test(open||""))){
+        var id=file?file[1]:open;
+        return "https://drive.google.com/file/d/"+id+"/preview"+(u.searchParams.get("resourcekey")?"?resourcekey="+encodeURIComponent(u.searchParams.get("resourcekey")):"");
+      }
+      var doc=u.pathname.match(/^\/(document|spreadsheets|presentation)\/d\/([a-zA-Z0-9_-]+)/);
+      if(u.hostname==="docs.google.com"&&doc)return "https://docs.google.com/"+doc[1]+"/d/"+doc[2]+"/preview";
+    }catch(error){}
+    return "";
+  }
+
+  // Hide only material-only lines whose links are already shown in the panel.
+  function withoutMaterialLines(lines, urls){
+    var known=new Set(urls||[]), removed=new Set();
+    function isKnownLine(line){
+      var parts=descriptionLinks(line), links=parts.filter(function(p){return p.href});
+      if(links.length!==1||!known.has(links[0].href))return false;
+      var remainder=parts.filter(function(p){return !p.href}).map(function(p){return p.text}).join("").trim();
+      return !remainder||/^(?:【(?:大会要項|要項|要綱|対戦表|組合せ|組み合わせ|駐車場|会場図|その他の資料)】)$/.test(remainder);
+    }
+    for(var i=0;i<lines.length;i++){
+      if(!isKnownLine(lines[i]))continue;
+      removed.add(i);
+      for(var j=i-1;j>=0&&j>=i-2;j--){
+        var p=plainDescription(lines[j]).trim();
+        if(/^【(?:大会要項|要項|要綱|対戦表|組合せ|組み合わせ|駐車場|会場図|その他の資料)】$/.test(p)){removed.add(j);break;}
+        if(!p)continue;
+        if(/^[^\n【】]{1,180}\.(?:pdf|png|jpe?g|webp|xlsx|docx)$/i.test(p)){removed.add(j);continue;}
+        break;
+      }
+    }
+    return lines.filter(function(_,i){return !removed.has(i)});
+  }
+
   // Only remove exact, independently displayed metadata before the first free-text section.
   // Never infer that equipment, food, parking, or other notes are redundant.
   function detailDescription(value, shown, options){
     options=options||{};
     var source=String(value||"");
     var lines=source.replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi,"\n").split(/\r?\n/);
+    if(options.materials?.length)lines=withoutMaterialLines(lines,options.materials);
     var protectedNotes=false;
     var keys=["対象","対象学年","会場","集合","時間","種別","住所"];
     return lines.filter(function(line,i){
@@ -458,6 +499,7 @@
     venueAddress: venueAddress,
     venueDisplay: venueDisplay,
     calendarMaterials: calendarMaterials,
+    materialPreviewUrl: materialPreviewUrl,
     calendarWeek: calendarWeek,
     displayTime: displayTime,
     displayEvent: displayEvent,

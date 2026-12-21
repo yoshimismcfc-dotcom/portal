@@ -9,7 +9,7 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <!-- Googleカレンダー内の調整さんURLを安全に抽出する -->
-  <script src="calendar-attendance.js?v=20261222-1"></script>
+  <script src="calendar-attendance.js?v=20261222-2"></script>
   <script src="common.js"></script>
   <style>
     .page-wrap{max-width:100%!important;padding:10px 12px 40px!important}
@@ -235,6 +235,11 @@ body[data-theme="light"] .calendar-attendance-open{background:#ef941f;color:#182
 .calendar-tool-row #smc-calendar-admin{grid-column:1/-1;margin:0;justify-content:center;min-height:48px;font-size:.95rem}
 #calendar-action-status{margin:0;text-align:right;font-size:.8rem;min-height:1.2em}
 .calendar-tool-row button:disabled{opacity:.65}
+.calendar-material-button.is-primary{background:#f59a23;color:#172234;border-color:#f59a23;text-decoration:none;cursor:pointer}
+.calendar-material-preview[hidden]{display:none}
+.calendar-material-preview:not([hidden]){display:grid;gap:8px}
+.calendar-material-preview iframe{width:100%;height:clamp(240px,55vh,580px);border:1px solid var(--line-2);border-radius:8px;background:var(--surface-lt)}
+.calendar-selected-events>details>summary .calendar-attendance-open{margin:8px 0}
 </style>
 </head>
 <body>

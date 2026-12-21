@@ -25,6 +25,19 @@ assert.equal(calendar.calendarMaterials('',[{title:'大会要項',fileUrl:'https
 assert.match(common,/summary\.append\(panel\)/);
 assert.match(common,/attachments: \(event\.attachments/);
 assert.match(page,/\.calendar-material-button\.is-primary/);
+assert.equal(calendar.materialPreviewUrl('https://drive.google.com/file/d/abc_123/view?resourcekey=key'),
+  'https://drive.google.com/file/d/abc_123/preview?resourcekey=key');
+assert.equal(calendar.materialPreviewUrl('https://drive.google.com/open?id=abc'), 'https://drive.google.com/file/d/abc/preview');
+assert.equal(calendar.materialPreviewUrl('https://docs.google.com/document/d/abc/edit'), 'https://docs.google.com/document/d/abc/preview');
+assert.equal(calendar.materialPreviewUrl('https://drive.google.com.evil.example/file/d/abc/view'),'');
+const uploaded='【注意事項】\nビブスを忘れずに。\n【対戦表】\n比企郡対戦表.pdf\nhttps://drive.google.com/file/d/abc/view';
+const uploadedLinks=calendar.calendarMaterials(uploaded);
+const cleaned=calendar.detailDescription(uploaded,{}, {materials:uploadedLinks.map(x=>x.href)});
+assert.match(cleaned,/ビブスを忘れずに/);
+assert.doesNotMatch(cleaned,/対戦表|drive\.google/);
+assert.match(common,/summary\.append\(button\)/);
+assert.match(common,/materialPreviewUrl\(item\.href\)/);
+assert.match(common,/summary\.append\(disclosure\)/);
 const code=fs.readFileSync(new URL('../calendar-gas/Code.gs',import.meta.url),'utf8');
 const html=fs.readFileSync(new URL('../calendar-gas/Admin.html',import.meta.url),'utf8');
 new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
