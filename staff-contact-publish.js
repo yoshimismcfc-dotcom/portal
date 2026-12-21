@@ -142,6 +142,7 @@ $('publish-contact').addEventListener('click',async()=>{
    $('publish-status').textContent='保存して公開ページへの反映を確認しました。';
   }catch(_){$('publish-status').textContent='保存しましたが、公開ページの反映を確認できませんでした。';}
   await inspect(saved.id);
+  try{await SMCCoachPublicOrder.sync(db);}catch(_){$('publish-status').textContent+=' 公開順の同期に失敗しました。担当フォルダの「公開順を同期」をお試しください。';}
  }catch(e){$('publish-status').textContent=e.message||'保存できませんでした。';}
  finally{busy=false;$('publish-contact').disabled=false;}
 });
@@ -152,6 +153,7 @@ $('unpublish-contact').addEventListener('click',async()=>{
  try{
   const {db}=await deviceSession();await db.ref('coachPublicDirectory/'+id).remove();
   await inspect(id);$('publish-status').textContent='公開を取り消しました。';
+  try{await SMCCoachPublicOrder.sync(db);}catch(_){$('publish-status').textContent+=' 公開順の同期を確認してください。';}
  }catch(e){$('publish-status').textContent=e.message||'取り消せませんでした。';}
  finally{busy=false;}
 });
