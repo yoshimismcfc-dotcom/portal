@@ -1575,6 +1575,18 @@ function enhanceCalendarUpcomingAgenda() {
       }
     }
 
+    function calendarAttendanceIdentity(event) {
+      const shared=event.extendedProperties?.shared||{};
+      const valid=value=>typeof value==="string" && /^[^\s:]+@[^\s:]+:[a-zA-Z0-9_-]+$/.test(value);
+      let source=valid(shared.smcAttendanceSource)?shared.smcAttendanceSource:"";
+      if (!source && valid(shared.smcAttendanceSeries) && event.recurringEventId &&
+          typeof event.id==="string" && event.id.startsWith(event.recurringEventId+"_")) {
+        const suffix=event.id.slice(event.recurringEventId.length);
+        if (/^_\d{8}(T\d{6}Z)?$/.test(suffix)) source=shared.smcAttendanceSeries+suffix;
+      }
+      return source ? {attendanceId:"calendar_"+encodeURIComponent(source)} : {};
+    }
+
     async function fetchCalendar(calendar, timeMin, timeMax, limit = 40, includeDescription = false, requireComplete = false) {
       const url = new URL(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendar.id)}/events`);
       url.searchParams.set("key", PUBLIC_CALENDAR_KEY);
@@ -1590,6 +1602,7 @@ function enhanceCalendarUpcomingAgenda() {
       return (data.items || []).map((event) => ({
         id: `${calendar.id}:${event.id || event.iCalUID || ""}:${event.start?.dateTime || event.start?.date || ""}`,
         sourceId: event.id ? `${calendar.id}:${event.id}` : "",
+        ...calendarAttendanceIdentity(event),
         recurring: Boolean(event.recurringEventId || event.recurrence),
         title: event.summary || "（タイトル未設定）",
         girlsOnly: window.SMCCalendarAttendance?.girlsOnly?.(event.description,event.summary) === true,

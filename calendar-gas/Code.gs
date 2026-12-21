@@ -6,7 +6,7 @@ function props_(){return PropertiesService.getScriptProperties()}
 function owner_(){if(Session.getEffectiveUser().getEmail()!==OWNER)throw Error('SMCアカウントで設定してください')}
 function hash_(s){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s,Utilities.Charset.UTF_8).map(b=>('0'+(b&255).toString(16)).slice(-2)).join('')}
 function equal_(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let v=0;for(let i=0;i<a.length;i++)v|=a.charCodeAt(i)^b.charCodeAt(i);return v===0}
-function doGet(){return HtmlService.createHtmlOutputFromFile('Admin').setTitle('吉見SMC 予定・資料管理｜公開編集 v3.8.8').addMetaTag('viewport','width=device-width, initial-scale=1')}
+function doGet(){return HtmlService.createHtmlOutputFromFile('Admin').setTitle('吉見SMC 予定・資料管理｜公開編集 v3.8.9').addMetaTag('viewport','width=device-width, initial-scale=1')}
 const SESSION_IDLE_MS=30*60*1000,SESSION_MAX_MS=2*60*60*1000;
 function sessionScope_(p){return hash_(JSON.stringify([mode_(),p.getProperty('TEST_CALENDAR_ID'),p.getProperty('WOMEN_CALENDAR_ID'),p.getProperty('DRIVE_FOLDER_ID')]))}
 function newSession_(passwordHash,scope,now){return {passwordHash,scope,created:now,last:now}}
@@ -211,9 +211,19 @@ function saveFollowingEvent(token,x,masterEtag){
   if(existing)throw Error('分割先が既に存在します。カレンダーと変更履歴を確認してください。分割先ID：'+newId);
   if(selected.etag!==x.etag||master.etag!==masterEtag)throw Error('予定が変更されました。再取得してください');
   const plan=followingPlan_(x.category,selected,master),next=followingBody_(master,selected,body,plan,x.recurrence);
+  // Keep the original response key only when occurrence timestamps remain unchanged.
+  const source=category_(x.category),suffix=selected.id.slice(master.id.length);
+  const sameStart=originalStamp_(selected.start)===originalStamp_(body.start);
+  if(!x.recurrence&&sameStart&&selected.id.startsWith(master.id+'_')&&/^_\d{8}(T\d{6}Z)?$/.test(suffix)){
+   const shared=next.extendedProperties?.shared||{},original=shared.smcAttendanceSeries||source+':'+master.id;
+   next.extendedProperties={...(next.extendedProperties||{}),shared:{...shared,smcAttendanceSeries:original}};
+  }else if(next.extendedProperties?.shared?.smcAttendanceSeries){
+   const shared={...next.extendedProperties.shared};delete shared.smcAttendanceSeries;
+   next.extendedProperties={...next.extendedProperties,shared};
+  }
   if(x.kindChanged===true){
    if(!['match','tournament','practice','camp','event','other'].includes(x.kind))throw Error('種別を確認してください');
-   next.extendedProperties={...(master.extendedProperties||{}),shared:{...(master.extendedProperties?.shared||{}),kind:x.kind}};
+   next.extendedProperties={...(master.extendedProperties||{}),shared:{...(next.extendedProperties?.shared||{}),kind:x.kind}};
   }
   const cut={recurrence:plan.before};
   reserveWrite_(false,0);reserveWrite_(false,0);
@@ -285,6 +295,33 @@ function deleteRecurringEvent(token,category,id,etag,masterEtag,scope){
  }finally{lock.releaseLock()}
 }
 
+// Move only public, non-recurring events. Preserve the original attendance key.
+function moveEvent(token,category,destination,id,etag){
+ auth_(token);writeAllowed_();
+ if(category===destination||!id||typeof id!=='string'||id.length>1024||/[\x00-\x1f/]/.test(id)||!etag)throw Error('移動元・移動先を確認してください');
+ const source=category_(category),target=category_(destination);
+ if(source===target)throw Error('同じカテゴリーには移動できません');
+ const lock=LockService.getScriptLock();lock.waitLock(10000);
+ try{
+  writeAllowed_();const old=api_('get',path_(category,id));
+  if(!publicEventAllowed_(old)||old.recurringEventId||old.recurrence)throw Error('公開の単独予定のみ移動できます');
+  if(old.etag!==etag)throw Error('予定が変更されました。再取得してください');
+  const shared=old.extendedProperties?.shared||{},marker=shared.smcAttendanceSource||source+':'+id;
+  const allowed=Object.values(IDS).concat([props_().getProperty('WOMEN_CALENDAR_ID'),props_().getProperty('TEST_CALENDAR_ID')]).filter(Boolean);
+  if(!allowed.some(cal=>marker.startsWith(cal+':')&&/^[a-zA-Z0-9_-]+$/.test(marker.slice(cal.length+1))))throw Error('出欠の識別情報を確認できません');
+  reserveWrite_(false,0);reserveWrite_(false,0);
+  const patch={extendedProperties:{...(old.extendedProperties||{}),shared:{...shared,smcAttendanceSource:marker}}};
+  backup_('move-prepare',category,id,old,{destination,marker});
+  const prepared=api_('patch',path_(category,id)+'?supportsAttachments=true',patch,etag);
+  try{
+   const moved=api_('post',path_(category,id)+'/move?destination='+encodeURIComponent(target)+'&sendUpdates=none',undefined,prepared.etag);
+   const result=api_('get',path_(destination,moved.id));
+   if(!publicEventAllowed_(result)||result.extendedProperties?.shared?.smcAttendanceSource!==marker)throw Error('移動先の照合に失敗');
+   return publicEvent_(result);
+  }catch(e){throw Error('移動結果を確認してください。移動元・移動先と変更履歴を確認してください。予定ID：'+id+'。'+String(e.message||e))}
+ }finally{lock.releaseLock()}
+}
+
 function saveEvent(token,x){auth_(token);writeAllowed_();const {body}=payload_(x);if(!x.eventId&&x.recurrence){const rule=recurrenceRule_(x.recurrence,body.start);if(rule)body.recurrence=[rule]}const lock=LockService.getScriptLock();lock.waitLock(10000);try{writeAllowed_();if(x.eventId){if(!x.etag||x.originalCategory!==x.category)throw Error('カテゴリー移動は未対応です');const old=api_('get',path_(x.category,x.eventId));if(old&&old.etag!==x.etag)throw Error('他の端末で予定が変更されました。再取得してください');if(!publicEventAllowed_(old)||old.recurringEventId||old.recurrence)throw Error('繰り返し予定はGoogleで編集してください');if(x.preserveSchedule===true){body.start=old.start;body.end=old.end}if(x.kindChanged===true){if(!['match','tournament','practice','camp','event','other'].includes(x.kind))throw Error('種別を確認してください');body.extendedProperties={...(old.extendedProperties||{}),shared:{...(old.extendedProperties?.shared||{}),kind:x.kind}}}reserveWrite_(false,0);backup_('update',x.category,x.eventId,old,body);api_('patch',path_(x.category,x.eventId)+'?supportsAttachments=true',body,x.etag);return publicEvent_(verify_(api_('get',path_(x.category,x.eventId)),body))}if(!/^[a-f0-9]{32}$/.test(x.requestId))throw Error('再送識別子不正');const id='smc'+x.requestId;const prior=api_('get',path_(x.category,id));if(!prior){reserveWrite_(false,0);backup_('create',x.category,id,null,body);api_('post',path_(x.category),{...body,id})}else if(!publicEventAllowed_(prior))throw Error('この予定は公開編集の対象外です');return publicEvent_(verify_(api_('get',path_(x.category,id)),body))}finally{lock.releaseLock()}}
 function checkFolder_(folder){const expected=mode_()==='test'?'吉見SMC_連携テスト':'吉見SMC_カレンダー資料';if(folder.getName()!==expected||folder.getOwner()?.getEmail()!==OWNER||folder.getSharingAccess()!==DriveApp.Access.PRIVATE||[...folder.getEditors(),...folder.getViewers()].some(u=>u.getEmail()!==OWNER))throw Error('指定されたSMC所有の非公開専用フォルダを確認してください')}
 // OCR is disabled in production unless the owner explicitly enables it.
@@ -347,6 +384,6 @@ function testOcrAnnouncement(token,x){
   return {text:result};
  }finally{lock.releaseLock()}
 }
-function uploadMaterial(token,x){auth_(token);writeAllowed_();const folderId=props_().getProperty('DRIVE_FOLDER_ID');if(!folderId)throw Error('資料フォルダ未設定');if(x.publicConfirmed!==true)throw Error('公開用資料の確認が必要です');if(!/^[a-f0-9]{32}$/.test(x.requestId))throw Error('再送識別子不正');const name=clean_(x.name,180);if(!/\.(pdf|png|jpe?g|webp|xlsx|docx)$/i.test(name))throw Error('対応外ファイル');if(typeof x.base64!=='string'||x.base64.length>7000000)throw Error('上限5MB');const bytes=Utilities.base64Decode(x.base64);if(bytes.length>5000000||!bytes.length)throw Error('上限5MB');const ext=name.split('.').pop().toLowerCase();const signatures={pdf:[37,80,68,70],png:[137,80,78,71,13,10,26,10],jpg:[255,216,255],jpeg:[255,216,255],webp:[82,73,70,70],xlsx:[80,75,3,4],docx:[80,75,3,4]};if(!signatures[ext].every((b,i)=>(bytes[i]&255)===b))throw Error('ファイル形式不一致');const mime={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}[ext];const lock=LockService.getScriptLock();lock.waitLock(10000);try{writeAllowed_();const folder=DriveApp.getFolderById(folderId);checkFolder_(folder);if(!['要綱','対戦表','駐車場・会場図','その他'].includes(x.kind))throw Error('資料区分不正');const event=api_('get',path_(x.category,x.eventId));if(!publicEventAllowed_(event)||event.recurringEventId||event.recurrence)throw Error('対象予定を確認');const filename=x.requestId+'_'+name;const found=folder.getFilesByName(filename);reserveWrite_(true,bytes.length);backup_('upload',x.category,x.eventId,event,{kind:x.kind,filename,requestId:x.requestId});const file=found.hasNext()?found.next():folder.createFile(Utilities.newBlob(bytes,mime,filename));if(file.getOwner()?.getEmail()!==OWNER)throw Error('ファイル所有者不一致');if(!equal_(Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, file.getBlob().getBytes())),Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes))))throw Error('同じ再送IDのファイル内容が異なります');writeAllowed_();file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);if(file.getSharingAccess()!==DriveApp.Access.ANYONE_WITH_LINK||file.getSharingPermission()!==DriveApp.Permission.VIEW)throw Error('共有設定を確認できません');const url=file.getUrl();const description=event.description||'';if(!description.includes(url))api_('patch',path_(x.category,x.eventId),{description:description+'\n【'+x.kind+'】\n'+name+'\n'+url},event.etag);const verified=api_('get',path_(x.category,x.eventId));if(!verified?.description?.includes(url))throw Error('資料リンク反映未確認。同じ操作を再試行してください');return {url,name,id:file.getId()}}finally{lock.releaseLock()}}
+function uploadMaterial(token,x){auth_(token);writeAllowed_();const folderId=props_().getProperty('DRIVE_FOLDER_ID');if(!folderId)throw Error('資料フォルダ未設定');if(x.publicConfirmed!==true)throw Error('公開用資料の確認が必要です');if(!/^[a-f0-9]{32}$/.test(x.requestId))throw Error('再送識別子不正');const name=clean_(x.name,180);if(!/\.(pdf|png|jpe?g|webp|xlsx|docx)$/i.test(name))throw Error('対応外ファイル');if(typeof x.base64!=='string'||x.base64.length>7000000)throw Error('上限5MB');const bytes=Utilities.base64Decode(x.base64);if(bytes.length>5000000||!bytes.length)throw Error('上限5MB');const ext=name.split('.').pop().toLowerCase();const signatures={pdf:[37,80,68,70],png:[137,80,78,71,13,10,26,10],jpg:[255,216,255],jpeg:[255,216,255],webp:[82,73,70,70],xlsx:[80,75,3,4],docx:[80,75,3,4]};if(!signatures[ext].every((b,i)=>(bytes[i]&255)===b))throw Error('ファイル形式不一致');const mime={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}[ext];const lock=LockService.getScriptLock();lock.waitLock(10000);try{writeAllowed_();const folder=DriveApp.getFolderById(folderId);checkFolder_(folder);if(!['要綱','対戦表','駐車場・会場図','その他'].includes(x.kind))throw Error('資料区分不正');const event=api_('get',path_(x.category,x.eventId));if(!publicEventAllowed_(event))throw Error('対象予定を確認');const filename=x.requestId+'_'+name;const found=folder.getFilesByName(filename);reserveWrite_(true,bytes.length);backup_('upload',x.category,x.eventId,event,{kind:x.kind,filename,requestId:x.requestId});const file=found.hasNext()?found.next():folder.createFile(Utilities.newBlob(bytes,mime,filename));if(file.getOwner()?.getEmail()!==OWNER)throw Error('ファイル所有者不一致');if(!equal_(Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, file.getBlob().getBytes())),Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes))))throw Error('同じ再送IDのファイル内容が異なります');writeAllowed_();file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);if(file.getSharingAccess()!==DriveApp.Access.ANYONE_WITH_LINK||file.getSharingPermission()!==DriveApp.Permission.VIEW)throw Error('共有設定を確認できません');const url=file.getUrl();const description=event.description||'';if(!description.includes(url))api_('patch',path_(x.category,x.eventId)+'?supportsAttachments=true',{description:description+'\n【'+x.kind+'】\n'+name+'\n'+url},event.etag);const verified=api_('get',path_(x.category,x.eventId));if(!verified?.description?.includes(url))throw Error('資料リンク反映未確認。同じ操作を再試行してください');return {url,name,id:file.getId()}}finally{lock.releaseLock()}}
 
 
