@@ -489,7 +489,14 @@
       var links=descriptionLinks(line).filter(function(p){return p.href;});
       if(links.length && !(m[1]==="会場" && options.map && links.every(function(p){return /^https:\/\/(?:www\.google\.[^/]+\/maps|maps\.google\.[^/]+\/|maps\.app\.goo\.gl\/)/i.test(p.href);})))return true;
       return false;
-    }).join("\n").trim();
+    }).filter(function(line){return plainDescription(line).trim() !== "";})
+      .reduce(function(result,line){
+        var plain=plainDescription(line).trim();
+        // Separate each labeled item with exactly one empty line.
+        if(result.length && /^【[^】]+】/.test(plain))result.push("");
+        result.push(line.trim());
+        return result;
+      },[]).join("\n").trim();
   }
 
   return {
