@@ -17,13 +17,13 @@ function clear(){
  form.reset();photo='';photoTask++;loaded=false;preview();
 }
 function validPhoto(s){return typeof s==='string'&&s.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(s);}
-const imageHelperUrl=new URL('coach-image.js?v=20261221',document.currentScript?.src||(typeof location!=='undefined'?location.href:'')).href;
+const imageHelperBase=document.currentScript?.src||(typeof location!=='undefined'?location.href:'');
 let imageHelper;
 function readPhoto(file){
  if(!imageHelper)imageHelper=new Promise((resolve,reject)=>{
   if(window.SMCCoachImage){resolve(window.SMCCoachImage);return;}
   const script=document.createElement('script');
-  script.src=imageHelperUrl;
+  script.src=new URL('coach-image.js?v=20261221',imageHelperBase).href;
   script.onload=()=>resolve(window.SMCCoachImage);script.onerror=()=>{imageHelper=null;reject(Error('写真処理を読み込めませんでした。'));};
   document.head.append(script);
  });
