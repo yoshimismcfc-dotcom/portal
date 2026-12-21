@@ -2,7 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let photo='',version=0,pending=false;
-function valid(s){return root.SMCCoachImage.valid(s);}
+function valid(s){return typeof s==='string'&&s.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(s);}
 function preview(){
  const img=$('m-photo-preview');img.hidden=!photo;
  if(photo)img.src=photo;else img.removeAttribute('src');

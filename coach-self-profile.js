@@ -17,7 +17,7 @@ function clear(){
  form.reset();photo='';photoTask++;loaded=false;preview();
 }
 function validPhoto(s){return typeof s==='string'&&s.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(s);}
-const imageHelperUrl=new URL('coach-image.js?v=20261221',document.currentScript?.src||location.href).href;
+const imageHelperUrl=new URL('coach-image.js?v=20261221',document.currentScript?.src||(typeof location!=='undefined'?location.href:'')).href;
 let imageHelper;
 function readPhoto(file){
  if(!imageHelper)imageHelper=new Promise((resolve,reject)=>{
