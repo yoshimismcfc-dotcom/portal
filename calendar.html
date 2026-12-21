@@ -9,7 +9,7 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <!-- Googleカレンダー内の調整さんURLを安全に抽出する -->
-  <script src="calendar-attendance.js?v=20261217-10"></script>
+  <script src="calendar-attendance.js?v=20261222-1"></script>
   <script src="common.js"></script>
   <style>
     .page-wrap{max-width:100%!important;padding:10px 12px 40px!important}
@@ -128,7 +128,14 @@
       outline:2px solid currentColor;outline-offset:2px;
     }
   .calendar-tools{display:grid;gap:10px;padding:12px;margin:12px 0;background:var(--surface-lt);border:1px solid var(--line-2);border-radius:12px}.calendar-tool-row{display:flex;gap:8px;flex-wrap:wrap}.calendar-tools button,.calendar-tools a,.calendar-tools select,.calendar-tools input{font:inherit;min-height:48px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface-lt);color:var(--ink);padding:9px}.calendar-tools label{display:grid;gap:4px}.calendar-tools a{display:inline-flex;align-items:center;text-decoration:none;font-weight:bold}.calendar-month-date{min-height:44px;display:grid!important;place-items:center}.calendar-month-day{min-height:90px}.calendar-selected-events summary{font-size:1rem}.calendar-selected-events p{font-size:1rem;line-height:1.65}.calendar-selected-events a{overflow-wrap:anywhere}.view-tab-btn{min-height:48px}@media(max-width:430px){.calendar-month-event{font-size:.7rem}.calendar-month-day{padding:2px}.calendar-tools{padding:10px}}
-.calendar-material-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.calendar-material-actions a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid currentColor;border-radius:10px;font-weight:700;text-decoration:none}.calendar-material-actions a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+/* Tournament documents remain visible on the collapsed event card. */
+.calendar-material-spotlight{display:grid;gap:8px;padding:12px;margin:8px 0;background:var(--surface);border:2px solid #f59a23;border-radius:12px;color:var(--ink)}
+.calendar-material-spotlight>strong{font-size:1rem;font-weight:850}
+.calendar-material-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.calendar-material-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 14px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface-lt);color:var(--ink);font-size:.92rem;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.calendar-material-button.is-primary{background:#f59a23;color:#172234;border-color:#f59a23;text-decoration:none}
+.calendar-material-button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:600px){.calendar-material-button{flex:1 1 140px}.calendar-material-spotlight{padding:10px}}
 .calendar-uniform-preview{display:grid;gap:8px;margin:12px 0}.calendar-uniform-row{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line-2);border-radius:10px}.calendar-uniform-row img{width:64px;height:64px;object-fit:contain;flex:none}.calendar-uniform-row span{overflow-wrap:anywhere}
   .calendar-girls-tag{display:inline-block;flex:none;font-size:.68rem;line-height:1.15;font-weight:700;border-radius:4px;padding:2px 3px;background:#fff0f5;color:#79224f;margin-right:3px;vertical-align:middle}
 

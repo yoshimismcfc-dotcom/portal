@@ -1,6 +1,30 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const calendar=require('../calendar-attendance.js');
+const common=fs.readFileSync(new URL('../common.js',import.meta.url),'utf8');
+const page=fs.readFileSync(new URL('../calendar.html',import.meta.url),'utf8');
+assert.deepEqual(
+ calendar.venueDisplay('If Levante ARIGATO HUB （BTフットサルコート） 埼玉県北本市北中丸2-125-1',
+  {'会場':'If Levante ARIGATO HUB （BTフットサルコート）'}),
+ {venue:'If Levante ARIGATO HUB （BTフットサルコート）',address:'埼玉県北本市北中丸2-125-1'}
+);
+assert.deepEqual(calendar.venueDisplay('北小学校',{'会場':'北小学校'}),{venue:'北小学校',address:''});
+assert.deepEqual(calendar.venueDisplay('北小学校 埼玉県吉見町久米田1',{'会場':'北小学校 埼玉県吉見町久米田1'}),
+ {venue:'北小学校',address:'埼玉県吉見町久米田1'});
+const materials=calendar.calendarMaterials(
+ '【対戦表】https://drive.google.com/file/d/1/view<br>【大会要項】<a href="https://drive.google.com/file/d/2/view">要項</a>',
+ [{title:'大会要項',fileUrl:'https://drive.google.com/file/d/2/view'},
+  {title:'駐車場図',fileUrl:'https://docs.google.com/document/d/3/edit'},
+  {title:'危険',fileUrl:'javascript:alert(1)'}]
+);
+assert.deepEqual(materials.map(x=>x.label),['大会要項','対戦表','駐車場・会場図']);
+assert.equal(calendar.calendarMaterials('',[{title:'大会要項',fileUrl:'https://drive.google.com/file/d/4/view'}])[0].label,'大会要項');
+assert.match(common,/summary\.append\(panel\)/);
+assert.match(common,/attachments: \(event\.attachments/);
+assert.match(page,/\.calendar-material-button\.is-primary/);
 const code=fs.readFileSync(new URL('../calendar-gas/Code.gs',import.meta.url),'utf8');
 const html=fs.readFileSync(new URL('../calendar-gas/Admin.html',import.meta.url),'utf8');
 new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
@@ -55,3 +79,8 @@ props.WRITE_ENABLED='yes';
 props.PUBLIC_WRITE_QUOTA=JSON.stringify({day:new Date().toISOString().slice(0,10),hour:new Date().toISOString().slice(0,13),writesDay:100,writesHour:30,uploadsDay:0,bytesDay:0});
 assert.throws(()=>run('reserveWrite_(false,0)'),/上限/);
 console.log('Public editor: explicit opt-in, anonymous sessions, stop switch, privacy filter, backup-before-mutation, quota and admin syntax passed');
+const calendarHtml=fs.readFileSync(new URL('../calendar.html',import.meta.url),'utf8');
+const commonSource=fs.readFileSync(new URL('../common.js',import.meta.url),'utf8');
+assert.match(calendarHtml,/\.calendar-material-button\.is-primary/);
+assert.match(commonSource,/summary\.append\(panel\)/);
+assert.match(commonSource,/SMCCalendarAttendance\.venueDisplay/);
