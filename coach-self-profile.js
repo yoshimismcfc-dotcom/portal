@@ -17,23 +17,24 @@ function clear(){
  form.reset();photo='';photoTask++;loaded=false;preview();
 }
 function validPhoto(s){return typeof s==='string'&&s.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(s);}
-async function readPhoto(file){
- if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024)throw Error('8MB以下のJPEG・PNG・WebPを選んでください。');
- const bitmap=await createImageBitmap(file);
- try{
-  const scale=Math.min(1,480/Math.max(bitmap.width,bitmap.height));
-  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-  for(const quality of [.82,.65,.45]){const data=canvas.toDataURL('image/jpeg',quality);if(validPhoto(data))return data;}
-  throw Error('画像を縮小できませんでした。別の写真を選んでください。');
- }finally{bitmap.close();}
+const imageHelperUrl=new URL('coach-image.js?v=20261221',document.currentScript?.src||location.href).href;
+let imageHelper;
+function readPhoto(file){
+ if(!imageHelper)imageHelper=new Promise((resolve,reject)=>{
+  if(window.SMCCoachImage){resolve(window.SMCCoachImage);return;}
+  const script=document.createElement('script');
+  script.src=imageHelperUrl;
+  script.onload=()=>resolve(window.SMCCoachImage);script.onerror=()=>{imageHelper=null;reject(Error('写真処理を読み込めませんでした。'));};
+  document.head.append(script);
+ });
+ return imageHelper.then(helper=>helper.process(file));
 }
 $('self-photo').addEventListener('change',async()=>{
  const file=$('self-photo').files[0],task=++photoTask;
  $('self-photo-consent').checked=false;
  if(!file)return;
  say('写真を準備しています…');$('self-save').disabled=true;
- try{const result=await readPhoto(file);if(task!==photoTask)return;photo=result;preview();say('写真のプレビューを確認してください。');}
+ try{const result=await readPhoto(file);if(task!==photoTask)return;photo=result.data;preview();say(result.removed?'白背景の正方形に整えました。プレビューを確認してください。':'背景を除去できなかったため、元写真を正方形に切り抜きました。');}
  catch(e){if(task===photoTask){$('self-photo').value='';say(e.message||'写真を読み込めませんでした。');}}
  finally{if(task===photoTask)$('self-save').disabled=false;}
 });

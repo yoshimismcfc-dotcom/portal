@@ -155,7 +155,7 @@
       <input class="form-control" id="m-photo" type="file" accept="image/jpeg,image/png,image/webp">
       <img id="m-photo-preview" alt="顔写真のプレビュー" hidden>
       <div class="photo-actions"><button type="button" class="btn btn-outline" id="m-photo-remove">写真を外す</button></div>
-      <small>写真は担当フォルダの利用者にも共有されます。本人の了解を確認してください。</small>
+      <small>人物の背景を端末内で除去し、白背景の正方形に自動調整します。初回は画像処理用モデルを外部から読み込みます。写真はモデル提供元へ送信しません。共有・公開には本人の了解を確認してください。</small>
       <small id="photo-status" role="status"></small>
     </div>
     <fieldset id="contact-consent" class="form-group" style="display:none">
@@ -354,6 +354,7 @@ function openEdit(type,id){
   document.getElementById("modal").classList.add("open");
 }
 async function saveStaff(keepOpen){
+  if(window.SMCStaffPhoto&&window.SMCStaffPhoto.isPending()){alert("写真の処理が終わるまでお待ちください。");return;}
   var type=document.getElementById("m-type").value;
   var role=document.getElementById("m-role").value.trim();
   if(!role){alert("役職・担当を入力してください");return;}
@@ -429,6 +430,6 @@ document.getElementById("modal").addEventListener("click",function(e){if(e.targe
 function escH(s){return escapeHtml(s);}
 </script>
 <p id="copy-status" role="status"></p>
-<script src="coach-directory.js"></script><script src="contact-design.js"></script><script src="staff-photo.js"></script><script src="staff-contact-publish.js"></script>
+<script src="coach-directory.js"></script><script src="contact-design.js"></script><script src="coach-image.js?v=20261221"></script><script src="staff-photo.js?v=20261221"></script><script src="staff-contact-publish.js"></script>
 </body>
 </html>
