@@ -1827,7 +1827,7 @@ function enhanceCalendarUpcomingAgenda() {
   }, true);
   window.addEventListener('smc:save-status', function(event){
     var detail = event.detail || {};
-    if(detail.cloudSaved || detail.localSaved){
+    if(detail.cloudSaved || (detail.localOnly && detail.localSaved)){
       pendingInput = false;
       window.setTimeout(reloadWhenSafe, 100);
     }
@@ -1906,8 +1906,8 @@ function enhanceCalendarUpcomingAgenda() {
     }else if(d.localOnly && d.localSaved){
       message = "📱 この端末に保存しました";
       state = "local";
-    }else if(d.queued && d.localSaved){
-      message = "⚠️ 端末に保存しました。クラウド保存は完了していません";
+    }else if(d.localSaved){
+      message = "⚠️ 端末に保存しました。クラウド保存を確認できていません";
       state = "warn";
     }else{
       message = "❌ 保存できませんでした。通信状態をご確認ください";

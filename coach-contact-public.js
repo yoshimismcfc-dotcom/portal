@@ -61,11 +61,24 @@ function render(data,order){
  if(!fragment.childNodes.length)fragment.append(element('p','contact-foot','現在、公開されている連絡先はありません。'));
  box.replaceChildren(fragment);
 }
+async function fetchJson(address,timeout){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),timeout);
+ try{
+  const response=await fetch(address,{cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  return await response.json();
+ }finally{clearTimeout(timer);}
+}
 async function load(){
  if(loading)return;loading=true;refresh.disabled=true;box.textContent='読み込み中…';
- try{const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error();const data=await response.json();let order=[];
- try{const r=await fetch(url.replace('coachPublicDirectory.json','coachPublicOrder.json'),{cache:'no-store'});if(r.ok)order=await r.json();}catch(_){}
- render(data,order);}
+ try{
+  const orderPromise=fetchJson(url.replace('coachPublicDirectory.json','coachPublicOrder.json'),2500).catch(()=>[]);
+  const data=await fetchJson(url,15000);
+  render(data,[]);
+  const order=await orderPromise;
+  if(SMCCoachPublicOrder.parse(order).length)render(data,order);
+ }
  catch(_){box.textContent='連絡先を読み込めませんでした。通信状況を確認して更新してください。';}
  finally{loading=false;refresh.disabled=false;}
 }
@@ -73,3 +86,4 @@ refresh.addEventListener('click',load);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void load();});
 void load();
 })();
+
