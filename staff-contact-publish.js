@@ -80,8 +80,12 @@ for(const [field,key] of [['m-phone','phone'],['m-line','line']]){
  $(field).addEventListener('input',()=>{$('share-'+key).checked=false;updateLabel();});
 }
 for(const key of ['phone','line','photo'])$('share-'+key).addEventListener('change',updateLabel);
-for(const field of ['m-name','m-role'])$(field).addEventListener('input',()=>{
+for(const field of ['m-name'])$(field).addEventListener('input',()=>{
  for(const key of ['phone','line','photo'])$('share-'+key).checked=false;
+ updateLabel();
+});
+for(const field of ['m-role','m-grade'])$(field).addEventListener('input',()=>{
+ $('publish-status').textContent='肩書き・担当学年は「保存して公開する」で反映されます。';
  updateLabel();
 });
 $('m-photo').addEventListener('change',updateLabel);
@@ -94,10 +98,11 @@ $('publish-contact').addEventListener('click',async()=>{
   busy=true;try{const saved=await saveStaff(true);if(saved){await inspect(saved.id);$('publish-status').textContent='担当情報を保存しました。公開内容は変更していません。';}}finally{busy=false;}
   return;
  }
- const role=$('m-role').value.trim(),name=$('m-name').value.trim();
+ const title=$('m-role').value.trim(),role=SMCDirectory.composeRole(title,$('m-grade').value),name=$('m-name').value.trim();
+ if(role.length>40){$('publish-status').textContent='肩書きと担当学年を合わせて40文字以内にしてください。';return;}
  const phone=pc?SMCDirectory.phoneUrl($('m-phone').value):'',line=lc?SMCDirectory.lineUrl($('m-line').value):'';
  const photo=fc?window.SMCStaffPhoto.get():'';
- if(!role||!name||(pc&&!phone)||(lc&&!line)||(fc&&!photo)){
+ if(!title||!name||(pc&&!phone)||(lc&&!line)||(fc&&!photo)){
   $('publish-status').textContent='名前・担当と、公開する項目を確認してください。';return;
  }
  if(!confirm('本人が了解した項目を、公開ページのURLを知る人に公開します。よろしいですか？'))return;

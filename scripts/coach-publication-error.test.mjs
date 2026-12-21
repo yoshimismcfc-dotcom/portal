@@ -9,7 +9,7 @@ async function attempt(record){
  const auth={currentUser:{uid:'current'},onAuthStateChanged(fn){queueMicrotask(fn);return ()=>{};}};
  const db={ref:path=>({once:async()=>({val:()=>record}),set:async()=>{writes.push(path);throw Object.assign(Error('denied'),{code:'PERMISSION_DENIED'});}})};
  const window={FIREBASE_AUTH:auth,FIREBASE_DB:db,SMCStaffPhoto:{get:()=>'',isPending:()=>false},SMCPrivateAccess:{show(){throw Error('unexpected generic panel');}}};
- const context={window,document:{getElementById:el},SMCDirectory:{phoneUrl:()=>'',lineUrl:()=> 'https://lin.ee/example'},confirm:()=>true,saveStaff:async()=>({id:'s1'}),setTimeout,clearTimeout,queueMicrotask};
+ const context={window,document:{getElementById:el},SMCDirectory:{phoneUrl:()=>'',lineUrl:()=> 'https://lin.ee/example',composeRole:(t,g)=>g?t+'｜担当学年：'+g:t},confirm:()=>true,saveStaff:async()=>({id:'s1'}),setTimeout,clearTimeout,queueMicrotask};
  vm.runInNewContext(source,context);
  el('m-type').value='coach';el('m-role').value='担当';el('m-name').value='テスト';el('share-line').checked=true;
  await el('publish-contact').handlers.click();

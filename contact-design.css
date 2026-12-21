@@ -72,3 +72,5 @@
 .contact-card-head>div{min-width:0}
 .contact-card .portrait{width:clamp(112px,18vw,148px);height:clamp(112px,18vw,148px);object-fit:contain;border-radius:0;background:transparent;flex:none}
 @media(max-width:480px){.contact-card .portrait{width:112px;height:112px}}
+
+.contact-grade{margin:5px 0 0;color:var(--smc-muted);font-size:.85rem;line-height:1.4;overflow-wrap:anywhere}
