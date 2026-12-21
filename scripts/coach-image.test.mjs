@@ -27,3 +27,15 @@ test('staff page loads helper before photo handler and blocks saving while proce
  assert.ok(html.indexOf('coach-image.js')<html.indexOf('staff-photo.js'));
  assert.match(html,/isPending\(\)/);
 });
+
+test('public portraits reject untrusted sources and use transparent cutouts',async()=>{
+ const {cutout}=root.SMCCoachImage;
+ await assert.rejects(cutout('https://example.com/image.jpg'));
+ const html=readFileSync(new URL('../coach-contact.html',import.meta.url),'utf8');
+ const js=readFileSync(new URL('../coach-contact-public.js',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../contact-design.css',import.meta.url),'utf8');
+ assert.ok(html.indexOf('coach-image.js')<html.indexOf('coach-contact-public.js'));
+ assert.match(js,/SMCCoachImage\.cutout/);
+ assert.match(js,/URL\.revokeObjectURL/);
+ assert.match(css,/object-fit:contain/);
+});
