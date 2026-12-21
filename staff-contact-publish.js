@@ -95,7 +95,23 @@ $('publish-contact').addEventListener('click',async()=>{
  const coach=$('m-type').value==='coach',[pc,lc,fc]=selected();
  if(!coach){await saveStaff();return;}
  if(!pc&&!lc&&!fc){
-  busy=true;try{const saved=await saveStaff(true);if(saved){await inspect(saved.id);$('publish-status').textContent='担当情報を保存しました。公開内容は変更していません。';}}finally{busy=false;}
+  busy=true;$('publish-contact').disabled=true;
+  try{
+   const saved=await saveStaff(true);if(!saved)return;
+   const existing=await readPublic(saved.id);
+   if(existing&&existing.role!==saved.role){
+    const {db,uid}=await deviceSession();
+    try{
+     await withTimeout(db.ref('coachPublicDirectory/'+saved.id).update({role:saved.role}),20000,'公開保存の応答を確認できません。');
+    }catch(e){throw Error('担当情報は保存しました。'+publicationError(e,existing,uid,true));}
+    const verified=await readPublic(saved.id);
+    if(!verified||verified.role!==saved.role)throw Error('担当情報は保存しました。公開欄の反映を確認できませんでした。');
+    await inspect(saved.id);$('publish-status').textContent='肩書き・担当学年の公開反映を確認しました。';
+   }else{
+    await inspect(saved.id);$('publish-status').textContent=existing?'担当情報を保存しました。公開肩書きも一致しています。':'担当情報を保存しました。公開ページには未掲載です。';
+   }
+  }catch(e){$('publish-status').textContent=e.message||'公開状態を確認できませんでした。';}
+  finally{busy=false;$('publish-contact').disabled=false;}
   return;
  }
  const title=$('m-role').value.trim(),role=SMCDirectory.composeRole(title,$('m-grade').value),name=$('m-name').value.trim();
