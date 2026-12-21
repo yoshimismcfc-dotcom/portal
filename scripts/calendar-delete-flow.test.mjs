@@ -40,7 +40,7 @@ test('already absent is safe to retry',()=>{
 });
 test('UI confirms before delete and hides on new and preview',()=>{
  assert.match(html,/id="deleteEvent" hidden/);
- assert.match(html,/current=e;\$\('deleteEvent'\)\.hidden=mode==='preview'/);
+ assert.match(html,/\$\('deleteEvent'\)\.hidden=!current\|\|mode==='preview'\|\|\$\('recScope'\)\.value==='following'/);
  const handler=html.slice(html.indexOf("$('deleteEvent').onclick="),html.indexOf("$('upload').onclick="));
  assert.ok(handler.indexOf('confirm(')<handler.indexOf("call('deleteEvent'"));
  assert.match(handler,/queue\.some/);
