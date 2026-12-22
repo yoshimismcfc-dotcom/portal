@@ -505,25 +505,30 @@
   function detailDescription(value, shown, options){
     options=options||{};
     var source=String(value||"");
-    var lines=source.replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi,"\n").split(/\r?\n/);
+    var lines=source.replace(/<br\s*\/?\s*>|<\/(?:p|div|li)>/gi,"\n")
+      .replace(/(【注意事項】)[ \t　]*(?=\S)/g,"$1\n").split(/\r?\n/);
     if(options.materials?.length)lines=withoutMaterialLines(lines,options.materials);
     if(options.kits?.length)lines=withoutRenderedKits(lines,options.kits);
-    var protectedNotes=false;
-    var keys=["対象","対象学年","会場","集合","時間","種別","住所"];
-    return lines.filter(function(line,i){
+    var aliases={"対象":"対象","対象学年":"対象学年","会場":"会場","集合":"集合",
+      "時間":"時間","開催時間":"時間","種別":"種別","住所":"住所","開催日":"開催日"};
+    var normalize=function(v){return plainDescription(v||"").normalize("NFKC").replace(/\s+/g,"");};
+    var displayed=Object.create(null);
+    Object.keys(aliases).forEach(function(key){
+      var value=shown&&shown[aliases[key]];
+      if(value)displayed[key]=normalize(value);
+    });
+    return lines.filter(function(line){
       var plain=plainDescription(line).trim();
       var m=plain.match(/^【([^】]+)】\s*(.*?)\s*$/);
-      if(!m){
-        if(plain)protectedNotes=true;
-        return true;
+      if(m&&displayed[m[1]]&&m[2]&&normalize(m[2])===displayed[m[1]]){
+        // Preserve linked content unless it is the already displayed map.
+        var links=descriptionLinks(line).filter(function(p){return p.href;});
+        if(links.length&&!(m[1]==="会場"&&options.map&&links.every(function(p){return /^https:\/\/(?:www\.google\.[^/]+\/maps|maps\.google\.[^/]+\/|maps\.app\.goo\.gl\/)/i.test(p.href);})))return true;
+        return false;
       }
-      if(!keys.includes(m[1])){protectedNotes=true;return true;}
-      if(protectedNotes)return true;
-      if(!Object.prototype.hasOwnProperty.call(shown,m[1]) || !m[2] || m[2]!==shown[m[1]])return true;
-      if(i+1<lines.length && plainDescription(lines[i+1]).trim() && !/^\s*【/.test(plainDescription(lines[i+1])))return true;
-      var links=descriptionLinks(line).filter(function(p){return p.href;});
-      if(links.length && !(m[1]==="会場" && options.map && links.every(function(p){return /^https:\/\/(?:www\.google\.[^/]+\/maps|maps\.google\.[^/]+\/|maps\.app\.goo\.gl\/)/i.test(p.href);})))return true;
-      return false;
+      // Venue addresses are sometimes written on the line after the heading.
+      if(!m&&displayed["住所"]&&normalize(plain)===displayed["住所"]&&!descriptionLinks(line).some(function(p){return p.href;}))return false;
+      return true;
     }).filter(function(line){return plainDescription(line).trim() !== "";})
       .filter(function(line,i,all){return !/^【注意事項】\s*$/.test(plainDescription(line).trim()) || (i+1<all.length&&!/^【[^】]+】/.test(plainDescription(all[i+1]).trim()));})
       .reduce(function(result,line){
@@ -563,4 +568,5 @@
     buildLineMessage: buildLineMessage
   };
 });
+
 
