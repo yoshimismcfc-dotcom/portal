@@ -468,11 +468,46 @@
 
   // Only remove exact, independently displayed metadata before the first free-text section.
   // Never infer that equipment, food, parking, or other notes are redundant.
+  // Hide only lines whose complete contents are already shown in a kit card.
+  function withoutRenderedKits(lines,kits){
+    var normalize=function(v){return plainDescription(v).normalize("NFKC").replace(/\s+/g,"");};
+    var available=(kits||[]).filter(function(k){return k&&k.src&&(k.shirt||k.pants||k.socks);});
+    if(!available.length)return lines;
+    var inNotes=false,active=null;
+    return lines.filter(function(line){
+      var plain=plainDescription(line).trim();
+      if(/^【注意事項】/.test(plain)){inNotes=true;active=null;return true;}
+      if(/^【[^】]+】/.test(plain)){inNotes=false;active=null;return true;}
+      if(!inNotes||!plain)return true;
+      var heading=plain.match(/^(?:[①②③④⑤⑥⑦⑧⑨⑩]|[0-9０-９]+[.．、)）])?\s*(正ユニフォーム|副ユニフォーム|GKユニフォーム|追加・予備|ユニフォーム)(?:\s*[（(]([^）)]+)[）)])?\s*(?:[：:]\s*|$)(.*)$/i);
+      var body=plain;
+      if(heading){
+        active=available.find(function(k){return k.role===heading[1]&&(!heading[2]||heading[2]===k.use||heading[2]==="指定なし");})||null;
+        if(!active)return true;
+        body=heading[3];
+        if(!body.trim())return false;
+      }
+      if(!active)return true;
+      var parts=body.split(/[／/]/).map(function(v){return v.trim();}).filter(Boolean);
+      var fields={"シャツ":"shirt","上":"shirt","上（シャツ）":"shirt","パンツ":"pants","下":"pants","下（ショーツ）":"pants","ソックス":"socks","補足":"use"};
+      var duplicate=parts.length&&parts.every(function(part){
+        var m=part.match(/^(.+?)(?:\s*[：:]\s*|\s+)(.+)$/);
+        if(!m)return false;
+        var key=fields[m[1].trim()];
+        return key&&active[key]&&normalize(m[2])===normalize(active[key]);
+      });
+      if(duplicate)return false;
+      active=null;
+      return true;
+    });
+  }
+
   function detailDescription(value, shown, options){
     options=options||{};
     var source=String(value||"");
     var lines=source.replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi,"\n").split(/\r?\n/);
     if(options.materials?.length)lines=withoutMaterialLines(lines,options.materials);
+    if(options.kits?.length)lines=withoutRenderedKits(lines,options.kits);
     var protectedNotes=false;
     var keys=["対象","対象学年","会場","集合","時間","種別","住所"];
     return lines.filter(function(line,i){
@@ -490,6 +525,7 @@
       if(links.length && !(m[1]==="会場" && options.map && links.every(function(p){return /^https:\/\/(?:www\.google\.[^/]+\/maps|maps\.google\.[^/]+\/|maps\.app\.goo\.gl\/)/i.test(p.href);})))return true;
       return false;
     }).filter(function(line){return plainDescription(line).trim() !== "";})
+      .filter(function(line,i,all){return !/^【注意事項】\s*$/.test(plainDescription(line).trim()) || (i+1<all.length&&!/^【[^】]+】/.test(plainDescription(all[i+1]).trim()));})
       .reduce(function(result,line){
         var plain=plainDescription(line).trim();
         // Separate each labeled item with exactly one empty line.
@@ -527,3 +563,4 @@
     buildLineMessage: buildLineMessage
   };
 });
+
