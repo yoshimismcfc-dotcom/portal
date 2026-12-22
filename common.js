@@ -1254,7 +1254,7 @@ function enhanceCalendarUpcomingAgenda() {
             details.append(panel);
           }
           const description = document.createElement("p");
-          const shown={"対象":view.target,"対象学年":view.target,"会場":fields["会場"],"集合":fields["集合"],"時間":fields["時間"],"種別":fields["種別"]};
+          const shown={"対象":view.target,"対象学年":view.target,"会場":fields["会場"]||venueParts.venue,"集合":fields["集合"],"時間":fields["時間"]||time,"種別":fields["種別"],"開催日":eventDate(event.start)};
           if(address)shown["住所"]=address;
           const remaining=window.SMCCalendarAttendance.detailDescription(event.description,shown,{map:!!mapLocation,materials:materials.map(m=>m.href),kits});
           const parts = window.SMCCalendarAttendance?.descriptionLinks?.(remaining);
@@ -2320,5 +2320,6 @@ function enhanceCalendarUpcomingAgenda() {
     if(document.visibilityState==="visible")scheduleCheck();
   });
 })();
+
 
 
