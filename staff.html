@@ -92,6 +92,16 @@
     #m-photo-preview[hidden]{display:none!important}
     #photo-status,#publish-status,#publication-state{display:block;overflow-wrap:anywhere;line-height:1.5}
     .staff-tools .btn{flex:1 1 150px}
+    .staff-main-actions{margin-bottom:10px}
+    .staff-management{border:1px solid var(--line-2);border-radius:12px;background:var(--surface-lt);margin:0 0 16px;color:var(--ink)}
+    .staff-management>summary{cursor:pointer;min-height:44px;padding:10px 14px;font-weight:800}
+    .staff-management-body{padding:0 14px 12px}
+    .staff-management-body section{padding:12px 0;border-top:1px solid var(--line-2)}
+    .staff-management-body h3{font-size:1rem;margin:0 0 4px}
+    .staff-management-body p{font-size:.88rem;line-height:1.5;margin:4px 0 8px;overflow-wrap:anywhere}
+    .staff-management-body .btn{min-height:44px;white-space:normal}
+    .staff-management-body a{color:var(--cyan)}
+    @media(max-width:480px){.staff-main-actions .btn{flex:1 1 135px}}
     @media(max-width:480px){.modal-bg{padding:8px}.modal{padding:16px}.modal-btns .btn{flex:1 1 100%}.role-actions .act-edit{min-height:44px}}
   </style>
   <link rel="stylesheet" href="contact-design.css">
@@ -114,26 +124,38 @@
 
   <!-- コーチ -->
   <div class="staff-section active" id="sec-coach">
-    <div class="staff-tools">
-      <button class="btn btn-primary" onclick="openAdd('coach')">＋ コーチを追加</button>
-      <a class="btn btn-outline" href="coach-contact.html" target="_blank" rel="noopener">コーチ連絡先の公開ページを見る ↗</a>
-      <button type="button" class="btn btn-outline" data-contact-share="copy">公開URLをコピー</button>
-      <button type="button" class="btn btn-outline" data-contact-share="share">他チームに共有</button>
-
+    <div class="staff-tools staff-main-actions">
+      <button class="btn btn-primary" type="button" onclick="openAdd('coach')">＋ コーチを追加</button>
+      <a class="btn btn-outline" href="coach-contact.html" target="_blank" rel="noopener">コーチ連絡先の公開ページ ↗</a>
     </div>
-    <p class="staff-tip">コーチの「編集」から顔写真・電話・LINEを入力し、公開したい項目を選んで保存できます。Googleログイン画面は不要です。</p>
-    <p class="staff-order-help">矢印ボタンで順番を変更できます。公開連絡先にも反映されます。</p>
-    <button type="button" class="btn btn-outline" onclick="syncPublicOrder()">公開順を同期</button>
-    <p id="public-order-status" role="status" aria-live="polite"></p>
-    <p class="staff-tip">他チームには「コーチ連絡先」の公開URLを共有してください。担当フォルダの編集ページは共有しないでください。</p>
-    <button type="button" class="btn btn-outline" id="check-orphans">担当一覧にない公開情報を確認</button>
-    <div id="orphan-list" aria-live="polite"></div>
-    <section class="staff-tip" style="margin:12px 0">
-      <button type="button" class="btn btn-outline" id="recover-contacts">別端末から公開を取り消す</button>
-      <p>共有の公開取り消しコードを使って、公開連絡先だけを取り下げます。</p>
-      <div id="recovery-list" aria-live="polite"></div>
-      <p><a href="coach-contact-setup.html">公開取り消しコードの初回設定</a></p>
-    </section>
+    <details class="staff-management">
+      <summary>共有・公開管理</summary>
+      <div class="staff-management-body">
+        <section>
+          <h3>他チームへの共有</h3>
+          <p>公開ページのURLを共有できます。</p>
+          <div class="staff-tools">
+            <button type="button" class="btn btn-outline" data-contact-share="copy">公開URLをコピー</button>
+            <button type="button" class="btn btn-outline" data-contact-share="share">他チームに共有</button>
+          </div>
+        </section>
+        <section>
+          <h3>公開内容の管理</h3>
+          <p>各コーチの「編集」から電話・LINE・写真の公開を設定できます。</p>
+          <button type="button" class="btn btn-outline" onclick="syncPublicOrder()">公開順を同期</button>
+          <p id="public-order-status" role="status" aria-live="polite"></p>
+          <button type="button" class="btn btn-outline" id="check-orphans">担当一覧にない公開情報を確認</button>
+          <div id="orphan-list" aria-live="polite"></div>
+        </section>
+        <section>
+          <h3>別端末からの公開取り消し</h3>
+          <p>共有コードで公開連絡先を取り下げます。担当一覧は残ります。</p>
+          <button type="button" class="btn btn-outline" id="recover-contacts">公開取り消しを開く</button>
+          <div id="recovery-list" aria-live="polite"></div>
+          <p><a href="coach-contact-setup.html">公開取り消しコードの初回設定</a></p>
+        </section>
+      </div>
+    </details>
     <div class="staff-grid" id="coach-list"></div>
   </div>
 
