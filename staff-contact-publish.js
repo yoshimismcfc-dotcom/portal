@@ -137,6 +137,7 @@ $('publish-contact').addEventListener('click',async()=>{
    throw Error('担当情報は保存しました。'+publicationError(e,record,uid,checked));
   }
   try{
+   await republish(saved.id,db);
    const p=await readPublic(saved.id);
    if(!p||p.name!==entry.name||p.role!==entry.role||(p.phone||'')!==phone||(p.line||'')!==line||(p.photo||'')!==photo)throw Error();
    $('publish-status').textContent='保存して公開ページへの反映を確認しました。';
@@ -158,6 +159,27 @@ async function removePublic(id){
  if(await readPublic(id))throw Error('公開情報の削除を確認できませんでした。');
  try{await SMCCoachPublicOrder.sync(db);}catch(_){/* Ordering is refreshed separately. */}
 }
+// The withdrawal index is shared across devices. Write it before roster
+// deletion so the public page immediately stops showing the contact.
+async function markWithdrawn(id){
+ if(!/^[A-Za-z0-9_-]{1,120}$/.test(id))throw Error('担当者IDを確認してください。');
+ const {db}=await deviceSession(),ref=db.ref('coachPublicWithdrawals/'+id);
+ const previous=(await withTimeout(ref.once('value'),15000,'公開状態を確認できませんでした。')).val();
+ await withTimeout(ref.set(true),15000,'公開取り下げの保存を確認できませんでした。');
+ return {db,previous};
+}
+async function undoWithdrawal(id,state){
+ if(!state)return;
+ await withTimeout(state.db.ref('coachPublicWithdrawals/'+id).set(state.previous??null),15000,'公開状態を戻せませんでした。');
+}
+async function finishWithdrawal(id){
+ // Some legacy records belong to another anonymous device. Keep the shared
+ // withdrawal marker if database rules refuse removal of the original.
+ try{await removePublic(id);return true;}catch(_){return false;}
+}
+async function republish(id,db){
+ await withTimeout(db.ref('coachPublicWithdrawals/'+id).remove(),15000,'公開状態の更新を確認できませんでした。');
+}
 async function listOrphans(){
  const {db}=await cloud();
  const snap=await withTimeout(db.ref('coachPublicDirectory').once('value'),15000,'公開一覧を読み込めませんでした。');
@@ -176,45 +198,8 @@ $('unpublish-contact').addEventListener('click',async()=>{
  }catch(e){$('publish-status').textContent=e.message||'取り消せませんでした。';}
  finally{busy=false;}
 });
-// Cross-device withdrawal requires a private server-verified recovery code.
-async function listPublic(){
- const {db}=await cloud();
- const snap=await withTimeout(db.ref('coachPublicDirectory').once('value'),15000,'公開一覧を読み込めませんでした。');
- return Object.entries(snap.val()||{}).filter(([id,row])=>/^[A-Za-z0-9_-]{1,120}$/.test(id)&&row&&typeof row.name==='string')
-  .map(([id,row])=>({id,name:row.name,role:row.role||''}));
-}
-async function recoveryReady(){
- const {db}=await cloud();
- try{
-  await withTimeout(db.ref('coachDirectoryDeleteRequests').once('value'),15000,'設定確認がタイムアウトしました。');
-  return false;
- }catch(e){
-  if(/permission|denied/i.test(String(e&&e.code||'')))return true;
-  throw e;
- }
-}
-async function removeWithCode(id,code){
- if(!/^[A-Za-z0-9_-]{1,120}$/.test(id)||typeof code!=='string'||code.length<32)
-  throw Error('公開取り消しコードを確認してください。');
- if(!await recoveryReady())throw Error('Firebaseの取り消し設定が未完了です。');
- const {db,uid}=await deviceSession();
- const request=db.ref('coachDirectoryDeleteRequests/'+id);
- let attempted=false;
- try{
-  attempted=true;
-  await withTimeout(request.set({uid,code}),20000,'取り消し要求の応答を確認できません。公開状態を確認してください。');
-  await withTimeout(db.ref('coachPublicDirectory/'+id).remove(),20000,'削除の応答を確認できません。公開状態を確認してください。');
-  if(await readPublic(id))throw Error('公開取り消しを確認できませんでした。');
-  try{await SMCCoachPublicOrder.sync(db);}catch(_){}
- }catch(e){
-  if(/permission|denied/i.test(String(e&&e.code||'')))
-   throw Error('コードが違うか、Firebase側の取り消し設定が未完了です。');
-  throw e;
- }finally{
-  if(attempted)try{await withTimeout(request.remove(),10000,'取り消し要求の整理を確認できません。');}catch(_){}
- }
-}
-window.SMCContactUI={inspect,updateLabel,removePublic,listOrphans,listPublic,removeWithCode,recoveryReady};
+window.SMCContactUI={inspect,updateLabel,removePublic,listOrphans,markWithdrawn,undoWithdrawal,finishWithdrawal};
 })();
+
 
 
