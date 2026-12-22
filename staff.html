@@ -128,6 +128,11 @@
     <p class="staff-tip">他チームには「コーチ連絡先」の公開URLを共有してください。担当フォルダの編集ページは共有しないでください。</p>
     <button type="button" class="btn btn-outline" id="check-orphans">担当一覧にない公開情報を確認</button>
     <div id="orphan-list" aria-live="polite"></div>
+    <section class="staff-tip" style="margin:12px 0">
+      <button type="button" class="btn btn-outline" id="recover-contacts">別端末から公開を取り消す</button>
+      <p>共有の公開取り消しコードを使って、公開連絡先だけを取り下げます。</p>
+      <div id="recovery-list" aria-live="polite"></div>
+    </section>
     <div class="staff-grid" id="coach-list"></div>
   </div>
 
@@ -474,8 +479,10 @@ document.getElementById("modal").addEventListener("click",function(e){if(e.targe
 function escH(s){return escapeHtml(s);}
 </script>
 <p id="copy-status" role="status"></p>
-<script src="coach-directory.js?v=20261221-6"></script><script src="contact-design.js"></script><script src="coach-image.js?v=20261221"></script><script src="staff-photo.js?v=20261221"></script><script src="staff-contact-publish.js?v=20261223-1"></script>
+<script src="coach-directory.js?v=20261221-6"></script><script src="contact-design.js"></script><script src="coach-image.js?v=20261221"></script><script src="staff-photo.js?v=20261221"></script><script src="staff-contact-publish.js?v=20261223-2"></script>
 <script src="contact-share.js?v=20261223-1"></script>
+<script src="coach-contact-recovery.js?v=20261223-1"></script>
 </body>
 </html>
+
 
