@@ -116,13 +116,18 @@
   <div class="staff-section active" id="sec-coach">
     <div class="staff-tools">
       <button class="btn btn-primary" onclick="openAdd('coach')">＋ コーチを追加</button>
-      <a class="btn btn-outline" href="coach-contact.html" target="_blank" rel="noopener">公開ページを見る</a>
+      <a class="btn btn-outline" href="coach-contact.html" target="_blank" rel="noopener">コーチ連絡先の公開ページを見る ↗</a>
+      <button type="button" class="btn btn-outline" data-contact-share="copy">公開URLをコピー</button>
+      <button type="button" class="btn btn-outline" data-contact-share="share">他チームに共有</button>
 
     </div>
     <p class="staff-tip">コーチの「編集」から顔写真・電話・LINEを入力し、公開したい項目を選んで保存できます。Googleログイン画面は不要です。</p>
     <p class="staff-order-help">矢印ボタンで順番を変更できます。公開連絡先にも反映されます。</p>
     <button type="button" class="btn btn-outline" onclick="syncPublicOrder()">公開順を同期</button>
     <p id="public-order-status" role="status" aria-live="polite"></p>
+    <p class="staff-tip">他チームには「コーチ連絡先」の公開URLを共有してください。担当フォルダの編集ページは共有しないでください。</p>
+    <button type="button" class="btn btn-outline" id="check-orphans">担当一覧にない公開情報を確認</button>
+    <div id="orphan-list" aria-live="polite"></div>
     <div class="staff-grid" id="coach-list"></div>
   </div>
 
@@ -417,6 +422,7 @@ async function deleteStaff(){
   if(!editId||!confirm("削除しますか？"))return;
   if(editType==="coach"){
     var id=editId;
+    try{await SMCContactUI.removePublic(id);}catch(e){alert('公開情報を削除できないため、担当情報は残しています。\n'+e.message);return;}
     if(!await changeCoachRoster(function(rows){
       return rows.filter(function(row){return row.id!==id;});
     }))return;
@@ -432,20 +438,44 @@ function confirmDel(type,id){
   var s=data.find(function(x){return x.id===id;});
   if(!s||!confirm("「"+s.role+"："+s.name+"」を削除しますか？"))return;
   if(type==="coach"){
-    void changeCoachRoster(function(rows){
-      return rows.filter(function(row){return row.id!==id;});
-    });
+    void (async function(){
+      try{await SMCContactUI.removePublic(id);}catch(e){alert('公開情報を削除できないため、担当情報は残しています。\n'+e.message);return;}
+      await changeCoachRoster(function(rows){return rows.filter(function(row){return row.id!==id;});});
+    })();
   }else{
     _parentData=_parentData.filter(function(x){return x.id!==id;});
     dbSave("staff/parent",_parentData,KEY_P,null);
     renderParent();
   }
 }
+document.getElementById("check-orphans").addEventListener("click",async function(){
+  var box=document.getElementById("orphan-list"),button=this;
+  button.disabled=true;box.textContent="公開情報を確認しています。";
+  try{
+    var rows=await SMCContactUI.listOrphans();box.replaceChildren();
+    if(!rows.length)box.textContent="担当一覧にない公開情報はありません。";
+    for(var pair of rows){
+      var id=pair[0],record=pair[1],row=document.createElement("p"),remove=document.createElement("button");
+      row.append(document.createTextNode((record.role||"担当")+" "+(record.name||"")+" "));
+      remove.type="button";remove.className="btn btn-outline";remove.textContent="公開を取り消す";
+      remove.addEventListener("click",function(id,row,remove){return async function(){
+        if(!confirm("この公開情報を取り消しますか？"))return;
+        remove.disabled=true;
+        try{await SMCContactUI.removePublic(id);row.remove();if(!box.children.length)box.textContent="確認した公開情報を整理しました。";}
+        catch(e){alert(e.message);remove.disabled=false;}
+      };}(id,row,remove));
+      row.append(remove);box.append(row);
+    }
+  }catch(e){box.textContent=e.message||"公開情報を確認できませんでした。";}
+  finally{button.disabled=false;}
+});
 function closeModal(){document.getElementById("modal").classList.remove("open");}
 document.getElementById("modal").addEventListener("click",function(e){if(e.target.id==="modal")closeModal();});
 function escH(s){return escapeHtml(s);}
 </script>
 <p id="copy-status" role="status"></p>
-<script src="coach-directory.js?v=20261221-6"></script><script src="contact-design.js"></script><script src="coach-image.js?v=20261221"></script><script src="staff-photo.js?v=20261221"></script><script src="staff-contact-publish.js?v=20261221-6"></script>
+<script src="coach-directory.js?v=20261221-6"></script><script src="contact-design.js"></script><script src="coach-image.js?v=20261221"></script><script src="staff-photo.js?v=20261221"></script><script src="staff-contact-publish.js?v=20261223-1"></script>
+<script src="contact-share.js?v=20261223-1"></script>
 </body>
 </html>
+
