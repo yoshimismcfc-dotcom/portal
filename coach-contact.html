@@ -10,9 +10,11 @@
 </header>
 <p class="contact-intro">担当者の電話番号やLINEを確認できます。番号やURLのコピーもできます。</p>
 <div id="contacts" aria-live="polite">読み込み中…</div>
-<div class="contact-toolbar"><button type="button" id="refresh">最新の連絡先に更新</button></div>
+<div class="contact-toolbar"><button type="button" data-contact-share="copy">公開URLをコピー</button><button type="button" data-contact-share="share">他チームに共有</button><button type="button" id="refresh">最新の連絡先に更新</button></div>
 <p id="copy-status" role="status"></p>
 <p class="contact-foot">本人が公開に同意した連絡先のみ掲載しています。</p>
 </main>
 <script src="coach-directory.js?v=20261221-7"></script><script src="coach-public-order.js?v=20261221-7"></script><script src="contact-design.js"></script><script src="coach-image.js?v=20261221-7"></script><script src="coach-contact-public.js?v=20261221-7"></script>
+<script src="contact-share.js?v=20261223-1"></script>
 </body></html>
+
