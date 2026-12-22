@@ -146,6 +146,25 @@ $('publish-contact').addEventListener('click',async()=>{
  }catch(e){$('publish-status').textContent=e.message||'保存できませんでした。';}
  finally{busy=false;$('publish-contact').disabled=false;}
 });
+// Remove the public record before deleting its roster entry. Database rules
+// remain the authority for whether this device may remove a record.
+async function removePublic(id){
+ const record=await readPublic(id);
+ if(!record)return;
+ const {db,uid}=await deviceSession();
+ if(record.ownerUid&&record.ownerUid!==uid)throw Error('公開情報は別の端末・ブラウザで登録されています。登録時の端末で公開を取り消してください。');
+ try{await withTimeout(db.ref('coachPublicDirectory/'+id).remove(),20000,'公開削除の応答を確認できません。');}
+ catch(e){throw Error(publicationError(e,record,uid,true));}
+ if(await readPublic(id))throw Error('公開情報の削除を確認できませんでした。');
+ try{await SMCCoachPublicOrder.sync(db);}catch(_){/* Ordering is refreshed separately. */}
+}
+async function listOrphans(){
+ const {db}=await cloud();
+ const snap=await withTimeout(db.ref('coachPublicDirectory').once('value'),15000,'公開一覧を読み込めませんでした。');
+ const roster=await withTimeout(db.ref('staff/coach').once('value'),15000,'担当一覧を読み込めませんでした。');
+ const ids=new Set(Object.values(roster.val()||{}).filter(Boolean).map(r=>r.id));
+ return Object.entries(snap.val()||{}).filter(([id,row])=>row&&!ids.has(id));
+}
 $('unpublish-contact').addEventListener('click',async()=>{
  const id=typeof editId==='string'?editId:null;
  if(busy||!id||!confirm('この担当者の公開内容を取り消しますか？'))return;
@@ -157,5 +176,6 @@ $('unpublish-contact').addEventListener('click',async()=>{
  }catch(e){$('publish-status').textContent=e.message||'取り消せませんでした。';}
  finally{busy=false;}
 });
-window.SMCContactUI={inspect,updateLabel};
+window.SMCContactUI={inspect,updateLabel,removePublic,listOrphans};
 })();
+
