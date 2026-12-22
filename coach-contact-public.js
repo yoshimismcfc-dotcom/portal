@@ -73,11 +73,23 @@ async function fetchJson(address,timeout){
 async function load(){
  if(loading)return;loading=true;refresh.disabled=true;box.textContent='読み込み中…';
  try{
-  const orderPromise=fetchJson(url.replace('coachPublicDirectory.json','coachPublicOrder.json'),2500).catch(()=>[]);
-  const data=await fetchJson(url,15000);
-  render(data,[]);
-  const order=await orderPromise;
-  if(SMCCoachPublicOrder.parse(order).length)render(data,order);
+  const base='https://yoshimi-smc-portal-default-rtdb.asia-southeast1.firebasedatabase.app/';
+  // Never display contacts if withdrawal status could not be obtained.
+  const [withdrawn,rawOrder]=await Promise.all([
+   fetchJson(base+'coachPublicWithdrawals.json',15000),
+   fetchJson(base+'coachPublicOrder.json',15000).catch(()=>null)
+  ]);
+  const order=SMCCoachPublicOrder.parse(rawOrder);
+  let data={};
+  if(order.length){
+   const ids=order.filter(id=>!withdrawn?.[id]).slice(0,100);
+   const entries=await Promise.all(ids.map(async id=>[id,await fetchJson(base+'coachPublicDirectory/'+encodeURIComponent(id)+'.json',15000)]));
+   data=Object.fromEntries(entries.filter(([,row])=>row));
+  }else{
+   const all=await fetchJson(url,15000);
+   data=Object.fromEntries(Object.entries(all||{}).filter(([id])=>!withdrawn?.[id]));
+  }
+  render(data,order);
  }
  catch(_){box.textContent='連絡先を読み込めませんでした。通信状況を確認して更新してください。';}
  finally{loading=false;refresh.disabled=false;}
@@ -86,4 +98,5 @@ refresh.addEventListener('click',load);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void load();});
 void load();
 })();
+
 
