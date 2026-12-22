@@ -176,6 +176,45 @@ $('unpublish-contact').addEventListener('click',async()=>{
  }catch(e){$('publish-status').textContent=e.message||'取り消せませんでした。';}
  finally{busy=false;}
 });
-window.SMCContactUI={inspect,updateLabel,removePublic,listOrphans};
+// Cross-device withdrawal requires a private server-verified recovery code.
+async function listPublic(){
+ const {db}=await cloud();
+ const snap=await withTimeout(db.ref('coachPublicDirectory').once('value'),15000,'公開一覧を読み込めませんでした。');
+ return Object.entries(snap.val()||{}).filter(([id,row])=>/^[A-Za-z0-9_-]{1,120}$/.test(id)&&row&&typeof row.name==='string')
+  .map(([id,row])=>({id,name:row.name,role:row.role||''}));
+}
+async function recoveryReady(){
+ const {db}=await cloud();
+ try{
+  await withTimeout(db.ref('coachDirectoryDeleteRequests').once('value'),15000,'設定確認がタイムアウトしました。');
+  return false;
+ }catch(e){
+  if(/permission|denied/i.test(String(e&&e.code||'')))return true;
+  throw e;
+ }
+}
+async function removeWithCode(id,code){
+ if(!/^[A-Za-z0-9_-]{1,120}$/.test(id)||typeof code!=='string'||code.length<32)
+  throw Error('公開取り消しコードを確認してください。');
+ if(!await recoveryReady())throw Error('Firebaseの取り消し設定が未完了です。');
+ const {db,uid}=await deviceSession();
+ const request=db.ref('coachDirectoryDeleteRequests/'+id);
+ let attempted=false;
+ try{
+  attempted=true;
+  await withTimeout(request.set({uid,code}),20000,'取り消し要求の応答を確認できません。公開状態を確認してください。');
+  await withTimeout(db.ref('coachPublicDirectory/'+id).remove(),20000,'削除の応答を確認できません。公開状態を確認してください。');
+  if(await readPublic(id))throw Error('公開取り消しを確認できませんでした。');
+  try{await SMCCoachPublicOrder.sync(db);}catch(_){}
+ }catch(e){
+  if(/permission|denied/i.test(String(e&&e.code||'')))
+   throw Error('コードが違うか、Firebase側の取り消し設定が未完了です。');
+  throw e;
+ }finally{
+  if(attempted)try{await withTimeout(request.remove(),10000,'取り消し要求の整理を確認できません。');}catch(_){}
+ }
+}
+window.SMCContactUI={inspect,updateLabel,removePublic,listOrphans,listPublic,removeWithCode,recoveryReady};
 })();
+
 
