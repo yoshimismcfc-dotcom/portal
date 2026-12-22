@@ -148,11 +148,8 @@
           <div id="orphan-list" aria-live="polite"></div>
         </section>
         <section>
-          <h3>別端末からの公開取り消し</h3>
-          <p>共有コードで公開連絡先を取り下げます。担当一覧は残ります。</p>
-          <button type="button" class="btn btn-outline" id="recover-contacts">公開取り消しを開く</button>
-          <div id="recovery-list" aria-live="polite"></div>
-          <p><a href="coach-contact-setup.html">公開取り消しコードの初回設定</a></p>
+          <h3>公開連絡先について</h3>
+          <p>担当フォルダでコーチを削除すると、公開ページからも自動で取り下げます。</p>
         </section>
       </div>
     </details>
@@ -446,14 +443,27 @@ async function saveStaff(keepOpen){
   if(!keepOpen)closeModal();
   return entry;
 }
+async function deleteCoachAndContact(id){
+  var state;
+  try{state=await SMCContactUI.markWithdrawn(id);}
+  catch(e){alert('公開状態を保存できませんでした。通信を確認して再度お試しください。');return false;}
+  var changed=await changeCoachRoster(function(rows){
+    if(!rows.some(function(row){return row.id===id;}))return;
+    return rows.filter(function(row){return row.id!==id;});
+  });
+  if(!changed){
+    try{await SMCContactUI.undoWithdrawal(id,state);}catch(_){alert('公開状態を戻せませんでした。公開ページを確認してください。');}
+    return false;
+  }
+  await SMCContactUI.finishWithdrawal(id);
+  try{await SMCCoachPublicOrder.sync(state.db);}catch(_){}
+  return true;
+}
 async function deleteStaff(){
   if(!editId||!confirm("削除しますか？"))return;
   if(editType==="coach"){
     var id=editId;
-    try{await SMCContactUI.removePublic(id);}catch(e){alert('公開情報を削除できないため、担当情報は残しています。\n'+e.message);return;}
-    if(!await changeCoachRoster(function(rows){
-      return rows.filter(function(row){return row.id!==id;});
-    }))return;
+    if(!await deleteCoachAndContact(id))return;
   }else{
     _parentData=_parentData.filter(function(x){return x.id!==editId;});
     dbSave("staff/parent",_parentData,KEY_P,null);
@@ -466,10 +476,7 @@ function confirmDel(type,id){
   var s=data.find(function(x){return x.id===id;});
   if(!s||!confirm("「"+s.role+"："+s.name+"」を削除しますか？"))return;
   if(type==="coach"){
-    void (async function(){
-      try{await SMCContactUI.removePublic(id);}catch(e){alert('公開情報を削除できないため、担当情報は残しています。\n'+e.message);return;}
-      await changeCoachRoster(function(rows){return rows.filter(function(row){return row.id!==id;});});
-    })();
+    void deleteCoachAndContact(id);
   }else{
     _parentData=_parentData.filter(function(x){return x.id!==id;});
     dbSave("staff/parent",_parentData,KEY_P,null);
@@ -489,7 +496,7 @@ document.getElementById("check-orphans").addEventListener("click",async function
       remove.addEventListener("click",function(id,row,remove){return async function(){
         if(!confirm("この公開情報を取り消しますか？"))return;
         remove.disabled=true;
-        try{await SMCContactUI.removePublic(id);row.remove();if(!box.children.length)box.textContent="確認した公開情報を整理しました。";}
+        try{await SMCContactUI.markWithdrawn(id);await SMCContactUI.finishWithdrawal(id);row.remove();if(!box.children.length)box.textContent="確認した公開情報を整理しました。";}
         catch(e){alert(e.message);remove.disabled=false;}
       };}(id,row,remove));
       row.append(remove);box.append(row);
@@ -502,10 +509,11 @@ document.getElementById("modal").addEventListener("click",function(e){if(e.targe
 function escH(s){return escapeHtml(s);}
 </script>
 <p id="copy-status" role="status"></p>
-<script src="coach-directory.js?v=20261221-6"></script><script src="contact-design.js"></script><script src="coach-image.js?v=20261221"></script><script src="staff-photo.js?v=20261221"></script><script src="staff-contact-publish.js?v=20261223-2"></script>
+<script src="coach-directory.js?v=20261221-6"></script><script src="contact-design.js"></script><script src="coach-image.js?v=20261221"></script><script src="staff-photo.js?v=20261221"></script><script src="staff-contact-publish.js?v=20261223-3"></script>
 <script src="contact-share.js?v=20261223-1"></script>
-<script src="coach-contact-recovery.js?v=20261223-1"></script>
+
 </body>
 </html>
+
 
 
