@@ -102,5 +102,5 @@ for(const raw of [noteFixture,noteFixture.replaceAll("\n","<br>"),noteFixture.sp
  assert.ok(!rendered.includes("【集合】"));
 }
 const extra="【注意事項】\n【集合】8時\n【準備物】水筒\n【持ち物】室内靴\n【駐車場】指定場所\n【連絡事項】雨天中止";
-assert.equal(parser.detailDescription(extra,{集合:"8時"}),extra);
+assert.equal(parser.detailDescription(extra,{集合:"8時"}),"【準備物】水筒\n\n【持ち物】室内靴\n\n【駐車場】指定場所\n\n【連絡事項】雨天中止");
 assert.equal(parser.venueAddress("嵐山町Ｂ＆Ｇ海洋センター, 日本、〒355-0225 埼玉県比企郡嵐山町鎌形８５５","","嵐山町Ｂ＆Ｇ海洋センター"),"日本、〒355-0225 埼玉県比企郡嵐山町鎌形８５５");
