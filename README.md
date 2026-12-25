@@ -2,6 +2,8 @@
 
 吉見SMCサッカースポーツ少年団の連絡・出欠・試合・当番・名簿・会計をまとめる、静的HTML中心のWebアプリです。GitHub Pagesでの配信を想定し、Firebase Realtime Databaseと端末内ストレージを併用します。
 
+利用者向けの操作説明は [説明書・ヘルプ](guide.html) から確認できます。日常の入口はホームの [index.html](index.html) です。コーチが予定を登録・編集する場合は、コーチ専用フォルダからGoogleカレンダーを開きます。大会資料の表示や保護者向けの予定確認は、チームカレンダーを使います。
+
 ## 主な構成
 
 合宿管理は `camps.html` から利用します。Cloud Firestore保存を使い、誰でもログイン・合言葉・端末承認なしでクラウド合宿一覧を直接開き、参加回答・行程・見積・集金・決算を閲覧・編集できます。従来の個別共有リンクも利用できます。使い方は [camp-free-guide.html](camp-free-guide.html)、導入手順は [firebase-free/README.md](firebase-free/README.md) です。既存の名簿・会計の保存先は変更しません。
