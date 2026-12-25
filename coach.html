@@ -453,6 +453,7 @@
         <div class="c-desc">生涯学習施設の予約・空き状況</div>
         <span class="c-badge">外部</span>
       </a>
+      <button type="button" class="coach-url-copy-button" onclick="copyFacilityReservationId(this)">📋 利用者ID「000012」をコピー</button>
       <a class="c-card c-cyan" href="line-notice.html">
         <div class="c-icon">💬</div>
         <div class="c-label">LINE連絡共有</div>
@@ -1425,6 +1426,15 @@ document.addEventListener("DOMContentLoaded", function(){
       document.body.appendChild(area);area.select();
       try{document.execCommand("copy")?resolve():reject(new Error("copy failed"));}catch(error){reject(error);}
       area.remove();
+    });
+  }
+  function copyFacilityReservationId(button){
+    copyText("000012").then(function(){
+      var original="📋 利用者ID「000012」をコピー";
+      button.textContent="✅ 利用者IDをコピーしました";
+      setTimeout(function(){button.textContent=original;},2200);
+    }).catch(function(){
+      alert("コピーできませんでした。利用者ID：000012");
     });
   }
   function coachEventShareUrl(item){
