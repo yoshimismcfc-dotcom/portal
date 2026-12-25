@@ -82,7 +82,7 @@ assert.equal(parser.weeklyNonPractice({title:"練習試合"}),true);
 assert.equal(parser.weeklyNonPractice({title:"コーチ会議"}),true);
 assert.equal(parser.weeklyNonPractice({title:"大会中止"}),true);
 assert.equal(parser.weeklyNonPractice({title:"祝日",label:"祝日"}),false);
-assert.equal(parser.detailDescription("【会場】北小学校\n【集合】7時\n【注意事項】室内靴",{会場:"北小学校",集合:"7時"}),"【注意事項】\\n室内靴");
+assert.equal(parser.detailDescription("【会場】北小学校\n【集合】7時\n【注意事項】室内靴",{会場:"北小学校",集合:"7時"}),"【注意事項】\n室内靴");
 assert.equal(parser.detailDescription("【会場】北小学校\n雨天時は体育館",{会場:"北小学校"}),"【会場】北小学校\n雨天時は体育館");
 assert.equal(parser.detailDescription("【会場】<a href='https://example.com'>北小学校</a>",{会場:"北小学校"}),"【会場】<a href='https://example.com'>北小学校</a>");
 
