@@ -82,15 +82,15 @@ assert.equal(parser.weeklyNonPractice({title:"練習試合"}),true);
 assert.equal(parser.weeklyNonPractice({title:"コーチ会議"}),true);
 assert.equal(parser.weeklyNonPractice({title:"大会中止"}),true);
 assert.equal(parser.weeklyNonPractice({title:"祝日",label:"祝日"}),false);
-assert.equal(parser.detailDescription("【会場】北小学校\n【集合】7時\n【注意事項】室内靴",{会場:"北小学校",集合:"7時"}),"【注意事項】室内靴");
-assert.equal(parser.detailDescription("【会場】北小学校\n雨天時は体育館",{会場:"北小学校"}),"【会場】北小学校\n雨天時は体育館");
+assert.equal(parser.detailDescription("【会場】北小学校\n【集合】7時\n【注意事項】室内靴",{会場:"北小学校",集合:"7時"}),"【注意事項】\n室内靴");
+assert.equal(parser.detailDescription("【会場】北小学校\n雨天時は体育館",{会場:"北小学校"}),"雨天時は体育館");
 assert.equal(parser.detailDescription("【会場】<a href='https://example.com'>北小学校</a>",{会場:"北小学校"}),"【会場】<a href='https://example.com'>北小学校</a>");
 
 assert.equal(parser.meetingDisplay("南小８時３０分集合"),"南小8:30集合");
 assert.equal(parser.venueAddress("会場, 日本, 〒355-0000 埼玉県比企郡嵐山町1","","会場"),"日本、〒355-0000 埼玉県比企郡嵐山町1");
 assert.equal(parser.venueAddress("北小学校","","北小学校"),"");
-assert.equal(parser.detailDescription("【対象】4年<br>【集合】8時<br>【注意事項】室内靴",{対象:"4年",集合:"8時"}),"【注意事項】室内靴");
-assert.equal(parser.detailDescription("【会場】<a href='https://www.google.com/maps/search/?q=A'>A</a><br>【注意事項】雨天連絡",{会場:"A"},{map:true}),"【注意事項】雨天連絡");
+assert.equal(parser.detailDescription("【対象】4年<br>【集合】8時<br>【注意事項】室内靴",{対象:"4年",集合:"8時"}),"【注意事項】\n室内靴");
+assert.equal(parser.detailDescription("【会場】<a href='https://www.google.com/maps/search/?q=A'>A</a><br>【注意事項】雨天連絡",{会場:"A"},{map:true}),"【注意事項】\n雨天連絡");
 assert.equal(parser.detailDescription("【注意事項】\n①正ユニフォーム\nシャツ：白\n雨天時は別途連絡",{}, {kits:[{role:"正ユニフォーム",shirt:"白"}]}),"【注意事項】\n①正ユニフォーム\nシャツ：白\n雨天時は別途連絡");
 
 const noteFixture="【対象】４年～３年  \n【会場】嵐山町Ｂ＆Ｇ海洋センター  \n【集合】南小８時３０分集合  \n【時間】９時～１６時30分  \n【注意事項】  \n①正ユニフォーム  \n  \n②副ユニフォーム  \n  \n③ビブス・すねあてを忘れないでください。  \n④お昼をまたぐので昼食を忘れずに。  \n  \n【対戦表】\nhttps://drive.google.com/file/d/example/view";
@@ -102,5 +102,5 @@ for(const raw of [noteFixture,noteFixture.replaceAll("\n","<br>"),noteFixture.sp
  assert.ok(!rendered.includes("【集合】"));
 }
 const extra="【注意事項】\n【集合】8時\n【準備物】水筒\n【持ち物】室内靴\n【駐車場】指定場所\n【連絡事項】雨天中止";
-assert.equal(parser.detailDescription(extra,{集合:"8時"}),extra);
+assert.equal(parser.detailDescription(extra,{集合:"8時"}),"【準備物】水筒\n\n【持ち物】室内靴\n\n【駐車場】指定場所\n\n【連絡事項】雨天中止");
 assert.equal(parser.venueAddress("嵐山町Ｂ＆Ｇ海洋センター, 日本、〒355-0225 埼玉県比企郡嵐山町鎌形８５５","","嵐山町Ｂ＆Ｇ海洋センター"),"日本、〒355-0225 埼玉県比企郡嵐山町鎌形８５５");

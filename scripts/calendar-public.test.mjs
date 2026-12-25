@@ -24,7 +24,7 @@ assert.deepEqual(materials.map(x=>x.label),['大会要項','対戦表','駐車�
 assert.equal(calendar.calendarMaterials('',[{title:'大会要項',fileUrl:'https://drive.google.com/file/d/4/view'}])[0].label,'大会要項');
 assert.match(common,/summary\.append\(panel\)/);
 assert.match(common,/attachments: \(event\.attachments/);
-assert.match(page,/\.calendar-material-button\.is-primary/);
+assert.match(page,/\.calendar-material-button\[data-material-kind="guidelines"\]/);
 assert.equal(calendar.materialPreviewUrl('https://drive.google.com/file/d/abc_123/view?resourcekey=key'),
   'https://drive.google.com/file/d/abc_123/preview?resourcekey=key');
 assert.equal(calendar.materialPreviewUrl('https://drive.google.com/open?id=abc'), 'https://drive.google.com/file/d/abc/preview');
@@ -94,6 +94,7 @@ assert.throws(()=>run('reserveWrite_(false,0)'),/上限/);
 console.log('Public editor: explicit opt-in, anonymous sessions, stop switch, privacy filter, backup-before-mutation, quota and admin syntax passed');
 const calendarHtml=fs.readFileSync(new URL('../calendar.html',import.meta.url),'utf8');
 const commonSource=fs.readFileSync(new URL('../common.js',import.meta.url),'utf8');
-assert.match(calendarHtml,/\.calendar-material-button\.is-primary/);
+assert.match(calendarHtml,/\.calendar-material-button\[data-material-kind="schedule"\]/);
 assert.match(commonSource,/summary\.append\(panel\)/);
 assert.match(commonSource,/SMCCalendarAttendance\.venueDisplay/);
+
