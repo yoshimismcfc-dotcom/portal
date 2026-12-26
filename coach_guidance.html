@@ -9,6 +9,13 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <script src="common.js"></script>
+  <style>
+    .notice-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+    .notice-tab{min-height:46px;border:1px solid rgba(120,165,220,.48);border-radius:12px;background:rgba(18,39,78,.82);color:#dbeafe;font:inherit;font-weight:800;cursor:pointer}
+    .notice-tab[aria-selected="true"]{background:linear-gradient(135deg,#1557a6,#0e3470);border-color:#52b8ef;color:#fff;box-shadow:0 5px 16px rgba(0,0,0,.22)}
+    .settings-help{margin:0 0 12px;color:var(--muted,#aabbd2);font-size:.9rem;line-height:1.6}
+    @media(max-width:600px){.notice-tabs{position:sticky;top:82px;z-index:5;background:rgba(7,15,36,.94);padding:6px;border-radius:14px}.notice-tab{min-height:44px}}
+  </style>
 </head>
 <body>
 <header class="site-header"></header>
@@ -57,7 +64,11 @@
   </div>
 
   <div id="save-msg" style="text-align:center;color:var(--green);font-size:.85rem;min-height:1.4em;margin-top:8px"></div>
-  <a class="btn btn-outline" href="coach.html" style="display:flex;justify-content:center;margin-top:12px">← 運営メニューに戻る</a>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+    <a class="btn btn-outline" href="index.html" style="display:flex;justify-content:center">⌂ トップ画面</a>
+    <a class="btn btn-outline" href="calendar.html" style="display:flex;justify-content:center">📅 チームカレンダー</a>
+  </div>
+  <a class="btn btn-outline" href="coach.html#coach-notice" style="display:flex;justify-content:center;margin-top:8px">← 運営メニューに戻る</a>
 </main>
 <footer class="site-footer"></footer>
 <script>
