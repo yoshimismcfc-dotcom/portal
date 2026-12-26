@@ -16,11 +16,16 @@
     .dynamic-notice{display:flex;align-items:flex-start;gap:8px;margin:0 0 9px;padding:9px 12px;border:2px solid;border-left-width:6px;border-radius:12px;font-size:.94rem;font-weight:800;line-height:1.5;box-shadow:0 7px 17px rgba(0,0,0,.2)}
     .dynamic-notice.guidance{background:linear-gradient(135deg,rgba(13,76,122,.98),rgba(12,30,62,.98));border-color:#48c2ee;color:#f2fbff}
     .dynamic-notice.warning{background:linear-gradient(135deg,rgba(128,29,43,.98),rgba(54,20,32,.98));border-color:#ff6978;color:#fff6f6}
-    .calendar-notice-body{flex:1;min-width:0}.notice-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
-    .calendar-notice-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.calendar-notice-action{display:inline-flex;align-items:center;min-height:34px;padding:5px 10px;border:1px solid currentColor;border-radius:8px;background:rgba(255,255,255,.14);color:inherit;font-size:.76rem;font-weight:900;text-decoration:none}
+    .notice-body{flex:1;min-width:0}
+    .notice-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+    .notice-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+    .notice-actions .notice-action{margin-top:0}
+    .notice-action{display:inline-flex;align-items:center;min-height:34px;margin-top:5px;padding:5px 10px;border:1px solid currentColor;border-radius:8px;background:rgba(255,255,255,.14);color:inherit;font-size:.76rem;font-weight:900;text-decoration:none}
+    .notice-action[hidden]{display:none}
     body[data-theme="light"] .dynamic-notice.guidance{background:linear-gradient(135deg,#e8f7ff,#f5fbff)!important;border-color:#2684b2!important;color:#15354a!important}
     body[data-theme="light"] .dynamic-notice.warning{background:linear-gradient(135deg,#fff0f1,#fff8f8)!important;border-color:#ca3548!important;color:#56212a!important}
-    @media(max-width:760px){.dynamic-notice{display:block;gap:0;margin-bottom:8px;padding:8px;font-size:.92rem;line-height:1.48}.calendar-notice-actions{gap:6px;margin-top:5px}.calendar-notice-action{min-height:32px;font-size:.74rem}}
+    body[data-theme="light"] .notice-action{background:rgba(20,40,60,.06)}
+    @media(max-width:760px){.dynamic-notice{display:block;gap:0;margin-bottom:8px;padding:8px;font-size:.92rem;line-height:1.48}.notice-body{display:block;width:100%}.notice-action{min-height:32px;font-size:.74rem}}
 
     /* ===== ビュー切り替えタブ ===== */
     .view-tab-bar{display:flex;gap:0;border-radius:var(--r8);overflow:hidden;border:1px solid var(--line-2);margin-bottom:14px}
@@ -269,9 +274,10 @@ body[data-theme="light"] .calendar-attendance-open{background:#ef941f;color:#182
 <body>
 <header class="site-header"></header>
 <main class="page-wrap">
-  <div id="page-guidance" class="dynamic-notice guidance" style="display:none"><div class="calendar-notice-body"><span id="guidance-text" class="notice-text"></span></div></div>
-  <div id="page-warning" class="dynamic-notice warning" style="display:none"><div class="calendar-notice-body"><span id="warning-text" class="notice-text"></span><div class="calendar-notice-actions"><a class="calendar-notice-action" href="attendance-preview.html">✋ 出欠入力を開く</a><a class="calendar-notice-action" href="uniform.html">👕 ユニフォーム貸出を見る</a></div></div></div>
+  <div id="page-guidance" class="dynamic-notice guidance" style="display:none" role="status" aria-live="polite"><div class="notice-body"><span id="guidance-text" class="notice-text"></span><a id="calendar-guidance-action" class="notice-action" href="calendar.html" hidden>📅 チームカレンダーを確認する</a></div></div>
+  <div id="page-warning" class="dynamic-notice warning" style="display:none" role="status" aria-live="polite"><div class="notice-body"><span id="warning-text" class="notice-text"></span><div class="notice-actions"><a id="calendar-warning-action" class="notice-action" href="attendance-preview.html" hidden>✋ 出欠入力を開く</a><a id="calendar-uniform-action" class="notice-action" href="uniform.html" hidden>👕 ユニフォーム貸出を見る</a></div></div></div>
   <a class="back-btn" href="index.html">ホームに戻る</a>
+  <a class="back-btn" href="coach_guidance.html" style="margin-left:6px">📢 お知らせ設定</a>
   <div class="hero-band">
     <div class="hero-emoji">📅</div>
     <div>
@@ -363,10 +369,17 @@ body[data-theme="light"] .calendar-attendance-open{background:#ef941f;color:#182
 </main>
 <footer class="site-footer"></footer>
 <script>
-function setNotice(id,textId,val,display){
+function setNotice(id,textId,val){
   var el=document.getElementById(id),tx=document.getElementById(textId);
   if(!el||!tx)return;
-  if(val){tx.textContent=val;el.style.display=display||"flex";}else{el.style.display="none";}
+  var text=String(val||"").trim();
+  tx.textContent=text;
+  el.style.display=text?"":"none";
+  if(id==="page-guidance")document.getElementById("calendar-guidance-action").hidden=!text||!/カレンダー|予定/.test(text);
+  if(id==="page-warning"){
+    document.getElementById("calendar-warning-action").hidden=!text||!/出欠/.test(text);
+    document.getElementById("calendar-uniform-action").hidden=!text||!/ユニフォーム貸出/.test(text);
+  }
 }
 dbListen("notices/guidance",function(val){setNotice("page-guidance","guidance-text",val);},"smc_guidance",null);
 dbListen("notices/warning",function(val){setNotice("page-warning","warning-text",val);},"smc_warning",null);
