@@ -13,7 +13,14 @@
   <script src="common.js?v=20261223-5"></script>
   <style>
     .page-wrap{max-width:100%!important;padding:10px 12px 40px!important}
-    .calendar-notice-body{flex:1;min-width:0}.calendar-notice-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.calendar-notice-action{display:inline-flex;align-items:center;min-height:34px;padding:5px 10px;border:1px solid currentColor;border-radius:8px;background:rgba(255,255,255,.14);color:inherit;font-size:.76rem;font-weight:900;text-decoration:none}
+    .dynamic-notice{display:flex;align-items:flex-start;gap:8px;margin:0 0 9px;padding:9px 12px;border:2px solid;border-left-width:6px;border-radius:12px;font-size:.94rem;font-weight:800;line-height:1.5;box-shadow:0 7px 17px rgba(0,0,0,.2)}
+    .dynamic-notice.guidance{background:linear-gradient(135deg,rgba(13,76,122,.98),rgba(12,30,62,.98));border-color:#48c2ee;color:#f2fbff}
+    .dynamic-notice.warning{background:linear-gradient(135deg,rgba(128,29,43,.98),rgba(54,20,32,.98));border-color:#ff6978;color:#fff6f6}
+    .calendar-notice-body{flex:1;min-width:0}.notice-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+    .calendar-notice-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.calendar-notice-action{display:inline-flex;align-items:center;min-height:34px;padding:5px 10px;border:1px solid currentColor;border-radius:8px;background:rgba(255,255,255,.14);color:inherit;font-size:.76rem;font-weight:900;text-decoration:none}
+    body[data-theme="light"] .dynamic-notice.guidance{background:linear-gradient(135deg,#e8f7ff,#f5fbff)!important;border-color:#2684b2!important;color:#15354a!important}
+    body[data-theme="light"] .dynamic-notice.warning{background:linear-gradient(135deg,#fff0f1,#fff8f8)!important;border-color:#ca3548!important;color:#56212a!important}
+    @media(max-width:760px){.dynamic-notice{gap:7px;margin-bottom:8px;padding:8px;font-size:.92rem;line-height:1.48}.calendar-notice-actions{gap:6px;margin-top:5px}.calendar-notice-action{min-height:32px;font-size:.74rem}}
 
     /* ===== ビュー切り替えタブ ===== */
     .view-tab-bar{display:flex;gap:0;border-radius:var(--r8);overflow:hidden;border:1px solid var(--line-2);margin-bottom:14px}
