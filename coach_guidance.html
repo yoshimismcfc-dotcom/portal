@@ -27,8 +27,13 @@
       <div class="hero-sub">ホーム画面のお知らせを設定します。</div></div>
   </div>
 
-  <div class="panel">
-    <div class="panel-title">📢 ガイダンス（ホーム画面に青帯で表示）</div>
+  <p class="settings-help">保存した内容はホーム画面とチームカレンダーの両方に表示され、別の端末にも反映されます。</p>
+  <div class="notice-tabs" role="tablist" aria-label="お知らせの種類">
+    <button class="notice-tab" id="guidance-tab" type="button" role="tab" aria-controls="guidance-panel" aria-selected="true" onclick="switchNoticeTab('guidance')">📘 ガイダンス</button>
+    <button class="notice-tab" id="warning-tab" type="button" role="tab" aria-controls="warning-panel" aria-selected="false" onclick="switchNoticeTab('warning')">⚠️ 大切なお願い</button>
+  </div>
+  <div class="panel" id="guidance-panel" role="tabpanel" aria-labelledby="guidance-tab">
+    <div class="panel-title">📢 ガイダンス（青色で表示）</div>
     <div class="form-group">
       <label class="form-label">内容</label>
       <textarea class="form-control" id="guidance-input" rows="5"
@@ -45,8 +50,8 @@
     </div>
   </div>
 
-  <div class="panel" style="margin-top:14px">
-    <div class="panel-title">⚠️ 注意事項（ホーム画面に赤帯で表示）</div>
+  <div class="panel" id="warning-panel" role="tabpanel" aria-labelledby="warning-tab" hidden>
+    <div class="panel-title">⚠️ 大切なお願い（赤色で表示）</div>
     <div class="form-group">
       <label class="form-label">内容</label>
       <textarea class="form-control" id="warning-input" rows="5"
@@ -72,6 +77,13 @@
 </main>
 <footer class="site-footer"></footer>
 <script>
+function switchNoticeTab(type){
+  var showGuidance=type!=="warning";
+  document.getElementById("guidance-panel").hidden=!showGuidance;
+  document.getElementById("warning-panel").hidden=showGuidance;
+  document.getElementById("guidance-tab").setAttribute("aria-selected",showGuidance?"true":"false");
+  document.getElementById("warning-tab").setAttribute("aria-selected",showGuidance?"false":"true");
+}
 function loadInputs(){
   var g=localStorage.getItem("smc_guidance")||"";
   var w=localStorage.getItem("smc_warning")||"";
