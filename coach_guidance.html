@@ -24,10 +24,11 @@
     <div class="panel-title">📢 ガイダンス（ホーム画面に青帯で表示）</div>
     <div class="form-group">
       <label class="form-label">内容</label>
-      <textarea class="form-control" id="guidance-input" rows="3"
-        placeholder="例: 6月29日（日）4年生TM｜8:00 平方スポーツ広場集合｜水筒2本・帽子必須"></textarea>
+      <textarea class="form-control" id="guidance-input" rows="5"
+        placeholder="今回の防寒・カレンダー確認のお知らせを入力するには、下の例文ボタンを押してください。"></textarea>
     </div>
     <div style="display:flex;gap:8px;margin-bottom:10px">
+      <button class="btn btn-outline btn-sm" type="button" onclick="useParentNoticeTemplate('guidance')">📅 防寒・予定確認の例文</button>
       <button class="btn btn-primary btn-sm" onclick="saveNotice('guidance')">💾 保存</button>
       <button class="btn btn-outline btn-sm" onclick="clearNotice('guidance')">🗑 クリア</button>
     </div>
@@ -41,10 +42,11 @@
     <div class="panel-title">⚠️ 注意事項（ホーム画面に赤帯で表示）</div>
     <div class="form-group">
       <label class="form-label">内容</label>
-      <textarea class="form-control" id="warning-input" rows="3"
-        placeholder="例: 本日は気温35℃以上の予報です。水筒2本以上持参してください。"></textarea>
+      <textarea class="form-control" id="warning-input" rows="5"
+        placeholder="出欠入力やユニフォーム貸出など、保護者への大切なお願いを入力します。"></textarea>
     </div>
     <div style="display:flex;gap:8px;margin-bottom:10px">
+      <button class="btn btn-outline btn-sm" type="button" onclick="useParentNoticeTemplate('warning')">✋ 出欠・ユニフォームの例文</button>
       <button class="btn btn-red btn-sm" onclick="saveNotice('warning')">💾 保存</button>
       <button class="btn btn-outline btn-sm" onclick="clearNotice('warning')">🗑 クリア</button>
     </div>
@@ -73,6 +75,14 @@ function loadInputs(){
   dbListen("notices/warning",function(v){
     if(v){document.getElementById("warning-input").value=v;document.getElementById("warning-preview").textContent=v;}
   },"smc_warning",null);
+}
+function useParentNoticeTemplate(type){
+  var templates={
+    guidance:"【防寒のお願い】寒くなってきました。練習・試合には手袋、ネックウォーマー、ジャケットなどを着用して、防寒対策をお願いします。\n【予定確認】集合時間や会場を含め、参加前にチームカレンダーの最新予定をご確認ください。",
+    warning:"【出欠入力のお願い】出欠の入力に誤り・未入力が見受けられます。参加人数に応じてコーチの配置を調整し、場合によっては活動を中止することもあります。予定ごとに「○参加・△未定・×不参加」を必ず正しく入力してください。\n出欠入力・確認：https://yoshimismcfc-dotcom.github.io/portal/attendance-preview.html\n【ユニフォーム貸出】貸出内容に変更がある場合は、正しい情報への更新をお願いします。"
+  };
+  document.getElementById(type+"-input").value=templates[type]||"";
+  document.getElementById(type+"-input").focus();
 }
 function saveNotice(t){
   var lKey=t==="guidance"?"smc_guidance":"smc_warning";

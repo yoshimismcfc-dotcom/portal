@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="app-version" content="20261226-1">
+  <meta name="app-version" content="20261226-2">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -108,7 +108,18 @@
     body[data-theme="light"] .trouble-detail [style*="color:#7dd3fc"],body[data-theme="light"] .trouble-detail [style*="color:#a0e8a0"]{color:#125d7a!important}
     body[data-theme="light"] .trouble-detail [style*="border-bottom:1px solid rgba(255,255,255,.07)"]{border-bottom-color:#d8e0e8!important}
 
-    .dynamic-notice{color:var(--home-text-secondary);line-height:1.7}
+    .dynamic-notice{display:flex;align-items:flex-start;gap:11px;margin:0 0 13px;padding:14px 15px;border:2px solid;border-left-width:8px;border-radius:14px;font-size:.96rem;font-weight:800;line-height:1.65;box-shadow:0 9px 22px rgba(0,0,0,.22)}
+    .dynamic-notice.guidance{background:linear-gradient(135deg,rgba(13,76,122,.98),rgba(12,30,62,.98));border-color:#48c2ee;color:#f2fbff}
+    .dynamic-notice.warning{background:linear-gradient(135deg,rgba(128,29,43,.98),rgba(54,20,32,.98));border-color:#ff6978;color:#fff6f6}
+    .notice-label{flex:0 0 auto;display:inline-flex;align-items:center;min-height:28px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.14);font-size:.72rem;font-weight:950;letter-spacing:.02em}
+    .notice-body{flex:1;min-width:0}
+    .notice-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+    .notice-action{display:inline-flex;align-items:center;min-height:40px;margin-top:9px;padding:7px 12px;border:1px solid currentColor;border-radius:9px;background:rgba(255,255,255,.14);color:inherit;font-size:.82rem;font-weight:900;text-decoration:none}
+    .notice-action[hidden]{display:none}
+    body[data-theme="light"] .dynamic-notice.guidance{background:linear-gradient(135deg,#e8f7ff,#f5fbff)!important;border-color:#2684b2!important;color:#15354a!important}
+    body[data-theme="light"] .dynamic-notice.warning{background:linear-gradient(135deg,#fff0f1,#fff8f8)!important;border-color:#ca3548!important;color:#56212a!important}
+    body[data-theme="light"] .notice-label{background:rgba(20,40,60,.09);color:inherit!important}
+    body[data-theme="light"] .notice-action{background:rgba(20,40,60,.06)}
     body[data-theme="light"] .dynamic-notice.guidance{background:#eef6ff!important;border-color:#8bbbe5!important;border-left-color:#3f8ed0!important;color:#20354b!important}
     body[data-theme="light"] .notice-label{color:#a75600!important}
     body[data-theme="light"]::before{opacity:.35}
@@ -152,8 +163,8 @@
 <header class="site-header"></header>
 <main class="page-wrap">
 
-  <div id="home-guidance" class="dynamic-notice guidance" style="display:none"><span class="notice-label">📢 INFO</span><span id="guidance-text"></span></div>
-  <div id="home-warning"  class="dynamic-notice warning"  style="display:none"><span class="notice-label">⚠️ ALERT</span><span id="warning-text"></span></div>
+  <div id="home-guidance" class="dynamic-notice guidance" style="display:none" role="status" aria-live="polite"><span class="notice-label">📢 お知らせ</span><div class="notice-body"><span id="guidance-text" class="notice-text"></span><a id="guidance-action" class="notice-action" href="calendar.html" hidden>📅 チームカレンダーを確認する</a></div></div>
+  <div id="home-warning" class="dynamic-notice warning" style="display:none" role="status" aria-live="polite"><span class="notice-label">⚠️ 大切なお願い</span><div class="notice-body"><span id="warning-text" class="notice-text"></span><a id="warning-action" class="notice-action" href="attendance-preview.html" hidden>✋ 出欠を入力・確認する</a></div></div>
 
   <div class="auto-alert alert-rain" id="auto-rain" role="status" aria-live="polite">
     <div class="auto-alert-head">
@@ -344,17 +355,19 @@
 </main>
 <footer class="site-footer"></footer>
 <script>
-dbListen("notices/guidance", function(val){
-  var el=document.getElementById("home-guidance"),tx=document.getElementById("guidance-text");
-  if(val){tx.textContent=val;el.style.display="flex";}else{el.style.display="none";}
-}, "smc_guidance", null);
-dbListen("notices/warning", function(val){
-  var el=document.getElementById("home-warning"),tx=document.getElementById("warning-text");
-  if(val){tx.textContent=val;el.style.display="flex";}else{el.style.display="none";}
-}, "smc_warning", null);
-var g=localStorage.getItem("smc_guidance"),w=localStorage.getItem("smc_warning");
-if(g){document.getElementById("guidance-text").textContent=g;document.getElementById("home-guidance").style.display="flex";}
-if(w){document.getElementById("warning-text").textContent=w;document.getElementById("home-warning").style.display="flex";}
+function renderHomeNotice(kind,value){
+  var isGuidance=kind==="guidance",text=String(value||"").trim();
+  var el=document.getElementById(isGuidance?"home-guidance":"home-warning");
+  var tx=document.getElementById(isGuidance?"guidance-text":"warning-text");
+  var action=document.getElementById(isGuidance?"guidance-action":"warning-action");
+  tx.textContent=text;
+  action.hidden=!text||!(isGuidance?/カレンダー|予定/.test(text):/出欠/.test(text));
+  el.style.display=text?"flex":"none";
+}
+dbListen("notices/guidance", function(val){renderHomeNotice("guidance",val);}, "smc_guidance", null);
+dbListen("notices/warning", function(val){renderHomeNotice("warning",val);}, "smc_warning", null);
+renderHomeNotice("guidance",localStorage.getItem("smc_guidance"));
+renderHomeNotice("warning",localStorage.getItem("smc_warning"));
 
 document.querySelectorAll('.trouble-card > button').forEach(function(btn){
   var panel=btn.nextElementSibling;
