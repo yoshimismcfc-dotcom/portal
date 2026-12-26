@@ -79,7 +79,7 @@ function loadInputs(){
 function useParentNoticeTemplate(type){
   var templates={
     guidance:"【防寒のお願い】寒くなってきました。練習・試合には手袋、ネックウォーマー、ジャケットなどを着用して、防寒対策をお願いします。\n【予定確認】集合時間や会場を含め、参加前にチームカレンダーの最新予定をご確認ください。",
-    warning:"【出欠入力のお願い】出欠の入力に誤り・未入力が見受けられます。参加人数に応じてコーチの配置を調整し、場合によっては活動を中止することもあります。予定ごとに「○参加・△未定・×不参加」を必ず正しく入力してください。\n出欠入力・確認：https://yoshimismcfc-dotcom.github.io/portal/attendance-preview.html\n【ユニフォーム貸出】貸出内容に変更がある場合は、正しい情報への更新をお願いします。"
+    warning:"【出欠入力のお願い】出欠の入力に誤り・未入力が見受けられます。参加人数に応じてコーチの配置を調整し、場合によっては活動を中止することもあります。予定ごとに「○参加・△未定・×不参加」を必ず正しく入力してください。\n【ユニフォーム貸出】貸出内容に変更がある場合は、正しい情報への更新をお願いします。"
   };
   document.getElementById(type+"-input").value=templates[type]||"";
   document.getElementById(type+"-input").focus();
