@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="app-version" content="20261226-2">
+  <meta name="app-version" content="20261226-3">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -108,20 +108,20 @@
     body[data-theme="light"] .trouble-detail [style*="color:#7dd3fc"],body[data-theme="light"] .trouble-detail [style*="color:#a0e8a0"]{color:#125d7a!important}
     body[data-theme="light"] .trouble-detail [style*="border-bottom:1px solid rgba(255,255,255,.07)"]{border-bottom-color:#d8e0e8!important}
 
-    .dynamic-notice{display:flex;align-items:flex-start;gap:11px;margin:0 0 13px;padding:14px 15px;border:2px solid;border-left-width:8px;border-radius:14px;font-size:.96rem;font-weight:800;line-height:1.65;box-shadow:0 9px 22px rgba(0,0,0,.22)}
+    .dynamic-notice{display:flex;align-items:flex-start;gap:8px;margin:0 0 9px;padding:9px 12px;border:2px solid;border-left-width:6px;border-radius:12px;font-size:.94rem;font-weight:800;line-height:1.5;box-shadow:0 7px 17px rgba(0,0,0,.2)}
     .dynamic-notice.guidance{background:linear-gradient(135deg,rgba(13,76,122,.98),rgba(12,30,62,.98));border-color:#48c2ee;color:#f2fbff}
     .dynamic-notice.warning{background:linear-gradient(135deg,rgba(128,29,43,.98),rgba(54,20,32,.98));border-color:#ff6978;color:#fff6f6}
-    .notice-label{flex:0 0 auto;display:inline-flex;align-items:center;min-height:28px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.14);font-size:.72rem;font-weight:950;letter-spacing:.02em}
+    .notice-label{flex:0 0 auto;display:inline-flex;align-items:center;min-height:23px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.14);font-size:.66rem;font-weight:950;letter-spacing:.01em}
     .notice-body{flex:1;min-width:0}
     .notice-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
-    .notice-action{display:inline-flex;align-items:center;min-height:40px;margin-top:9px;padding:7px 12px;border:1px solid currentColor;border-radius:9px;background:rgba(255,255,255,.14);color:inherit;font-size:.82rem;font-weight:900;text-decoration:none}
+    .notice-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+    .notice-actions .notice-action{margin-top:0}
+    .notice-action{display:inline-flex;align-items:center;min-height:34px;margin-top:5px;padding:5px 10px;border:1px solid currentColor;border-radius:8px;background:rgba(255,255,255,.14);color:inherit;font-size:.76rem;font-weight:900;text-decoration:none}
     .notice-action[hidden]{display:none}
     body[data-theme="light"] .dynamic-notice.guidance{background:linear-gradient(135deg,#e8f7ff,#f5fbff)!important;border-color:#2684b2!important;color:#15354a!important}
     body[data-theme="light"] .dynamic-notice.warning{background:linear-gradient(135deg,#fff0f1,#fff8f8)!important;border-color:#ca3548!important;color:#56212a!important}
     body[data-theme="light"] .notice-label{background:rgba(20,40,60,.09);color:inherit!important}
     body[data-theme="light"] .notice-action{background:rgba(20,40,60,.06)}
-    body[data-theme="light"] .dynamic-notice.guidance{background:#eef6ff!important;border-color:#8bbbe5!important;border-left-color:#3f8ed0!important;color:#20354b!important}
-    body[data-theme="light"] .notice-label{color:#a75600!important}
     body[data-theme="light"]::before{opacity:.35}
     body[data-theme="light"] .header-action{background:#fff;border-color:#d39a56;color:#172033;box-shadow:0 3px 10px rgba(24,42,67,.08)}
 
@@ -132,6 +132,10 @@
     body[data-theme="light"] .site-footer .footer-sub{color:#52647a!important}
 
     @media(max-width:760px){
+      .dynamic-notice{gap:7px;margin-bottom:8px;padding:8px 10px;font-size:.92rem;line-height:1.48}
+      .notice-label{font-size:.62rem}
+      .notice-action{min-height:32px;font-size:.74rem}
+
       .page-wrap{padding-left:12px;padding-right:12px}
       .portal-hero{padding:24px 16px 20px}
       .portal-hero .sub{font-size:.75rem}
@@ -164,7 +168,7 @@
 <main class="page-wrap">
 
   <div id="home-guidance" class="dynamic-notice guidance" style="display:none" role="status" aria-live="polite"><span class="notice-label">📢 お知らせ</span><div class="notice-body"><span id="guidance-text" class="notice-text"></span><a id="guidance-action" class="notice-action" href="calendar.html" hidden>📅 チームカレンダーを確認する</a></div></div>
-  <div id="home-warning" class="dynamic-notice warning" style="display:none" role="status" aria-live="polite"><span class="notice-label">⚠️ 大切なお願い</span><div class="notice-body"><span id="warning-text" class="notice-text"></span><a id="warning-action" class="notice-action" href="attendance-preview.html" hidden>✋ 出欠を入力・確認する</a></div></div>
+  <div id="home-warning" class="dynamic-notice warning" style="display:none" role="status" aria-live="polite"><span class="notice-label">⚠️ 大切なお願い</span><div class="notice-body"><span id="warning-text" class="notice-text"></span><div class="notice-actions"><a id="warning-action" class="notice-action" href="attendance-preview.html" hidden>✋ 出欠入力を開く</a><a id="uniform-action" class="notice-action" href="uniform.html" hidden>👕 ユニフォーム貸出を見る</a></div></div></div>
 
   <div class="auto-alert alert-rain" id="auto-rain" role="status" aria-live="polite">
     <div class="auto-alert-head">
@@ -359,9 +363,13 @@ function renderHomeNotice(kind,value){
   var isGuidance=kind==="guidance",text=String(value||"").trim();
   var el=document.getElementById(isGuidance?"home-guidance":"home-warning");
   var tx=document.getElementById(isGuidance?"guidance-text":"warning-text");
-  var action=document.getElementById(isGuidance?"guidance-action":"warning-action");
   tx.textContent=text;
-  action.hidden=!text||!(isGuidance?/カレンダー|予定/.test(text):/出欠/.test(text));
+  if(isGuidance){
+    document.getElementById("guidance-action").hidden=!text||!/カレンダー|予定/.test(text);
+  }else{
+    document.getElementById("warning-action").hidden=!text||!/出欠/.test(text);
+    document.getElementById("uniform-action").hidden=!text||!/ユニフォーム貸出/.test(text);
+  }
   el.style.display=text?"flex":"none";
 }
 dbListen("notices/guidance", function(val){renderHomeNotice("guidance",val);}, "smc_guidance", null);
