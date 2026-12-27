@@ -282,7 +282,7 @@
   </section>
 
   <section class="fin-view" id="view-collection">
-    <div class="guide-box no-print">団員名簿と連動して、前期・後期会費、遠征費、大会参加費などの集金状況を確認できます。会費は3年生以下7,000円・4年生以上8,000円を初期表示します。兄弟割引や個別調整がある場合は、団員ごとの金額欄で変更してください。支払い済にすると、会計入力の収入にも自動で反映されます。</div>
+    <div class="guide-box no-print">団員名簿と連動して集金状況を確認します。2027年度案は前期10,000円（団費6,000円・年度費用3,000円・保険料1,000円）、後期6,000円です。実際の金額は団員ごとに確認してください。支払い済にすると、会計入力の収入にも反映されます。</div>
     <div class="fin-grid" id="collection-stats"></div>
     <div class="panel no-print">
       <div class="panel-title">集金項目を追加</div>
@@ -824,7 +824,16 @@ function paymentBadge(status){
   if(status==="exempt")return '<span class="badge pay-exempt">免除</span>';
   return '<span class="badge pay-unpaid">未納</span>';
 }
+function proposed2027Fee(c){
+  var yd=data.years&&data.years["2027年度"];
+  if(!yd||!Array.isArray(yd.collections)||!yd.collections.includes(c))return null;
+  if(c.title==="前期会費"||c.title==="前期団費")return 10000;
+  if(c.title==="後期会費"||c.title==="後期団費")return 6000;
+  return null;
+}
 function baseCollectionAmount(c,m){
+  var proposed=proposed2027Fee(c);
+  if(proposed!==null)return proposed;
   var title=String(c.title||"");
   if(title.indexOf("登録")>=0||title.indexOf("保険")>=0)return num(c.amount)||1000;
   if(title.indexOf("会費")>=0||title.indexOf("団費")>=0){
@@ -839,6 +848,7 @@ function familyName(name){
   return parts.length>=2?parts[0]:"";
 }
 function siblingDiscount(c,m,members){
+  if(proposed2027Fee(c)!==null)return 0;
   var title=String(c.title||"");
   if(title.indexOf("会費")<0&&title.indexOf("団費")<0)return 0;
   var fam=familyName(m.name);
@@ -854,6 +864,7 @@ function paymentAmount(c,m,pay,members){
   return defaultPaymentAmount(c,m,members);
 }
 function collectionAmountLabel(c){
+  var proposed=proposed2027Fee(c);if(proposed!==null)return yen(proposed)+"（2027年度案）";
   var title=String(c.title||"");
   if(title.indexOf("会費")>=0||title.indexOf("団費")>=0)return "学年別 7,000円/8,000円";
   return yen(c.amount);
