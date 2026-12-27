@@ -21,6 +21,9 @@ for(const text of [
   'if(teamName)teams.push(teamName)',
   'if(clearEl)clearEl.value=""',
   'namedCount>=2',
+  'tournamentTimeline=[];tournamentCourtIssues=[];_currentTournamentBlocks=[];',
+  'renderMatchEditor();',
+  '参加確定チームが2チーム未満のため、対戦表を表示していません。',
   '.ceremony-toggle input[type="checkbox"]'
 ]){if(!html.includes(text)){throw new Error(`missing new sync/mobile rule: ${text}`)}}
 
