@@ -143,6 +143,10 @@
       .act-btn{min-height:42px;font-size:.78rem;padding:7px 12px}
     }
   </style>
+<style>
+/* ライトモードで文字と背景の明度差を確保 */
+body[data-theme="light"] .filter-btn.active:not(.f-done){background:#ffdfb8!important;color:#623000!important;border-color:#995000!important}body[data-theme="light"] .filter-btn.f-done.active{background:#116238!important;color:#fff!important}
+</style>
 </head>
 <body>
 <header class="site-header"></header>
