@@ -2522,7 +2522,15 @@ function syncGameAdjustTeamsToTournament(dateId,options){
   _lastTournamentSchedule=null;_scheduleUndo=null;
   var namedCount=[].concat.apply([],blocks).filter(function(name){return String(name||"").trim();}).length;
   if(options.build!==false&&namedCount>=2)buildTaisen(true);
-  else if(namedCount<2){var preview=document.getElementById("taisen-preview");if(preview)preview.innerHTML="";}
+  else if(namedCount<2){
+    var preview=document.getElementById("taisen-preview");if(preview)preview.innerHTML="";
+    tournamentTimeline=[];tournamentCourtIssues=[];_currentTournamentBlocks=[];
+    var report=document.getElementById("schedule-report");if(report){report.className="schedule-report";report.textContent="";}
+    var undo=document.getElementById("schedule-undo");if(undo)undo.disabled=true;
+    var feedback=document.getElementById("match-editor-feedback");if(feedback)feedback.textContent="";
+    renderMatchEditor();
+    courtEditorMessage("参加確定チームが2チーム未満のため、対戦表を表示していません。");
+  }
   return true;
 }
 
