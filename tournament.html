@@ -411,7 +411,9 @@
     .match-day-title{color:#fff;font-size:1rem;font-weight:1000}.match-day-copy{margin-top:4px;color:#c8d9ea;font-size:.72rem;line-height:1.6}
     .match-day-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px}.match-day-button{min-height:52px;padding:10px 12px;border:2px solid transparent;border-radius:10px;font:inherit;font-size:.78rem;font-weight:1000;cursor:pointer}.match-day-button.edit{background:#c86500;border-color:#ffb066;color:#fff}.match-day-button.share{background:#00794f;border-color:#58d3a3;color:#fff}
     .score-share-panel{margin-top:10px;padding:10px;border:1px solid rgba(88,211,163,.5);border-radius:10px;background:rgba(0,121,79,.09)}.score-share-label{display:block;color:#7fffc0;font-size:.72rem;font-weight:1000}.score-share-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:6px}.score-share-url{width:100%;min-width:0;min-height:42px;padding:8px 10px;border:1px solid rgba(127,255,192,.55);border-radius:8px;background:#092b25;color:#dfffee;font:700 .7rem/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;box-sizing:border-box}.score-share-copy{min-height:42px;padding:8px 11px;border:1px solid #58d3a3;border-radius:8px;background:#0b5d45;color:#fff;font:inherit;font-size:.7rem;font-weight:1000;cursor:pointer}.score-share-note{display:block;margin-top:6px;color:#a9c9bd;font-size:.65rem;line-height:1.5}.score-share-feedback{min-height:20px;margin-top:5px;color:#7fffc0;font-size:.68rem;font-weight:900}
-    .score-share-mini{min-height:44px;padding:8px 11px;border:1px solid #0b7a55;border-radius:8px;background:#0b7a55;color:#fff;font:inherit;font-size:.7rem;font-weight:1000;cursor:pointer}.score-entry-mode-banner{display:none;margin:0 0 12px;padding:14px;border:2px solid #0b7a55;border-radius:12px;background:#eafaf3;color:#123d31;font-size:.78rem;line-height:1.6}.score-entry-mode-banner strong{display:block;margin-bottom:3px;font-size:.95rem}.score-entry-mode-banner span{font-weight:700}
+         .shared-meta-note{margin:-4px 0 10px;color:var(--ink-3);font-size:.72rem;line-height:1.55}
+     body[data-theme="light"] .shared-meta-note{color:#42546b}
+.score-share-mini{min-height:44px;padding:8px 11px;border:1px solid #0b7a55;border-radius:8px;background:#0b7a55;color:#fff;font:inherit;font-size:.7rem;font-weight:1000;cursor:pointer}.score-entry-mode-banner{display:none;margin:0 0 12px;padding:14px;border:2px solid #0b7a55;border-radius:12px;background:#eafaf3;color:#123d31;font-size:.78rem;line-height:1.6}.score-entry-mode-banner strong{display:block;margin-bottom:3px;font-size:.95rem}.score-entry-mode-banner span{font-weight:700}
     body.score-entry-mode .linked-workflow,body.score-entry-mode .tournament-purpose,body.score-entry-mode .doc-tab-bar,body.score-entry-mode #doc-youkou,body.score-entry-mode #doc-taisen>.panel,body.score-entry-mode #t-guide{display:none!important}body.score-entry-mode #doc-taisen{display:block!important}body.score-entry-mode .score-entry-mode-banner{display:block}
     body[data-theme="light"] .match-day-actions{background:linear-gradient(135deg,#fff7ed,#eef9ff);border-color:#c86500;box-shadow:0 5px 14px rgba(23,50,74,.1)}body[data-theme="light"] .match-day-title{color:#17263c}body[data-theme="light"] .match-day-copy{color:#42546b}body[data-theme="light"] .score-share-panel{background:#eefbf6;border-color:#49a982}body[data-theme="light"] .score-share-label{color:#075f32}body[data-theme="light"] .score-share-url{background:#fff;color:#173b66;border-color:#73b99f}body[data-theme="light"] .score-share-note{color:#42546b}body[data-theme="light"] .score-share-feedback{color:#075f32}
     .match-editor{margin:12px 0;padding:13px;border:2px solid rgba(255,157,66,.58);border-radius:12px;background:rgba(255,125,32,.08)}
@@ -558,7 +560,7 @@
   <div class="hero-band">
     <div class="hero-emoji">📋</div>
     <div><div class="hero-title">大会要綱・対戦表</div>
-      <div class="hero-sub">入力するとプレビューが表示され、A4でPDF保存・印刷できます。</div></div>
+      <div class="hero-sub">大会要項・対戦表・試合結果を1つの画面で作成・共有できます。</div></div>
   </div>
 
   <div class="tournament-purpose no-print">
@@ -670,9 +672,10 @@
   <div class="doc-section" id="doc-taisen">
     <div class="score-entry-mode-banner no-print"><strong>📲 試合結果入力専用画面</strong><span>各試合の黄色い「得点」欄へ数字を入力してください。入力内容は自動保存され、順位表へ反映されます。入力が終わったら画面を閉じて大丈夫です。</span></div>
     <div class="panel no-print">
-      <div class="sec">📌 大会基本情報</div>
+      <div class="sec">📌 対戦表の大会情報</div>
+       <p class="shared-meta-note">大会要項タブの大会名と共通です。どちらで変更しても、もう一方へ自動反映します。</p>
       <div class="fg1">
-        <div class="form-group"><label class="form-label">大会名</label><input class="form-control" id="t-title" value="U9 吉見SMC大会"></div>
+        <div class="form-group"><label class="form-label">大会名（共通）</label><input class="form-control" id="t-title" value="U9 吉見SMC大会"></div>
         <div class="form-group"><label class="form-label">期日</label><input class="form-control" id="t-date" type="date"></div>
         <div class="form-group"><label class="form-label">場所</label><input class="form-control" id="t-place" value="吉見ふれあい広場"></div>
       </div>
@@ -3009,6 +3012,23 @@ function deleteSave(id){
       else syncGameAdjustTeamsToTournament(_activeGameAdjustDateId,{build:true});
     }
   },"smc_game_adj_v1",null);
+})();
+</script>
+<script id="tournament-common-meta-sync">
+(function(){
+  "use strict";
+  var yTitle=document.getElementById("y-title");
+  var tTitle=document.getElementById("t-title");
+  if(!yTitle||!tTitle)return;
+  var syncing=false;
+  function mirror(source,target){
+    if(syncing)return;
+    syncing=true;
+    if(target.value!==source.value)target.value=source.value;
+    syncing=false;
+  }
+  yTitle.addEventListener("input",function(){mirror(yTitle,tTitle);});
+  tTitle.addEventListener("input",function(){mirror(tTitle,yTitle);});
 })();
 </script>
 </body>
