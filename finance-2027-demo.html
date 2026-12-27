@@ -6,7 +6,11 @@ body{background:#09172d;color:#eef5ff;font:16px/1.55 system-ui,sans-serif;margin
 @media(max-width:700px){.sheets{overflow:auto}.paper{margin-left:0;transform-origin:top left}}
 @page{size:A4;margin:10mm}
 @media print{body{background:white}.screen,.site-header,.site-footer{display:none!important}.wrap{padding:0;max-width:none}.paper{margin:0;min-height:0;padding:0;break-after:page}.paper:last-child{break-after:auto}.paper.direct{width:auto;min-height:0}.ticket{print-color-adjust:exact}}
-</style></head><body><header class="site-header"></header><main class="wrap"><div class="screen">
+</style><style>
+/* ライトモードで文字と背景の明度差を確保 */
+body[data-theme="light"] .wrap>a[href^="finance.html"]{color:#a9dcff!important}
+</style>
+</head><body><header class="site-header"></header><main class="wrap"><div class="screen">
 <a href="finance.html?view=collection-2027">← 2027年度の集金に戻る</a><h1>2027年度 集金票デモ</h1>
 <div class="box warning"><strong>デモ画面</strong>：現在の名簿を読み取ります。選択・金額・印刷の操作は会計データを保存せず、入金済みにもなりません。印刷内容は案です。</div>
 <div class="box"><h2>1. 集金内容</h2><div class="grid">
