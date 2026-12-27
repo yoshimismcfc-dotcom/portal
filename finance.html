@@ -480,7 +480,7 @@ function normalize(){
   if(!selectedCollectionId&&yd.collections.length)selectedCollectionId=yd.collections[0].id;
 }
 function ensureBasicCollections(yd){
-  yd.collections=yd.collections.filter(function(c){return c.title!=="登録料・保険料";});
+  // 登録料・保険料も保存済みの集金項目として保持します。
   yd.collections.forEach(function(c){
     if(c.title==="前期団費")c.title="前期会費";
     if(c.title==="後期団費")c.title="後期会費";
