@@ -40,6 +40,11 @@ for (const required of [
   'view:"results"'
 ]) assert.ok(source.includes(required), "大会の流れ・操作カードが不足しています: " + required);
 
+assert.match(source, /flowState\(prep\.accountingReady,prep\.accountingReady\)/,
+  "空欄の自動作成会計データを作業中として数えないでください");
+assert.match(source, /"会計・決算："\+\(prep\.accountingReady\?"完了":"未入力"\)/,
+  "大会共有の会計状況が実際の入力有無と一致しません");
+
 assert.doesNotMatch(source, /<div class="coach-event-actions-title">大会の操作<\/div>/,
   "大会の流れと大会の操作を重複表示しないでください");
 assert.doesNotMatch(source, /<div class="coach-next-actions">/,
