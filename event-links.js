@@ -135,11 +135,15 @@
     return text(date&&date.label)||text(date&&date.dateIso)||"日付未設定";
   }
   function displayName(date){
-    var raw=text(date&&date.tournamentName||date&&date.name||date);
+    function safeName(value){
+      if(value&&typeof value==="object")return text(value.name||value.title||value.label||"");
+      return text(value);
+    }
+    var raw=safeName(date&&date.tournamentName)||safeName(date&&date.name);
     if(!raw)return "大会名未設定";
     var match=raw.match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})\s*(U\d{1,2})?\s*(.*)$/i);
     if(!match||!text(match[5]))return raw;
-    var category=text(date&&date.cat)||text(match[4]);
+    var category=safeName(date&&date.cat)||text(match[4]);
     return text(match[5])+(category?"（"+category+"）":"");
   }
   global.SMCEventLinks={
