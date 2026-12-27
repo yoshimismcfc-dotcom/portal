@@ -122,19 +122,20 @@ assert.match(source, /<nav class="coach-folder-tabs"[\s\S]*href="#coach-shared"[
   "統合した分類ナビから主要セクションと合宿へ移動できません");
 
 const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const matchStart = home.indexOf('id="sec-match"');
-const linksStart = home.indexOf('id="sec-links"', matchStart);
-const homeMatchSection = home.slice(matchStart, linksStart);
-assert.equal((homeMatchSection.match(/class="menu-card/g) || []).length, 6,
-  "ホームの試合・大会には大会管理と既存の5項目を表示してください");
-assert.ok(homeMatchSection.includes('href="coach.html#coach-match"') && homeMatchSection.includes("大会管理ダッシュボード"),
-  "大会管理ダッシュボードから大会専用画面へ移動できません");
-for (const label of ["当番・荷物チェック", "ユニフォーム貸出", "ピッチサイズ", "審判ガイド", "写真・動画アルバム"]) {
-  assert.ok(homeMatchSection.includes(label), `${label} を試合・大会に表示してください`);
+const parentStart = home.indexOf('id="sec-join"');
+const coachStart = home.indexOf('id="sec-match"', parentStart);
+const adminStart = home.indexOf('id="sec-admin"', coachStart);
+assert.ok(parentStart>=0 && coachStart>parentStart && adminStart>coachStart,"ホームの分類順序を確認してください");
+const parentSection=home.slice(parentStart,coachStart);
+const coachSection=home.slice(coachStart,adminStart);
+assert.ok(parentSection.includes('href="members.html"'),"団員名簿は保護者・団員向けに表示してください");
+assert.ok(coachSection.includes('href="coach.html#coach-match"') && coachSection.includes("大会管理ダッシュボード"),"大会管理へ移動できません");
+for(const page of ["duty.html","uniform.html","pitch.html","referee.html"]){
+  assert.ok(home.includes('href="'+page+'"'),page+" のホームへの導線を残してください");
+  assert.ok(fs.existsSync(path.join(root,page)),page+" を削除しないでください");
 }
-for (const page of ["duty.html", "uniform.html", "pitch.html", "referee.html"]) {
-  assert.ok(fs.existsSync(path.join(root, page)), `${page} の既存機能ページは削除しないでください`);
-}
+assert.ok(home.includes('href="coach-contact.html"'),"コーチ連絡先への導線を表示してください");
+assert.ok(home.includes('id="home-search"'),"ホームの機能検索を表示してください");
 
 const matchSectionStart = source.indexOf("セクション：試合・大会");
 const sharedSectionStart = source.indexOf("セクション：コーチ共有");

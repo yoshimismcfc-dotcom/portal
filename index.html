@@ -162,6 +162,9 @@
       .site-header .logo-name{font-size:.76rem}
       .site-header .logo-sub{font-size:.56rem}
     }
+
+    .home-finder{background:var(--home-surface);border:1px solid var(--home-border);border-radius:14px;padding:15px;margin-bottom:18px;color:var(--home-text)}
+    .home-finder h2{font-size:1.05rem;margin:0 0 8px}.home-finder label{display:block;font-weight:700;font-size:.85rem}.home-finder input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;min-height:48px;padding:10px;border-radius:9px;border:1px solid #879bb6;background:#fff;color:#14233e}.home-jumps{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.home-jumps a,#home-search-results a{display:block;color:var(--home-text);background:var(--home-surface-soft);border:1px solid var(--home-border);border-radius:8px;padding:10px;text-decoration:none;min-height:44px;box-sizing:border-box}#home-search-results:not(:empty){display:grid;gap:6px;margin-top:10px}#home-search-results p{margin:4px 0}
   </style>
 </head>
 <body>
@@ -194,34 +197,11 @@
     <div class="hero-stripe-bottom"></div>
   </div>
 
-  <div class="pitch-section-divider" id="sec-quick"><span class="psd-text">⚡ よく使う</span><span class="psd-sub">QUICK ACCESS</span></div>
-  <div class="card-grid" style="margin-bottom:20px">
-    <a class="menu-card accent" href="calendar.html"><div class="card-icon">📅</div><div class="card-label">チームカレンダー</div><div class="card-desc">Schedule &amp; Events</div><span class="card-badge">Google</span></a>
-    <a class="menu-card" href="attendance-preview.html"><div class="card-icon">✋</div><div class="card-label">出欠入力・確認</div><div class="card-desc">Practice &amp; Match Attendance</div></a>
-    <a class="menu-card accent" href="coach.html"><div class="card-icon">⚙️</div><div class="card-label">運営メニュー</div><div class="card-desc">Team Management</div></a>
-    <a class="menu-card" href="todo.html"><div class="card-icon">📌</div><div class="card-label">やることリスト</div><div class="card-desc">Team Task Board</div></a>
-    <a class="menu-card accent" href="weather.html"><div class="card-icon">🌤️</div><div class="card-label">天気・WBGT</div><div class="card-desc">Weather &amp; Heat Stroke Risk</div><span class="card-badge">GPS</span></a>
-    <a class="menu-card" href="guide.html"><div class="card-icon">📖</div><div class="card-label">説明書・ヘルプ</div><div class="card-desc">How to Use This App</div></a>
-  </div>
-
-  <div class="pitch-section-divider" id="sec-join"><span class="psd-text">👨‍👩‍👦 入団・連絡</span><span class="psd-sub">JOIN &amp; CONTACT</span></div>
-  <div class="card-grid" style="margin-bottom:20px">
-    <a class="menu-card" href="members.html"><div class="card-icon">📒</div><div class="card-label">団員名簿</div><div class="card-desc">Player Directory</div></a>
-    <a class="menu-card" href="join.html"><div class="card-icon">⚽</div><div class="card-label">体験・入団申込</div><div class="card-desc">Join Us!</div></a>
-    <a class="menu-card" href="staff.html"><div class="card-icon">👥</div><div class="card-label">担当フォルダ</div><div class="card-desc">コーチ・保護者担当一覧</div></a>
-    <a class="menu-card" id="finance-menu-link" href="finance.html"><div class="card-icon">💴</div><div class="card-label">会計業務</div><div class="card-desc">立替・集金・月次・年度報告</div></a>
-  </div>
-
-  <div class="pitch-section-divider" id="sec-match"><span class="psd-text">🏟️ 試合・大会</span><span class="psd-sub">MATCH &amp; TOURNAMENT</span></div>
-  <div class="card-grid" style="margin-bottom:20px">
-    <a class="menu-card accent" href="coach.html#coach-match"><div class="card-icon">🏆</div><div class="card-label">大会管理ダッシュボード</div><div class="card-desc">参加チーム・担当・要項・試合結果を管理</div><span class="card-badge">コーチ</span></a>
-    <a class="menu-card" href="duty.html"><div class="card-icon">📋</div><div class="card-label">当番・荷物チェック</div><div class="card-desc">Duty Roster &amp; Checklist</div></a>
-    <a class="menu-card" href="uniform.html"><div class="card-icon">👕</div><div class="card-label">ユニフォーム貸出</div><div class="card-desc">Kit Management</div></a>
-    <a class="menu-card" href="pitch.html"><div class="card-icon">📐</div><div class="card-label">ピッチサイズ</div><div class="card-desc">Pitch Size &amp; Layout</div></a>
-    <a class="menu-card" href="referee.html"><div class="card-icon">🟡</div><div class="card-label">審判ガイド</div><div class="card-desc">Referee Guide for Beginners</div></a>
-    <a class="menu-card" href="https://drive.google.com/drive/folders/1BSQ_QbDb0pKPZU8yA52la5SgH8R2r39w?usp=sharing" target="_blank" rel="noopener"><div class="card-icon">📸</div><div class="card-label">写真・動画アルバム</div><div class="card-desc">Photo &amp; Video Album</div><span class="card-badge">外部</span></a>
-  </div>
-
+  <section class="home-finder" aria-labelledby="home-finder-title"><h2 id="home-finder-title">何をしたいですか？</h2><label for="home-search">機能を探す</label><input id="home-search" type="search" autocomplete="off" placeholder="例：お休み、集金、ユニホーム"><div id="home-search-results" role="status" aria-live="polite"></div><div class="home-jumps"><a href="#sec-join">👨‍👩‍👧 保護者・団員向け</a><a href="#sec-match">⚽ コーチ・運営向け</a><a href="#sec-admin">⚙️ 会計・管理</a></div></section>
+  <div class="pitch-section-divider" id="sec-quick"><span class="psd-text">⚡ よく使う</span></div><div class="card-grid" style="margin-bottom:20px"><a class="menu-card accent" href="calendar.html"><div class="card-icon">📅</div><div class="card-label">予定を見る</div><div class="card-desc">集合時間・会場・資料を確認</div><span class="card-badge">Google</span></a><a class="menu-card" href="attendance-preview.html"><div class="card-icon">✋</div><div class="card-label">出欠を入力する</div><div class="card-desc">練習・試合への参加を回答</div></a><a class="menu-card" href="uniform.html"><div class="card-icon">👕</div><div class="card-label">ユニフォームを確認する</div><div class="card-desc">貸出・返却・背番号を確認</div></a><a class="menu-card" href="coach-contact.html"><div class="card-icon">📞</div><div class="card-label">コーチに連絡する</div><div class="card-desc">公開されている連絡先を確認</div></a></div>
+  <div class="pitch-section-divider" id="sec-join"><span class="psd-text">👨‍👩‍👧 保護者・団員向け</span></div><div class="card-grid" style="margin-bottom:20px"><a class="menu-card" href="members.html"><div class="card-icon">📒</div><div class="card-label">団員名簿</div><div class="card-desc">登録された団員を確認</div></a><a class="menu-card" href="duty.html"><div class="card-icon">📋</div><div class="card-label">当番・荷物チェック</div><div class="card-desc">Duty Roster &amp; Checklist</div></a><a class="menu-card" href="https://drive.google.com/drive/folders/1BSQ_QbDb0pKPZU8yA52la5SgH8R2r39w?usp=sharing" target="_blank" rel="noopener"><div class="card-icon">📸</div><div class="card-label">写真・動画アルバム</div><div class="card-desc">Photo &amp; Video Album</div><span class="card-badge">外部</span></a><a class="menu-card" href="join.html"><div class="card-icon">⚽</div><div class="card-label">体験・入団申込</div><div class="card-desc">Join Us!</div></a><a class="menu-card" href="guide.html"><div class="card-icon">📖</div><div class="card-label">説明書・ヘルプ</div><div class="card-desc">How to Use This App</div></a><a class="menu-card accent" href="weather.html"><div class="card-icon">🌤️</div><div class="card-label">天気・WBGT</div><div class="card-desc">天気と暑さ指数を確認</div><span class="card-badge">GPS</span></a></div>
+  <div class="pitch-section-divider" id="sec-match"><span class="psd-text">⚽ コーチ・運営向け</span></div><div class="card-grid" style="margin-bottom:20px"><a class="menu-card accent" href="coach.html"><div class="card-icon">⚙️</div><div class="card-label">運営メニュー</div><div class="card-desc">Team Management</div></a><a class="menu-card accent" href="coach.html#coach-match"><div class="card-icon">🏆</div><div class="card-label">大会管理ダッシュボード</div><div class="card-desc">参加チーム・担当・要項・試合結果を管理</div><span class="card-badge">コーチ</span></a><a class="menu-card" href="todo.html"><div class="card-icon">📌</div><div class="card-label">やることリスト</div><div class="card-desc">Team Task Board</div></a><a class="menu-card" href="pitch.html"><div class="card-icon">📐</div><div class="card-label">ピッチサイズ</div><div class="card-desc">Pitch Size &amp; Layout</div></a><a class="menu-card" href="referee.html"><div class="card-icon">🟡</div><div class="card-label">審判ガイド</div><div class="card-desc">Referee Guide for Beginners</div></a></div>
+  <div class="pitch-section-divider" id="sec-admin"><span class="psd-text">⚙️ 会計・管理</span></div><div class="card-grid" style="margin-bottom:20px"><a class="menu-card" id="finance-menu-link" href="finance.html"><div class="card-icon">💴</div><div class="card-label">会計業務</div><div class="card-desc">立替・集金・月次・年度報告</div></a><a class="menu-card" href="staff.html"><div class="card-icon">👥</div><div class="card-label">担当フォルダ</div><div class="card-desc">コーチ・保護者担当一覧</div></a></div>
   <div class="pitch-section-divider" id="sec-links"><span class="psd-text">🔗 SNS・外部リンク</span><span class="psd-sub">LINKS &amp; SOCIAL</span></div>
   <div class="card-grid" style="margin-bottom:20px">
     <a class="menu-card accent" href="https://lin.ee/RZ53mSm" target="_blank" rel="noopener"><div class="card-icon">💬</div><div class="card-label">LINEを登録</div><div class="card-desc">公式LINEに友だち追加</div><span class="card-badge">友だち追加</span></a>
@@ -395,6 +375,37 @@ function toggleTrouble(id){
   if(arrow) arrow.style.transform=open?"":"rotate(180deg)";
   if(btn) btn.setAttribute('aria-expanded',open?"false":"true");
 }
+</script>
+
+<script>
+(function(){
+'use strict';
+var input=document.getElementById('home-search'),out=document.getElementById('home-search-results');
+var pages=[
+['予定を見る','calendar.html','よてい スケジュール カレンダー 練習 試合 集合 時間 場所 会場'],
+['出欠を入力する','attendance-preview.html','しゅっけつ 欠席 休み おやすみ 参加 出席 回答 おくれ'],
+['ユニフォームを確認する','uniform.html','ゆにふぉーむ ユニホーム 服 貸出 返却 背番号'],
+['コーチに連絡する','coach-contact.html','こーち 電話 連絡先 担当 相談 ライン'],
+['団員名簿','members.html','めいぼ 会員 子供 選手 名前 名簿'],
+['体験・入団申込','join.html','入部 体験 入団 申し込み'],
+['会計業務','finance.html','かいけい 集金 団費 お金 封筒 費用 領収書'],
+['2027年度の集金（デモ）','finance-2027-demo.html','2027 集金 団費 会費 封筒 印刷 デモ'],
+['大会管理','coach.html#coach-match','たいかい 試合 対戦表 結果 点数 順位'],
+['運営メニュー','coach.html','コーチ 運営 設定 管理 予定 資料'],
+['やることリスト','todo.html','タスク 担当 仕事 作業'],
+['当番・荷物チェック','duty.html','当番 荷物 持ち物 準備'],
+['天気・WBGT','weather.html','天気 雨 暑さ 熱中症 気温'],
+['写真・動画アルバム','https://drive.google.com/drive/folders/1BSQ_QbDb0pKPZU8yA52la5SgH8R2r39w?usp=sharing','写真 動画 アルバム'],
+['合宿管理','camps.html','がっしゅく 旅行 宿泊 参加'],
+['担当フォルダ','staff.html','担当 役員 コーチ 保護者'],
+['練習メニュー','coach_menu.html','練習 トレーニング メニュー'],
+['LINE連絡共有','line-notice.html','連絡 ライン お知らせ 文'],
+['説明書・ヘルプ','guide.html','使い方 説明 操作 方法 わからない']];
+function norm(x){return x.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-96)}).replace(/[\s　・ー]/g,'');}
+function distance(a,b){var prev=Array.from({length:b.length+1},function(_,i){return i});for(var i=1;i<=a.length;i++){var row=[i];for(var j=1;j<=b.length;j++)row[j]=Math.min(row[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=row;}return prev[b.length];}
+function score(q,item){var terms=(item[0]+' '+item[2]).split(/\s+/).map(norm);var best=0;terms.forEach(function(t){if(!t)return;if(t===q)best=Math.max(best,100);else if(t.includes(q)||q.includes(t)&&t.length>=2)best=Math.max(best,80);else if(q.length>=3&&t.length>=3&&Math.abs(t.length-q.length)<=1&&distance(q,t)<=1)best=Math.max(best,55)});return best;}
+input.addEventListener('input',function(){var q=norm(input.value.trim());out.replaceChildren();if(!q)return;var matches=pages.map(function(item){return {item:item,score:score(q,item)}}).filter(function(x){return x.score>0}).sort(function(a,b){return b.score-a.score}).slice(0,7);if(!matches.length){var p=document.createElement('p');p.textContent='見つかりませんでした。「出欠」「予定」「団費」など短い言葉でもお試しください。';out.appendChild(p);return;}matches.forEach(function(x){var a=document.createElement('a');a.href=x.item[1];a.textContent=x.item[0];out.appendChild(a);});});
+})();
 </script>
 </body>
 </html>
