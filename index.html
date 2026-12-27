@@ -166,6 +166,10 @@
     .home-finder{background:var(--home-surface);border:1px solid var(--home-border);border-radius:14px;padding:15px;margin-bottom:18px;color:var(--home-text)}
     .home-search-button{font:inherit;min-height:44px;margin-top:8px;padding:8px 18px;border:0;border-radius:8px;background:#f29432;color:#10213c;font-weight:700;cursor:pointer}.home-finder h2{font-size:1.05rem;margin:0 0 8px}.home-finder label{display:block;font-weight:700;font-size:.85rem}.home-finder input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;min-height:48px;padding:10px;border-radius:9px;border:1px solid #879bb6;background:#fff;color:#14233e}.home-jumps{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.home-jumps a,#home-search-results a{display:block;color:var(--home-text);background:var(--home-surface-soft);border:1px solid var(--home-border);border-radius:8px;padding:10px;text-decoration:none;min-height:44px;box-sizing:border-box}#home-search-results:not(:empty){display:grid;gap:6px;margin-top:10px}#home-search-results p{margin:4px 0}
   </style>
+<style>
+/* ライトモードで文字と背景の明度差を確保 */
+body[data-theme="light"] .menu-card .card-desc{color:#334155!important;font-size:.82rem;line-height:1.45}
+</style>
 </head>
 <body>
 <header class="site-header"></header>
