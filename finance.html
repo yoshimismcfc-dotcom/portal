@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="common.css">
   <script src="common.js"></script>
   <style>
-    .fin-tabs{position:relative;z-index:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border:1px solid var(--line-2);border-radius:var(--r8);overflow:hidden;margin-bottom:14px}
+    .fin-tabs{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line-2);border-radius:var(--r8);overflow:hidden;margin-bottom:14px}
     .fin-tab{position:relative;z-index:1;border:0;background:var(--surface-lt);color:var(--ink-3);font:inherit;font-size:.76rem;font-weight:900;padding:10px 3px;cursor:pointer;min-width:0;pointer-events:auto;touch-action:manipulation;white-space:nowrap}
     .fin-tab:not(:last-child){border-right:1px solid var(--line)}
     .fin-tab.active{background:linear-gradient(135deg,#003087,#0050cc);color:#fff}
@@ -117,7 +117,7 @@
     body[data-theme="light"] .member-name,
     body[data-theme="light"] .help-card strong{color:var(--ink)}
     @media(max-width:720px){
-      .fin-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+      .fin-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
       .fin-tab{font-size:.62rem;padding:9px 1px;letter-spacing:0}
       .fin-grid{grid-template-columns:1fr 1fr}
       .fg2,.fg3,.month-select-row,.collection-layout,.help-grid{grid-template-columns:1fr}
@@ -177,6 +177,7 @@
   <div class="fin-tabs no-print">
     <button class="fin-tab active" type="button" data-fin-view="request" onclick="switchView('request',this)">会計さんへ</button>
     <button class="fin-tab" type="button" data-fin-view="collection" onclick="switchView('collection',this)">集金</button>
+    <button class="fin-tab" type="button" data-fin-view="collection-2027" onclick="switchView('collection-2027',this)">2027年度の集金</button>
     <button class="fin-tab" type="button" data-fin-view="monthly" onclick="switchView('monthly',this)">会計入力</button>
     <button class="fin-tab" type="button" data-fin-view="month" onclick="switchView('month',this)">月別報告</button>
     <button class="fin-tab" type="button" data-fin-view="year" onclick="switchView('year',this)">年度報告</button>
@@ -279,6 +280,20 @@
         </table>
       </div>
     </section>
+  </section>
+
+  <section class="fin-view" id="view-collection-2027">
+    <div class="panel">
+      <div class="panel-title">2027年度の集金（案）</div>
+      <div class="guide-box">総会で確認予定の金額です。集金の登録・一括印刷への連携は準備中です。</div>
+      <div class="help-grid">
+        <div class="help-card"><strong>前期：10,000円</strong><p>団費 6,000円（1,000円×6か月）<br>年度費用 3,000円<br>保険料 1,000円（見込）</p></div>
+        <div class="help-card"><strong>後期：6,000円</strong><p>団費 6,000円（1,000円×6か月）</p></div>
+      </div>
+      <p>年間の目安：16,000円。前期・後期の対象月や保険料は確認後に設定します。</p>
+      <p>予定している印刷：複数人を選択し、A4に切り取り線付きで印刷。長形3号・長形4号への直接印刷にも対応予定です。</p>
+      <p>現在の「集金」タブには旧料金が表示されます。2027年度の請求額としては使用しないでください。</p>
+    </div>
   </section>
 
   <section class="fin-view" id="view-collection">
