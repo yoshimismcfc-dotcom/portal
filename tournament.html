@@ -2300,8 +2300,14 @@ function reloadLatestCloudSave(){
 
 function displayTournamentName(raw,category){
   var value=raw&&typeof raw==="object"?(raw.name||raw.title||raw.label||""):String(raw||"");
-  if(window.SMCEventLinks&&SMCEventLinks.displayName)return SMCEventLinks.displayName({tournamentName:value,cat:category||""});
-  return value;
+  var normalized=value.trim();
+  var match=normalized.match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})\s*(U\d{1,2})?\s*(.*)$/i);
+  if(match&&match[5])normalized=match[5].trim()+((category||match[4])?"（"+String(category||match[4]).trim()+"）":"");
+  if(window.SMCEventLinks&&SMCEventLinks.displayName){
+    var linked=SMCEventLinks.displayName({tournamentName:value,cat:category||""});
+    if(linked&&linked!==value)return linked;
+  }
+  return normalized;
 }
 function updateTournamentContextLine(){
   var line=document.getElementById("tournament-context-line");if(!line)return;
