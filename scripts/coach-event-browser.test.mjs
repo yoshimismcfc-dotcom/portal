@@ -137,6 +137,28 @@ for(const page of ["duty.html","uniform.html","pitch.html","referee.html"]){
 assert.ok(home.includes('href="coach-contact.html"'),"コーチ連絡先への導線を表示してください");
 assert.ok(home.includes('id="home-search"'),"ホームの機能検索を表示してください");
 
+const homeCoachCards=Array.from(coachSection.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/g),m=>m[1]);
+assert.ok(homeCoachCards[0].startsWith("https://script.google.com/macros/s/"),"コーチ・運営向けの先頭は予定・資料管理にしてください");
+assert.equal(homeCoachCards[1],"coach.html#coach-match","大会管理を右隣に表示してください");
+assert.equal(homeCoachCards.filter(h=>h==="todo.html").length,1,"やることリストを1つ表示してください");
+assert.ok(!source.includes('href="todo.html?from=coach"'),"共有タスクの重複カードを表示しないでください");
+const searchScript=home.match(/<script>\s*\(function\(\)\{\s*'use strict';\s*var input=document\.getElementById\('home-search'\)[\s\S]*?<\/script>/);
+assert.ok(searchScript,"ホーム検索の処理がありません");
+const handlers={};
+const searchInput={value:"",addEventListener:(name,fn)=>{handlers[name]=fn;}};
+const searchButton={addEventListener:(name,fn)=>{handlers["button:"+name]=fn;}};
+const searchOutput={children:[],replaceChildren(){this.children=[];},appendChild(node){this.children.push(node);}};
+const fakeDocument={getElementById:(id)=>id==="home-search"?searchInput:id==="home-search-button"?searchButton:searchOutput,createElement:()=>({textContent:"",href:""})};
+new Function("document",searchScript[0].replace(/^<script>/,"").replace(/<\/script>$/,""))(fakeDocument);
+for(const word of ["お休み","おやすみ","休みたい","明日お休みする"]){
+  searchInput.value=word;handlers.input();
+  assert.ok(searchOutput.children.some(node=>node.href==="attendance-preview.html"),word+" で出欠が見つかりません");
+}
+searchInput.value="お休み";handlers.compositionend();
+assert.ok(searchOutput.children.some(node=>node.href==="attendance-preview.html"),"日本語変換の確定後に検索できません");
+handlers["button:click"]();
+assert.ok(searchOutput.children.some(node=>node.href==="attendance-preview.html"),"検索ボタンから出欠が見つかりません");
+
 const matchSectionStart = source.indexOf("セクション：試合・大会");
 const sharedSectionStart = source.indexOf("セクション：コーチ共有");
 const matchSection = source.slice(matchSectionStart, sharedSectionStart);
