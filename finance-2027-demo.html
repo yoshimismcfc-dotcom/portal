@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>2027年度 集金デモ｜吉見SMC</title>
+<script src="firebase-config.js"></script><link rel="stylesheet" href="common.css"><script src="common.js"></script>
+<style>
+body{background:#09172d;color:#eef5ff;font:16px/1.55 system-ui,sans-serif;margin:0}.wrap{max-width:850px;margin:auto;padding:16px}.box{background:#172b4e;border:1px solid #496080;border-radius:14px;padding:16px;margin:14px 0}h1{font-size:1.4rem}h2{font-size:1.12rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}label{display:block}select,input[type=number],input[type=date]{font:inherit;width:100%;min-height:44px;box-sizing:border-box;padding:7px;border-radius:8px}button{font:inherit;min-height:44px;padding:8px 14px;border:0;border-radius:8px;background:#ff9d35;color:#12213b;font-weight:700}button:disabled{opacity:.5}.secondary{background:#324b70;color:white}.row{display:flex;gap:8px;flex-wrap:wrap}.roster{max-height:320px;overflow:auto;border:1px solid #546a89;padding:8px}.roster label{display:flex;gap:9px;align-items:center;min-height:44px}.roster input{width:20px;height:20px}.note{color:#c9d8eb}.warning{color:#ffda8d}.sheets{color:#111}.paper{background:white;box-sizing:border-box;width:190mm;min-height:277mm;padding:5mm;margin:12px auto;display:grid;grid-template-columns:repeat(2,80mm);gap:4mm;align-content:start}.ticket{box-sizing:border-box;width:80mm;min-height:62mm;border:1px dashed #555;padding:4mm;break-inside:avoid;font-size:10pt;overflow-wrap:anywhere}.ticket h3{font-size:13pt;margin:0}.ticket p{margin:3px 0}.paper.direct{display:block;width:var(--envw);min-height:var(--envh);break-after:page}.paper.direct .ticket{width:100%;height:auto;border:0}
+@media(max-width:700px){.sheets{overflow:auto}.paper{margin-left:0;transform-origin:top left}}
+@page{size:A4;margin:10mm}
+@media print{body{background:white}.screen{display:none!important}.wrap{padding:0;max-width:none}.paper{margin:0;min-height:0;padding:0;break-after:page}.paper:last-child{break-after:auto}.paper.direct{width:auto;min-height:0}.ticket{print-color-adjust:exact}}
+</style></head><body><main class="wrap"><div class="screen">
+<a href="finance.html?view=collection-2027">← 2027年度の集金に戻る</a><h1>2027年度 集金票デモ</h1>
+<div class="box warning"><strong>デモ画面</strong>：現在の名簿を読み取ります。選択・金額・印刷の操作は会計データを保存せず、入金済みにもなりません。印刷内容は案です。</div>
+<div class="box"><h2>1. 集金内容</h2><div class="grid">
+<label>時期<select id="term"><option value="first">前期</option><option value="second">後期</option></select></label>
+<label>対象月数<input id="months" type="number" min="0" max="12" value="6"></label>
+<label>月額（円）<input id="monthly" type="number" min="0" max="1000000" value="1000"></label>
+<label>年度費用（前期・円）<input id="annual" type="number" min="0" max="1000000" value="3000"></label>
+<label>保険料（前期・円）<input id="insurance" type="number" min="0" max="1000000" value="1000"></label>
+<label>期限（任意）<input id="due" type="date"></label></div><p id="summary"></p><p class="note">前期・後期の対象月数は各6か月を仮入力しています。年度費用・保険料は前期に含みます。変更内容は保存されません。</p></div>
+<div class="box"><h2>2. 団員を選択</h2><p id="load-status" role="status">クラウドの名簿を読み込み中です…</p><p class="note">表示は現在の学年です。2027年度の対象者・進級後の学年を確認し、必要な方だけを選んでください。</p><div class="row"><button type="button" class="secondary" id="all">全員を選択</button><button type="button" class="secondary" id="none">選択解除</button></div><div id="roster" class="roster"></div><p id="count"></p></div>
+<div class="box"><h2>3. 印刷方法</h2><div class="grid"><label>印刷形式<select id="format"><option value="a4">A4に印刷して切り取る</option><option value="direct">封筒へ直接印刷</option></select></label><label>封筒の種類<select id="envelope"><option value="4">長形4号（90×205mm）</option><option value="3">長形3号（120×235mm）</option></select></label></div><p class="note">A4は80×62mmの票を最大8枚並べます。点線で切り取り、封筒に貼ってください。直接印刷はプリンターの用紙設定・給紙方向を確認し、試し刷りしてください。印刷画面でPDF保存を選べます。</p><p id="warning" class="warning" role="status"></p><button type="button" id="print" disabled>印刷画面を開く・PDF保存</button></div><h2>印刷プレビュー</h2><p class="note">デモ用の確認表示です。</p></div><div id="sheets" class="sheets"></div></main>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)}, roster=[], chosen=new Set(), ready=false;
+function text(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function number(id){var v=$(id).value;if(v===''||!/^\d+$/.test(v))return null;var n=Number(v);return Number.isSafeInteger(n)&&n<=1000000?n:null;}
+function renderRoster(){var box=$('roster');box.innerHTML='';roster.forEach(function(m){var l=document.createElement('label'),input=document.createElement('input'),span=document.createElement('span');input.type='checkbox';input.checked=chosen.has(m.id);input.addEventListener('change',function(){if(input.checked)chosen.add(m.id);else chosen.delete(m.id);render();});span.textContent=(m.grade||'学年未設定')+'　'+m.name;l.append(input,span);box.appendChild(l);});}
+function render(){
+ var months=number('months'),monthly=number('monthly'),annual=number('annual'),ins=number('insurance'),valid=months!==null&&months<=12&&monthly!==null&&annual!==null&&ins!==null,first=$('term').value==='first',total=valid?months*monthly+(first?annual+ins:0):0,selected=roster.filter(function(m){return chosen.has(m.id)}),direct=$('format').value==='direct',w=$('envelope').value==='4'?90:120,h=$('envelope').value==='4'?205:235,due=$('due').value;
+ $('summary').textContent=valid?'団費 '+(months*monthly).toLocaleString()+'円'+(first?' ＋ 年度費用 '+annual.toLocaleString()+'円 ＋ 保険料 '+ins.toLocaleString()+'円':'')+' ＝ '+total.toLocaleString()+'円':'月数と金額を確認してください。';
+ $('count').textContent=selected.length+'人を選択中';$('warning').textContent=!ready?'最新の名簿を確認できるまで印刷できません。':!valid?'月数・金額を正しく入力してください。':!selected.length?'団員を1人以上選んでください。':'';$('print').disabled=!ready||!valid||!selected.length;
+ var sheet=$('sheets');sheet.innerHTML='';if(!ready||!valid)return;
+ function ticket(m){return '<article class="ticket"><h3>吉見SMC 集金票（案）</h3><p>2027年度 '+(first?'前期':'後期')+'</p><p>'+text(m.grade||'学年未設定')+' '+text(m.name)+' 様</p><p>団費 '+months+'か月：'+(months*monthly).toLocaleString()+'円'+(first?'<br>年度費用：'+annual.toLocaleString()+'円　保険料：'+ins.toLocaleString()+'円':'')+'</p><strong>合計 '+total.toLocaleString()+'円</strong>'+(due?'<p>期限：'+text(due)+'</p>':'')+'<p>確認日：　　　　　確認者：　　　　</p></article>';}
+ for(var i=0;i<selected.length;i+=direct?1:8){var page=document.createElement('div');page.className='paper'+(direct?' direct':'');page.style.setProperty('--envw',w+'mm');page.style.setProperty('--envh',h+'mm');page.innerHTML=selected.slice(i,i+(direct?1:8)).map(ticket).join('');sheet.appendChild(page);}
+ var style=$('page-size');if(!style){style=document.createElement('style');style.id='page-size';document.head.appendChild(style)}style.textContent=direct?'@page{size:'+w+'mm '+h+'mm;margin:5mm}':'@page{size:A4;margin:10mm}';
+}
+['term','months','monthly','annual','insurance','due','format','envelope'].forEach(function(id){$(id).addEventListener('input',render);$(id).addEventListener('change',render)});
+$('all').addEventListener('click',function(){if(!ready)return;roster.forEach(function(m){chosen.add(m.id)});renderRoster();render()});
+$('none').addEventListener('click',function(){chosen.clear();renderRoster();render()});
+$('print').addEventListener('click',function(){render();if(!$('print').disabled)window.print()});
+dbListen('members_v2',function(value,meta){ready=!!(meta&&meta.authoritative);if(!ready){$('load-status').textContent='クラウドの最新名簿を取得できません。通信状況を確認してください。';roster=[];chosen.clear();renderRoster();render();return}roster=Object.keys(value||{}).map(function(id){var m=value[id]||{};return {id:id,name:String(m.name||'').trim(),grade:String(m.grade||'').trim()}}).filter(function(m){return m.name}).sort(function(a,b){return a.grade.localeCompare(b.grade,'ja')||a.name.localeCompare(b.name,'ja')});chosen=new Set(Array.from(chosen).filter(function(id){return roster.some(function(m){return m.id===id})}));$('load-status').textContent='現在の名簿：'+roster.length+'人';renderRoster();render();},null,{});
+render();
+})();
+</script></body></html>
