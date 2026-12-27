@@ -807,7 +807,7 @@ dbListen("accounting_annual", function(val){
       var record=data.tournaments.find(function(t){return t.gameAdjustDateId===d.id||t.id==="accounting_game_"+d.id;});
       var hasInput=record&&([].concat(record.income||[],record.expense||[]).some(function(row){return Number(row.unit)||Number(row.qty);}));
       return '<a class="accounting-date-item'+(LINK_CONTEXT.dateId===d.id?' active':'')+'" href="'+escapeHtml(SMCEventLinks.href("accounting.html",d))+'">'
-        +'<span style="min-width:0"><span class="accounting-date-name">'+escapeHtml(SMCEventLinks.label(d))+(d.tournamentName?'｜'+escapeHtml(d.tournamentName):'')+'</span>'
+        +'<span style="min-width:0"><span class="accounting-date-name">'+escapeHtml(SMCEventLinks.label(d))+(d.tournamentName?'｜'+escapeHtml(SMCEventLinks.displayName(d)):'')+'</span>'
         +'<span class="accounting-date-meta">'+escapeHtml(d.cat||"カテゴリー未設定")+'</span></span>'
         +'<span class="accounting-date-status">'+(record?(hasInput?"入力あり":"作成済み"):"未作成")+'</span></a>';
     }).join("");
