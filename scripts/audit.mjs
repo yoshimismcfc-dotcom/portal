@@ -188,8 +188,8 @@ if (/\.pw-(?:cell|text|toggle)/.test(accountsSource)) fail("accounts.html", "廃
 if (!coachSource.includes("立替・購入相談") || !coachSource.includes("finance.html?from=coach&view=request")) {
   fail("coach.html", "コーチ専用フォルダに会計さんへの立替・購入相談入口がありません");
 }
-if (!coachSource.includes("共有タスク") || !coachSource.includes("todo.html?from=coach")) {
-  fail("coach.html", "コーチ専用フォルダにホーム連動のやることリスト入口がありません");
+if (!indexSource.includes('href="todo.html"') || coachSource.includes('href="todo.html?from=coach"')) {
+  fail("index.html", "やることリストのホーム入口、または共有タスクの重複整理を確認してください");
 }
 if (!financeSource.includes('dbListen("family_finance"') || !financeSource.includes('dbSave("family_finance"') || !financeSource.includes("applyFinanceEntryContext")) {
   fail("finance.html", "会計さんへの入力が共通Firebaseデータまたはコーチ入口に連動していません");
