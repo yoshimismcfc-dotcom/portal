@@ -365,8 +365,11 @@ function renderLinkedContextPanel(allMatches){
   if(!LINK_CONTEXT.dateId){ panel.classList.remove("show"); return; }
   var linked = allMatches.find(function(m){ return m.gameAdjustDateId===LINK_CONTEXT.dateId || m.id==="ga_"+LINK_CONTEXT.dateId; });
   panel.classList.add("show");
+  var contextName=window.SMCEventLinks&&SMCEventLinks.displayName
+    ? SMCEventLinks.displayName({tournamentName:(linked&&linked.name)||linkedMatchName(),cat:LINK_CONTEXT.category})
+    : ((linked&&linked.name)||linkedMatchName());
   panel.innerHTML = '<div class="linked-context-title">📅 選択中の日程：'+esc(LINK_CONTEXT.dateLabel || (linked&&linked.date) || "")+'</div>'
-    +'<div class="linked-context-meta">🏆 '+esc((linked&&linked.name) || linkedMatchName())
+    +'<div class="linked-context-meta">🏆 '+esc(contextName)
     +(LINK_CONTEXT.category ? '　カテゴリー：'+esc(LINK_CONTEXT.category) : '')+'</div>'
     +'<div class="linked-context-actions">'
     +'<a class="btn btn-outline btn-sm" href="game_adjust.html">← 試合調整へ戻る</a>'
@@ -429,7 +432,7 @@ function render(){
     return '<div class="mc" id="mc-'+domId+'">'
       +'<div class="mc-head" onclick="toggleCard('+inlineJsArg(m.id)+')">'
       +'<div style="flex:1;min-width:0">'
-      +'<div class="mc-name">'+esc(m.name)+'</div>'
+      +'<div class="mc-name">'+esc(window.SMCEventLinks&&SMCEventLinks.displayName?SMCEventLinks.displayName({tournamentName:m.name,cat:m.category}):m.name)+'</div>'
       +'<div class="mc-sub">'+esc(m.date||"")+(m.venue?' 📍'+esc(m.venue):'')+(m.time?' 集合'+esc(m.time):'')+'</div>'
       +(m.note?'<div class="mc-sub" style="color:#ffe58a">📝 '+esc(m.note)+'</div>':'')
       +(m.category?'<div class="mc-sub">カテゴリー：'+esc(m.category)+'</div>':'')
