@@ -137,7 +137,7 @@
   function displayName(date){
     var raw=text(date&&date.tournamentName||date&&date.name||date);
     if(!raw)return "大会名未設定";
-    var match=raw.match(/^(\\d{4})[.\\/-](\\d{1,2})[.\\/-](\\d{1,2})\\s*(U\\d{1,2})?\\s*(.*)$/i);
+    var match=raw.match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})\s*(U\d{1,2})?\s*(.*)$/i);
     if(!match||!text(match[5]))return raw;
     var category=text(date&&date.cat)||text(match[4]);
     return text(match[5])+(category?"（"+category+"）":"");
