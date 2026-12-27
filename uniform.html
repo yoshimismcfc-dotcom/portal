@@ -386,6 +386,18 @@
     }
     .member-choice{min-height:44px;text-align:left;white-space:normal}
     .member-picker-list{display:grid;gap:7px;max-height:55vh;overflow:auto}.member-option{min-height:52px;width:100%;text-align:left;padding:9px 11px;border:1px solid var(--line-2);border-radius:9px;background:rgba(255,255,255,.04);color:var(--ink);cursor:pointer}.member-option:disabled{cursor:not-allowed;opacity:.52}.member-option strong{color:#fff}.member-option small{display:block;color:var(--ink-3);margin-top:3px}body[data-theme="light"] .member-option{background:#f7faff}body[data-theme="light"] .member-option strong{color:#14243a}
+    /* スマートフォンでも氏名と操作内容を読み取れるようにする */
+    .uniform-player-name,.uniform-next-plan{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.35}
+    .condition-badge{white-space:normal;overflow:visible;line-height:1.35}
+    .uniform-list-help{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface-lt);color:var(--ink);font-size:.85rem;line-height:1.55}
+    .uniform-list-help strong{color:var(--cyan)}
+    @media (max-width:600px){
+      .uni-table th,.uni-table td{padding:8px 3px}
+      .uni-table .edit-icon-btn{min-width:44px;min-height:44px}
+      .condition-badge{font-size:.68rem}
+      .uniform-player-name{font-size:.85rem}
+      .modal .form-control{font-size:16px;min-height:44px}
+    }
   </style>
 </head>
 <body>
@@ -479,6 +491,7 @@
     <div class="number-overview-list" id="number-overview-list"></div>
   </section>
   <div id="uniform-color-view">
+    <p class="uniform-list-help"><strong>操作方法</strong>：色を開いて一覧を確認。「貸出中・倉庫」を押すと貸出や返却を変更できます。鉛筆ボタンでは背番号・サイズ・状態などを編集できます。</p>
     <div style="margin-bottom:14px">
       <button type="button" class="btn btn-outline btn-sm" id="folder-reorder-button" onclick="setFolderReorderMode()">↕ 色の順番を変更</button>
     </div>
@@ -652,7 +665,7 @@
 
 <div class="modal-bg" id="modal-member-picker"><div class="modal"><h3>団員を選択</h3><div class="fg2"><input class="form-control" id="member-search" placeholder="氏名・ふりがなで検索" oninput="renderMemberPicker()"><select class="form-control" id="member-grade-filter" onchange="renderMemberPicker()"><option value="">全学年</option><option>6年</option><option>5年</option><option>4年</option><option>3年</option><option>2年</option><option>1年</option><option>年長</option></select></div><div class="member-picker-list" id="member-picker-list"></div><div class="modal-btns"><button class="btn btn-outline" onclick="closeM('modal-member-picker')">キャンセル</button></div></div></div>
 
-<div class="modal-bg" id="modal-uniform-status"><div class="modal"><h3>保管状況を変更</h3><div class="status-change-current" id="status-change-current"></div><p class="custom-color-note" id="status-change-guide"></p><div class="status-change-actions" id="status-change-actions"></div><div class="modal-btns"><button class="btn btn-outline" onclick="closeM('modal-uniform-status')">キャンセル</button></div></div></div>
+<div class="modal-bg" id="modal-uniform-status"><div class="modal"><h3>貸出・返却の変更</h3><div class="status-change-current" id="status-change-current"></div><p class="custom-color-note" id="status-change-guide"></p><div class="status-change-actions" id="status-change-actions"></div><div class="modal-btns"><button class="btn btn-outline" onclick="closeM('modal-uniform-status')">キャンセル</button></div></div></div>
 
 <!-- 履歴モーダル -->
 <div class="modal-bg" id="modal-hist">
@@ -1907,7 +1920,7 @@ function renderFolders(){
       +'<div style="overflow-x:auto">'
       +'<table class="uni-table">'
       +'<thead><tr>'
-      +'<th style="width:64px">背番号</th><th style="width:64px">サイズ</th><th>氏名・状態</th><th style="width:96px">状況</th><th style="width:48px" aria-label="編集"></th>'
+      +'<th style="width:64px">背番号</th><th style="width:64px">サイズ</th><th>氏名・状態</th><th style="width:96px">状況</th><th style="width:48px">編集</th>'
       +'</tr></thead>'
       +'<tbody>'+rows+'</tbody>'
       +'</table>'
