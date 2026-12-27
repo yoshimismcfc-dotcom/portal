@@ -21,6 +21,10 @@ for (const required of [
 
 assert.ok((game.match(/isParticipatingStatus\(/g) || []).length >= 5,
   "要項送付済を参加数・残り数へ反映してください");
+assert.match(game, /function renderTable\(\)\s*\{[\s\S]*?SMCEventLinks\.sortDates\(data\.dates\)/,
+  "日程一覧は開催予定を先に、終了分を新しい順に表示してください");
+assert.match(game, /function copyAdjList\(\)\s*\{[\s\S]*?SMCEventLinks\.sortDates\(data\.dates\)[\s\S]*?dates\.forEach/,
+  "LINE共有の日程順も画面とそろえてください");
 assert.match(common, /status-btn s-sent">要項送付済/);
 assert.match(common, /"要項送付済": 0, "OK": 1, "確認中": 2, "－": 3, "NG": 4/);
 assert.match(common, /status-btn\.s-sent/);

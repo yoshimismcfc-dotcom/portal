@@ -24,7 +24,6 @@
     html:not(.match-dashboard-only) #coach-match,
     html:not(.match-dashboard-only) #coach-event-browser{display:none}
     html.match-dashboard-only .hero-band,
-    html.match-dashboard-only .coach-quick-nav,
     html.match-dashboard-only .coach-finder,
     html.match-dashboard-only #coach-content>:not(#coach-match):not(#coach-event-browser):not(.modal-bg){display:none!important}
     .coach-btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
@@ -114,9 +113,6 @@
     .coach-next-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}
     .coach-next-actions a{min-height:43px;padding:8px 6px;border:1px solid rgba(0,212,255,.3);border-radius:10px;background:rgba(0,212,255,.08);color:#dff7ff;text-decoration:none;text-align:center;font-size:.68rem;font-weight:900;display:grid;place-items:center;line-height:1.3}
     .coach-next-actions a:hover,.coach-next-actions a:focus-visible{border-color:var(--cyan);background:rgba(0,212,255,.16);outline:none}
-    .coach-quick-nav{display:flex;gap:7px;margin:0 0 15px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none}
-    .coach-quick-nav::-webkit-scrollbar{display:none}
-    .coach-quick-nav a{flex:none;padding:8px 11px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface-lt);color:var(--ink-2);font-size:.7rem;font-weight:800;text-decoration:none}
     .coach-finder{position:relative;margin-bottom:8px}
     .coach-finder input{width:100%;min-height:46px;padding:10px 44px 10px 42px;border:1px solid rgba(0,212,255,.35);border-radius:13px;background:rgba(5,20,36,.75);color:#fff;font:inherit;font-size:.82rem}
     .coach-finder input:focus{outline:2px solid var(--cyan);outline-offset:1px}
@@ -260,7 +256,7 @@
     .coach-action-icon{display:block;margin-bottom:8px;font-size:1.35rem;line-height:1}.coach-action-title{color:#fff;font-size:.75rem;font-weight:900;line-height:1.35}.coach-action-desc{margin-top:3px;color:#a8c9dc;font-size:.6rem;font-weight:700;line-height:1.4}
     .coach-share-button{min-height:44px;margin-top:10px}.coach-other-events{margin-top:11px;border-top:1px solid rgba(0,212,255,.18);padding-top:9px}.coach-other-events summary{min-height:44px;padding:10px 4px;color:#aeeaff;font-size:.7rem;font-weight:900;cursor:pointer}.coach-other-events .coach-event-tabs{margin-top:5px}
     .coach-empty-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:9px;padding:8px 14px;border:1px solid #0083b7;border-radius:9px;background:#0083b7;color:#fff;text-decoration:none;font:inherit;font-weight:900;cursor:pointer}
-    .coach-quick-nav{margin-bottom:10px}.c-section-div:first-child{margin-top:12px}
+    .c-section-div:first-child{margin-top:12px}
     body[data-theme="light"] .coach-event-tab-name,body[data-theme="light"] .coach-preparation-heading,body[data-theme="light"] .coach-next-step-text,body[data-theme="light"] .coach-event-actions-title,body[data-theme="light"] .coach-action-title{color:#10283d}
     body[data-theme="light"] .coach-next-actions a.coach-action-card{background:#fff;border-color:#9fc5d9}body[data-theme="light"] .coach-action-desc,body[data-theme="light"] .coach-share-note{color:#315d78}
     body[data-theme="light"] .coach-event-select-block{background:#fff7ed;border-color:#c86500}body[data-theme="light"] .coach-event-select-label{color:#8f4200}body[data-theme="light"] .coach-event-select{background:#fff;color:#17263c;border-color:#c86500!important}body[data-theme="light"] .coach-event-select-help{color:#42546b}
@@ -337,8 +333,7 @@
     body[data-theme="light"] .coach-event-selected{background:none}
     .coach-event-select-block{padding:14px;border-radius:14px}
     .coach-event-select-label,.coach-event-select-help{font-size:.875rem}
-    .coach-event-select-label{margin-bottom:8px}
-    .coach-event-selected-title{margin:0 0 10px;font-size:1.25rem}
+    .coach-event-select-label{display:block;margin-bottom:8px}
     .coach-event-select{min-width:0;max-width:100%;font-size:1rem}
     .coach-event-selected-meta{
       display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
@@ -410,7 +405,7 @@
     }
   
     /* 2026-12-27: unified coach folders */
-    .coach-folder-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 12px}
+    .coach-folder-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 12px}
     .coach-folder-tabs a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 6px;border:1px solid rgba(114,214,255,.34);border-radius:10px;background:rgba(13,44,78,.72);color:#d8f4ff;text-decoration:none;font-size:.76rem;font-weight:900;text-align:center;line-height:1.25}
     .coach-folder-tabs a:hover,.coach-folder-tabs a:focus-visible{border-color:#72d6ff;background:rgba(0,111,160,.6);outline:none}
     body[data-theme="light"] .coach-folder-tabs a{background:#f4f8fb;border-color:#9fc5d9;color:#123f78}
@@ -427,14 +422,12 @@
       <div class="hero-sub">共有・お知らせ・練習資料など、コーチ向けメニューをまとめています</div></div>
   </div>
 
-  <nav class="coach-quick-nav" aria-label="メニュー内移動">
-    <a href="#coach-shared">🤝 コーチ</a><a href="#coach-admin">⚙️ 管理・設定</a><a href="#coach-data">📁 資料・データ</a><a href="#coach-tools">🔧 外部ツール</a><a href="index.html#sec-camp">🏕️ 合宿</a>
-  </nav>
   <nav class="coach-folder-tabs" aria-label="運営メニューの分類">
-    <a href="#coach-shared">🤝 コーチ向け</a>
+    <a href="#coach-shared">🤝 コーチ共有</a>
     <a href="#coach-admin">⚙️ 管理・設定</a>
     <a href="#coach-data">📁 資料・記録</a>
-    <a href="#coach-tools">🔧 外部サービス</a>
+    <a href="#coach-tools">🔧 外部ツール</a>
+    <a href="index.html#sec-camp">🏕️ 合宿</a>
   </nav>
 
   <div class="coach-finder">
@@ -1505,7 +1498,7 @@ document.addEventListener("DOMContentLoaded", function(){
     ];
     var selectOptions=sorted.map(function(item){return '<option value="'+escapeHtml(String(item.id||""))+'"'+(String(item.id)===String(selected.id)?' selected':'')+'>'+escapeHtml(coachEventOptionLabel(item))+'</option>';}).join("");
     root.innerHTML=shareNotice+'<div class="coach-dashboard-head"><div><h2 class="coach-dashboard-title">🏆 大会管理ダッシュボード</h2><div class="coach-dashboard-copy">選択中の大会を確認し、最優先の「次にやること」から進めてください。</div></div></div>'
-      +'<div class="coach-event-selected"><div class="coach-event-select-block"><div class="coach-event-select-label">選択中の大会</div><h3 class="coach-event-selected-title" id="coach-current-event">'+escapeHtml(displayTournamentName(selected))+'</h3><select class="coach-event-select" id="coach-event-select" data-coach-event-select aria-label="操作する大会を選ぶ" aria-describedby="coach-current-event">'+selectOptions+'</select><span class="coach-event-select-help">ここをタップすると、別の大会へ切り替えられます</span></div>'
+      +'<div class="coach-event-selected"><div class="coach-event-select-block"><label class="coach-event-select-label" for="coach-event-select">選択中の大会</label><select class="coach-event-select" id="coach-event-select" data-coach-event-select aria-describedby="coach-event-select-help">'+selectOptions+'</select><span class="coach-event-select-help" id="coach-event-select-help">ここをタップすると、別の大会へ切り替えられます</span></div>'
       +'<dl class="coach-event-selected-meta">'+meta.map(function(field){return '<div><dt>'+field[0]+'</dt><dd>'+escapeHtml(field[1])+'</dd></div>';}).join('')+'</dl><span class="coach-event-countdown">'+escapeHtml(countdownFor(selected))+'</span>'
       
       +nextActionHtml(selected,prep,confirmed)

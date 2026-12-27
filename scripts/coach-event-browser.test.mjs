@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(root, "coach.html"), "utf8");
 
 for (const required of [
   "選択中の大会",
-  "操作する大会を選ぶ",
+  "coach-event-select-help",
   "ここをタップすると、別の大会へ切り替えられます",
   "function coachEventOptionLabel(item)",
   "data-coach-event-select",
@@ -31,14 +31,13 @@ assert.doesNotMatch(source, /href="members\.html"/,
 for (const required of [
   '{icon:"🤝",name:"参加チーム"',
   '{icon:"👥",name:"担当・任務"',
-  '{icon:"📋",name:"大会要綱・対戦表"',
-  '{icon:"⚽",name:"試合結果"',
-  '{icon:"🏆",name:"順位表・PDF出力"',
+  '{icon:"📋",name:"要項・対戦表"',
+  '{icon:"⚽",name:"試合結果・順位表"',
   '{icon:"💰",name:"会計・決算"',
   "💬 大会準備の状況をLINEで共有",
   "function flowStepHtml(index,action,state,current,item)",
   'class="coach-flow-step is-',
-  'view:"rankings"'
+  'view:"results"'
 ]) assert.ok(source.includes(required), "大会の流れ・操作カードが不足しています: " + required);
 
 assert.doesNotMatch(source, /<div class="coach-event-actions-title">大会の操作<\/div>/,
@@ -48,20 +47,19 @@ assert.doesNotMatch(source, /<div class="coach-next-actions">/,
 
 for (const required of [
   "大会管理ダッシュボード",
-  "操作する大会を選ぶ",
-  "大会の流れ・操作",
+  "coach-event-select-help",
+  "大会の進行状況",
   "STEP ",
   "完了",
   "作業中",
   "未着手",
   "参加チーム",
   "担当・任務",
-  "大会要綱・対戦表",
-  "試合結果",
-  "順位表・PDF出力",
+  "要項・対戦表",
+  "試合結果・順位表",
   "会計・決算",
   "tournament_match_results"
-]) assert.ok(source.includes(required), "6段階の大会進行UIが不足しています: " + required);
+]) assert.ok(source.includes(required), "5段階の大会進行UIが不足しています: " + required);
 
 assert.ok(source.includes("✏️ 大会名・日付などを変更") && source.includes("coach-event-edit-button"),
   "選択中の大会から大会名を変更する導線がありません");
@@ -75,8 +73,12 @@ assert.doesNotMatch(source, /coach-event-edit-button" href=/,
   "大会名・日付の変更で別画面へ移動しないでください");
 assert.ok(source.includes("大会IDは変わらないため") && source.includes("参加状況・任務分担・要項・会計"),
   "関連データが維持される案内がありません");
-assert.match(source, /function displayTournamentName\(item\)\{\s*return String\(item&&item\.tournamentName\|\|""\)\.trim\(\)\|\|"大会名未設定";\s*\}/,
-  "大会名は保存された正式名称を省略せず表示してください");
+assert.match(source, /function displayTournamentName\(item\)\{\s*if\(window\.SMCEventLinks&&typeof SMCEventLinks\.displayName==="function"\)return SMCEventLinks\.displayName\(item\);/,
+  "大会名は共通表示処理で表記をそろえてください");
+assert.match(source, /<label class="coach-event-select-label" for="coach-event-select">選択中の大会<\/label>[\s\S]*aria-describedby="coach-event-select-help"/,
+  "大会名を重複表示せず、選択欄に現在の大会を表示してください");
+assert.doesNotMatch(source, /id="coach-current-event"/,
+  "大会名を選択欄と見出しの両方に重複表示しないでください");
 assert.doesNotMatch(source, /dotted=date\.replace|name\.slice\(prefix\.length\)|name\.slice\(category\.length\)/,
   "正式な大会名から日付やカテゴリーを自動削除しないでください");
 
@@ -107,8 +109,12 @@ assert.ok(source.includes("html:not(.match-dashboard-only) #coach-event-browser{
   "通常のコーチ専用メニューで大会管理を隠してください");
 assert.ok(source.includes("html.match-dashboard-only #coach-content>:not(#coach-match):not(#coach-event-browser):not(.modal-bg){display:none!important}"),
   "大会管理の専用表示にコーチ用メニューが混在しています");
-assert.doesNotMatch(source.slice(source.indexOf('<nav class="coach-quick-nav"'), source.indexOf('</nav>', source.indexOf('<nav class="coach-quick-nav"'))),
-  /coach-match|試合・大会/, "コーチ専用メニュー内に大会管理への重複ナビゲーションがあります");
+assert.equal((source.match(/<nav class="coach-quick-nav"/g) || []).length, 0,
+  "分類ナビゲーションは1列に統合してください");
+assert.equal((source.match(/<nav class="coach-folder-tabs"/g) || []).length, 1,
+  "分類ナビゲーションは1列だけ表示してください");
+assert.match(source, /<nav class="coach-folder-tabs"[\s\S]*href="#coach-shared"[\s\S]*href="#coach-admin"[\s\S]*href="#coach-data"[\s\S]*href="#coach-tools"[\s\S]*href="index\.html#sec-camp"/,
+  "統合した分類ナビから主要セクションと合宿へ移動できません");
 
 const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const matchStart = home.indexOf('id="sec-match"');
