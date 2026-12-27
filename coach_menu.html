@@ -18,6 +18,10 @@
     .fg2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     @media(max-width:480px){.fg2{grid-template-columns:1fr}}
   </style>
+<style>
+/* ライトモードで文字と背景の明度差を確保 */
+body[data-theme="light"] .training-reference a,body[data-theme="light"] .training-reference a span{color:#14213b!important}
+</style>
 </head>
 <body>
 <header class="site-header"></header>
