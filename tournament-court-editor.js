@@ -336,6 +336,7 @@ function reorderCourtBlock(matches){
 }
 
 function restoreLegacyParallelTournament(){
+  _legacyParallelLoaded=false;
   if(tournamentCourtOwner)return false;
   var eventId=String(_activeGameAdjustDateId||"");
   var legacy=Object.values(_allSaves).find(function(record){
@@ -381,7 +382,9 @@ function restoreLegacyParallelTournament(){
       _matchResults[key]={home:match.home,away:match.away,homeScore:result.homeScore,awayScore:result.awayScore};
     }
   });
-  courtEditorMessage("保存済みの進行表を読み込みました。この入力画面からコート設定と対戦表を保存できます。");
+  setGameAdjustTeamSyncNote(null);
+  _legacyParallelLoaded=true;
+  courtEditorMessage("以前の形式で保存された進行表を読み込みました。参加チームと試合一覧を確認してから保存してください。");
   return true;
 }
 
