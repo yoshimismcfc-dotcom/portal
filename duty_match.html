@@ -631,7 +631,7 @@ document.getElementById("modal-duty").addEventListener("click",function(e){if(e.
       var total=duties.filter(function(item){return item.status!=="na";}).length;
       var status=record?(done+"/"+total+" 対応済み"):"未作成";
       return '<a class="linked-date-card'+(LINK_CONTEXT.dateId===d.id?' active':'')+'" href="'+escapeHtml(SMCEventLinks.href("duty_match.html",d))+'">'
-        +'<span style="min-width:0"><span class="linked-date-card-title">'+escapeHtml(SMCEventLinks.label(d))+(d.tournamentName?'｜'+escapeHtml(d.tournamentName):'')+'</span>'
+        +'<span style="min-width:0"><span class="linked-date-card-title">'+escapeHtml(SMCEventLinks.label(d))+(d.tournamentName?'｜'+escapeHtml(SMCEventLinks.displayName(d)):'')+'</span>'
         +'<span class="linked-date-card-meta">'+escapeHtml(d.cat||"カテゴリー未設定")+'</span></span>'
         +'<span class="linked-date-card-status">'+escapeHtml(status)+'</span></a>';
     }).join("");
