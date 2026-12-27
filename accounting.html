@@ -466,9 +466,12 @@ function renderLinkedAccountingPanel(){
   var el=document.getElementById("linked-accounting-panel");
   if(!el||!LINK_CONTEXT.dateId){if(el)el.classList.remove("show");return;}
   var t=data.tournaments[current]||{};
+  var linkedName=window.SMCEventLinks&&SMCEventLinks.displayName
+    ? SMCEventLinks.displayName({tournamentName:t.name||LINK_CONTEXT.name,cat:LINK_CONTEXT.category})
+    : (t.name||LINK_CONTEXT.name||"大会名未設定");
   el.classList.add("show");
   el.innerHTML='<div class="linked-accounting-title">🔗 試合調整の日程と連動中</div>'+
-    '<div class="linked-accounting-meta">'+esc(t.date||LINK_CONTEXT.dateLabel||"日付未設定")+'　'+esc(t.name||LINK_CONTEXT.name||"大会名未設定")+
+    '<div class="linked-accounting-meta">'+esc(t.date||LINK_CONTEXT.dateLabel||"日付未設定")+'　'+esc(linkedName)+
     (LINK_CONTEXT.category?'　カテゴリー：'+esc(LINK_CONTEXT.category):'')+'</div>'+
     '<div class="linked-accounting-actions">'+
       '<a class="btn btn-outline btn-sm" href="game_adjust.html">← 試合調整に戻る</a>'+
