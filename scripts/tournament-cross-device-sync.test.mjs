@@ -27,6 +27,7 @@ assert.ok(hydrate.includes("loadedPairs.taisen")&&hydrate.includes("_loadedSaveV
 assert.ok(hydrate.includes("if(!loadedPairs.taisen)syncGameAdjustTeamsToTournament"),"保存済み対戦表を無条件に上書きしないでください");
 
 const courtEditor=fs.readFileSync("tournament-court-editor.js","utf8");
+assert.ok(html.includes("tournament-court-editor.js?v=20261227-1"),"更新した大会編集スクリプトのキャッシュ版を更新してください");
 assert.ok(html.includes("var _legacyParallelLoaded=false;"),"旧形式の対戦表の状態を追跡してください");
 assert.ok(html.includes("以前の形式で保存された対戦表を表示中です。参加チームと試合一覧を確認してから保存してください。"),"旧形式の保存データをクラウド保存済みと誤表示しないでください");
 assert.ok(courtEditor.includes("setGameAdjustTeamSyncNote(null);\n  _legacyParallelLoaded=true;"),"旧形式の対戦表を試合調整から自動反映したと誤案内しないでください");
