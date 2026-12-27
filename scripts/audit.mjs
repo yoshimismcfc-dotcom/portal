@@ -503,7 +503,7 @@ if (!coachSource.includes("confirmedTeamCount") || !coachSource.includes('"参�
 if (coachSource.includes('id="coach-next-event"') || coachSource.includes("function renderNextEvent")) {
   fail("coach.html", "削除した「次に予定している試合」の表示処理が残っています");
 }
-if (!coachSource.includes("coach-event-browser") || !coachSource.includes("renderTournamentBrowser") || !coachSource.includes("data-coach-event-select") || !coachSource.includes('aria-label="操作する大会を選ぶ"')) {
+if (!coachSource.includes("coach-event-browser") || !coachSource.includes("renderTournamentBrowser") || !coachSource.includes("data-coach-event-select") || !coachSource.includes('<label class="coach-event-select-label" for="coach-event-select">選択中の大会</label>') || !coachSource.includes('aria-describedby="coach-event-select-help"')) {
   fail("coach.html", "選択中の大会を上部で切り替える選択欄がありません");
 }
 if (!coachSource.includes("preparationFor") || !coachSource.includes("copyCoachPreparationSummary") || !coachSource.includes('dbListen("duty_match"') || !coachSource.includes('dbListen("tournament_saves"') || !coachSource.includes('dbListen("accounting"')) {
