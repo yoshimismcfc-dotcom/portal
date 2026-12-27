@@ -292,6 +292,9 @@
       </div>
       <p>年間の目安：16,000円。前期・後期の対象月や保険料は確認後に設定します。</p>
       <p>予定している印刷：複数人を選択し、A4に切り取り線付きで印刷。長形3号・長形4号への直接印刷にも対応予定です。</p>
+      <div class="panel-title">現在の団員名簿</div>
+      <p>現在の登録学年で表示しています。2027年度の対象者・進級後の学年は確定していません。</p>
+      <div id="collection-2027-roster" aria-live="polite">名簿を読み込み中です。</div>
       <p>現在の「集金」タブには旧料金が表示されます。2027年度の請求額としては使用しないでください。</p>
     </div>
   </section>
@@ -1152,7 +1155,8 @@ function downloadCsv(){
   var a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download="yoshimi-smc-finance.csv";a.click();URL.revokeObjectURL(a.href);
 }
-function renderAll(){normalize();renderFiscalYearControls();renderRequest();renderMonthly();renderCollection();renderMonthReport();renderYear();}
+function render2027Roster(){var el=document.getElementById("collection-2027-roster");if(!el)return;var list=memberList();el.innerHTML=list.length?'<p>現在の登録：'+list.length+'名</p><ul>'+list.map(function(m){return '<li>'+esc(m.grade)+'　'+esc(m.name)+'</li>';}).join("")+'</ul>':"名簿を読み込み中、または団員が登録されていません。";}
+function renderAll(){normalize();render2027Roster();renderFiscalYearControls();renderRequest();renderMonthly();renderCollection();renderMonthReport();renderYear();}
 
 dbListen("family_finance",function(val){
   data=val&&typeof val==="object"?val:data;
