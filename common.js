@@ -2137,7 +2137,7 @@ function enhanceCalendarUpcomingAgenda() {
     rainOdd:"奇数月：6〜4年 8:00〜10:00 ／ 3年〜年長 10:00〜12:00",
     rainEven:"偶数月：3年〜年長 8:00〜10:00 ／ 6〜4年 10:00〜12:00"
   };
-  var cfg=DEFAULT_CFG,checkTimer=null,checkSeq=0;
+  var cfg=DEFAULT_CFG,checkTimer=null,checkSeq=0,geoFallbackLogged=false;
   try{var saved=localStorage.getItem(ALERT_KEY);if(saved)cfg=JSON.parse(saved);}
   catch(e){console.warn("auto alert local settings error:",e);}
 
@@ -2293,7 +2293,12 @@ function enhanceCalendarUpcomingAgenda() {
     navigator.geolocation.getCurrentPosition(function(position){
       if(runId===checkSeq)fetchForecast(position.coords.latitude,position.coords.longitude,"現在地",false);
     },function(error){
-      console.warn("auto alert geolocation fallback:",error&&error.message?error.message:error);
+      if(!geoFallbackLogged){
+        geoFallbackLogged=true;
+        if(!error || Number(error.code)!==1){
+          console.info("auto alert: 現在地を取得できないため吉見町で確認します。");
+        }
+      }
       useYoshimi();
     },{timeout:5000,enableHighAccuracy:false,maximumAge:1800000});
   }
