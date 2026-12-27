@@ -2624,15 +2624,17 @@ function renderLinkedTournamentDates(){
   var list = Object.keys(groups).map(function(id){ return groups[id]; })
     .filter(function(group){return selectedCategory==="all"||group.meta.category===selectedCategory;})
     .sort(function(a,b){
-      return window.SMCEventLinks
-        ? SMCEventLinks.fiscalKey({dateIso:a.meta.dateIso})-SMCEventLinks.fiscalKey({dateIso:b.meta.dateIso})
-        : (a.meta.dateIso||"9999").localeCompare(b.meta.dateIso||"9999");
-    });
+      if(window.SMCEventLinks){
+        var ordered=SMCEventLinks.sortDates([a.meta,b.meta]);
+        return ordered[0]===a.meta?-1:1;
+      }
+      return (a.meta.dateIso||"9999").localeCompare(b.meta.dateIso||"9999");
+    });;
   if(!list.length){
     wrap.innerHTML='<div class="linked-empty">試合調整と連動した保存データはまだありません。</div>';
   } else {
     wrap.innerHTML=list.map(function(group){
-      var title=group.meta.name||group.meta.dateLabel||group.meta.dateIso||"名称未設定";
+      var title=window.SMCEventLinks&&SMCEventLinks.displayName?SMCEventLinks.displayName({tournamentName:group.meta.name,cat:group.meta.category}):(group.meta.name||group.meta.dateLabel||group.meta.dateIso||"名称未設定");
       return '<button type="button" class="linked-date-item'+(String(group.id)===String(_activeGameAdjustDateId)?' active':'')+'" data-linked-date="'+esc3(group.id)+'">'
         +'<span><span class="linked-date-name">'+esc3(title)+'</span><span class="linked-date-meta">'+esc3(group.meta.dateIso||group.meta.dateLabel||"日付未設定")+(group.meta.category?'｜'+esc3(group.meta.category):'')+'</span></span>'
         +'<span class="linked-date-status">要綱 '+(group.youkou?'✅':'未保存')+'<br>対戦表 '+(group.taisen?'✅':'未保存')+'</span></button>';
