@@ -1105,7 +1105,7 @@ function bindGuidelineLongPress(handle,card,kind){
   handle.addEventListener("pointerup",finish);handle.addEventListener("pointercancel",finish);
 }
 function buildYoukou(silent){
-  var title=gv("y-title"),meta=SMCGuidelines.activeItems(_guidelineState.meta),sections=SMCGuidelines.activeItems(_guidelineState.sections),h='<div class="req-sheet">';
+  var title=displayTournamentName(gv("y-title"),_activeDateMeta&&_activeDateMeta.category),meta=SMCGuidelines.activeItems(_guidelineState.meta),sections=SMCGuidelines.activeItems(_guidelineState.sections),h='<div class="req-sheet">';
   h+='<div class="req-title">'+escapeHtml(title?title+'　大会要項':'大会要項')+'</div>';
   if(meta.length){h+='<table class="req-info"><tbody>';for(var mi=0;mi<meta.length;mi+=2){var left=meta[mi],right=meta[mi+1];var leftValue=left.inputType==="date"?fmtDate(left.content):left.content;h+='<tr><th>'+escapeHtml(left.title)+'</th><td'+(!right?' colspan="3"':'')+'>'+escapeHtml(leftValue)+'</td>';if(right){var rightValue=right.inputType==="date"?fmtDate(right.content):right.content;h+='<th>'+escapeHtml(right.title)+'</th><td>'+escapeHtml(rightValue)+'</td>';}h+='</tr>';}h+='</tbody></table>';}
   if(sections.length)h+='<div style="font-weight:bold;font-size:11pt;margin-bottom:5px;color:#003087;border-bottom:1px solid #c0cce8;padding-bottom:3px">開催要項</div>';
@@ -1588,7 +1588,7 @@ function buildTaisen(forceNew,stayHere){
     if(forceNew)courtEditorMessage("開始時刻と1試合の枠を入力してください。");
     return false;
   }
-  var title=gv("t-title"),dateStr=fmtDate(gv("t-date")),place=gv("t-place");
+  var title=displayTournamentName(gv("t-title"),_activeDateMeta&&_activeDateMeta.category),dateStr=fmtDate(gv("t-date")),place=gv("t-place");
   var preservedManualMatches=_lastTournamentSchedule&&Array.isArray(_lastTournamentSchedule.manualMatches)
     ?JSON.parse(JSON.stringify(_lastTournamentSchedule.manualMatches)):[];
   var preservedDisabledFinals=_lastTournamentSchedule&&Array.isArray(_lastTournamentSchedule.disabledFinalMatches)
@@ -1713,14 +1713,14 @@ function buildTaisen(forceNew,stayHere){
 
 /* ===== LINEコピー ===== */
 function getYoukouText(){
-  var t="【"+gv("y-title")+"】\n";
+  var t="【"+displayTournamentName(gv("y-title"),_activeDateMeta&&_activeDateMeta.category)+"】\n";
   SMCGuidelines.activeItems(_guidelineState.meta).forEach(function(item){var value=item.inputType==="date"?fmtDate(item.content):item.content;t+=item.title+"："+value+"\n";});
   SMCGuidelines.activeItems(_guidelineState.sections).forEach(function(section){var lines=guidelineLines(section.content);if(!lines.length)return;t+="\n【"+section.title+"】\n"+lines.map(function(item){return "・"+item;}).join("\n")+"\n";});
   return t;
 }
 function getTaisenText(){
   var f=function(id){var el=document.getElementById(id);return el?el.value.trim():"";};
-  var t="【"+f("t-title")+"】 対戦表\n";
+  var t="【"+displayTournamentName(f("t-title"),_activeDateMeta&&_activeDateMeta.category)+"】 対戦表\n";
   if(f("t-date"))  t+="📅 "+f("t-date")+"\n";
   if(f("t-place")) t+="📍 "+f("t-place")+"\n";
   if(document.getElementById("opening-enable").checked){
@@ -2298,10 +2298,15 @@ function reloadLatestCloudSave(){
   hydrateLinkedDate(_activeGameAdjustDateId,_activeDateMeta);
 }
 
+function displayTournamentName(raw,category){
+  var value=raw&&typeof raw==="object"?(raw.name||raw.title||raw.label||""):String(raw||"");
+  if(window.SMCEventLinks&&SMCEventLinks.displayName)return SMCEventLinks.displayName({tournamentName:value,cat:category||""});
+  return value;
+}
 function updateTournamentContextLine(){
   var line=document.getElementById("tournament-context-line");if(!line)return;
   if(!_activeGameAdjustDateId){line.textContent="大会未選択：上の「大会を選ぶ・切り替える」から選べます。";return;}
-  var parts=[_activeDateMeta.name||gv("t-title")||gv("y-title"),_activeDateMeta.dateIso||gv("t-date"),_activeDateMeta.category].filter(Boolean);
+  var parts=[displayTournamentName(_activeDateMeta.name||gv("t-title")||gv("y-title"),_activeDateMeta.category),_activeDateMeta.dateIso||gv("t-date"),_activeDateMeta.category].filter(Boolean);
   line.textContent="選択中："+parts.join(" ｜ ");
 }
 function focusRequestedTournamentView(){
@@ -2545,7 +2550,7 @@ function copyTournamentTemplate(type, silent){
   applyFields(JSON.parse(JSON.stringify(template.data)));
   if(type==="youkou"){
     _guidelineState=SMCGuidelines.createState(SMCGuidelines.clone(template.guidelineState));
-    if(_activeDateMeta.name) document.getElementById("y-title").value = _activeDateMeta.name;
+    if(_activeDateMeta.name) document.getElementById("y-title").value = displayTournamentName(_activeDateMeta.name,_activeDateMeta.category);
     var categoryItem=guidelineByKey("section","category");
     var dateItem=guidelineByKey("meta","date");
     if(categoryItem&&_activeDateMeta.category)categoryItem.content=_activeDateMeta.category;
@@ -2556,7 +2561,7 @@ function copyTournamentTemplate(type, silent){
     _lastTournamentSchedule=null;_scheduleUndo=null;
     initializeCourtEditor(template.data,template.teams);
     applyTeamValues(template.teams||[]);
-    if(_activeDateMeta.name) document.getElementById("t-title").value = _activeDateMeta.name;
+    if(_activeDateMeta.name) document.getElementById("t-title").value = displayTournamentName(_activeDateMeta.name,_activeDateMeta.category);
     if(_activeDateMeta.dateIso) document.getElementById("t-date").value = _activeDateMeta.dateIso;
     buildTaisen();
   }
@@ -2684,8 +2689,8 @@ function hydrateLinkedDate(dateId, meta){
     if(requestedMeta[key]) _activeDateMeta[key]=requestedMeta[key];
   });
   if(requestedMeta.name){
-    document.getElementById("y-title").value=requestedMeta.name;
-    document.getElementById("t-title").value=requestedMeta.name;
+    document.getElementById("y-title").value=displayTournamentName(requestedMeta.name,requestedMeta.category);
+    document.getElementById("t-title").value=displayTournamentName(requestedMeta.name,requestedMeta.category);
   }
   if(requestedMeta.dateIso){
     var linkedDateItem=guidelineByKey("meta","date");
