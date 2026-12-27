@@ -103,6 +103,13 @@
     body[data-theme="light"] #view-edit input[aria-invalid="true"]{border-color:#b42318!important}
     .acct-table tbody button{min-height:44px}
     #accounting-reload[hidden]{display:none}
+    .accounting-fallback-selector{margin-bottom:14px}
+    .accounting-fallback-selector>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:2px 0;color:var(--ink);font-weight:900;cursor:pointer;list-style:none}
+    .accounting-fallback-selector>summary::-webkit-details-marker{display:none}
+    .accounting-fallback-selector>summary::after{content:"＋";display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(0,212,255,.12);color:var(--cyan);font-size:1.05rem}
+    .accounting-fallback-selector[open]>summary::after{content:"－"}
+    .accounting-fallback-selector .accounting-fallback-body{margin-top:8px}
+    body[data-theme="light"] .accounting-fallback-selector>summary{color:#17324d}
     .acct-memo summary{cursor:pointer;min-height:44px;box-sizing:border-box;padding:10px 0;font-size:14px;color:var(--ink)}
     .acct-memo summary:focus-visible{outline:3px solid #ed8b23;outline-offset:2px}
     @media screen and (max-width:720px){
@@ -170,21 +177,24 @@
   </div>
 
   <section class="acct-view active" id="view-edit">
-    <div class="panel no-print">
-      <div class="section-head" style="margin-top:0">
-        <h2>大会を選択</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-outline btn-sm" onclick="addTournament()">＋ 大会追加</button>
-          <button class="btn btn-primary btn-sm" data-accounting-save onclick="saveData()">☁️ 会計データを保存</button>
+    <details class="panel no-print accounting-fallback-selector">
+      <summary>過去・未連動の会計データを選ぶ <span style="font-size:.68rem;color:var(--ink-3);font-weight:700">予備メニュー</span></summary>
+      <div class="accounting-fallback-body">
+        <div class="section-head" style="margin-top:0">
+          <h2>会計対象</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-sm" onclick="addTournament()">＋ 大会追加</button>
+            <button class="btn btn-primary btn-sm" data-accounting-save onclick="saveData()">☁️ 会計データを保存</button>
+          </div>
         </div>
+        <select class="form-control" id="tournament-select" onchange="selectTournament(this.value)"></select>
       </div>
-      <select class="form-control" id="tournament-select" onchange="selectTournament(this.value)"></select>
-    </div>
+    </details>
 
     <div class="acct-grid" id="totals"></div>
 
     <div class="panel no-print">
-      <div class="panel-title">大会情報</div>
+      <div class="panel-title">大会情報（必要な場合だけ編集）</div>
       <div class="acct-form-grid">
         <div class="form-group"><label class="form-label">大会名</label><input class="form-control" id="f-name" oninput="editInfo('name',this.value)"></div>
         <div class="form-group"><label class="form-label">開催日</label><input class="form-control" id="f-date" type="date" oninput="editInfo('date',this.value)"></div>
