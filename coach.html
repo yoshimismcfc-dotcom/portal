@@ -1355,6 +1355,7 @@ document.addEventListener("DOMContentLoaded", function(){
     catch(error){return String(item&&item.dateIso||"日付未設定");}
   }
   function displayTournamentName(item){
+    if(window.SMCEventLinks&&typeof SMCEventLinks.displayName==="function")return SMCEventLinks.displayName(item);
     return String(item&&item.tournamentName||"").trim()||"大会名未設定";
   }
   function chronologicalCoachDates(dates){
