@@ -408,7 +408,14 @@
     @media(max-width:359px){
       .coach-flow,.coach-event-selected-meta{grid-template-columns:minmax(0,1fr)}
     }
-  </style>
+  
+    /* 2026-12-27: unified coach folders */
+    .coach-folder-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 12px}
+    .coach-folder-tabs a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 6px;border:1px solid rgba(114,214,255,.34);border-radius:10px;background:rgba(13,44,78,.72);color:#d8f4ff;text-decoration:none;font-size:.76rem;font-weight:900;text-align:center;line-height:1.25}
+    .coach-folder-tabs a:hover,.coach-folder-tabs a:focus-visible{border-color:#72d6ff;background:rgba(0,111,160,.6);outline:none}
+    body[data-theme="light"] .coach-folder-tabs a{background:#f4f8fb;border-color:#9fc5d9;color:#123f78}
+    @media(max-width:560px){.coach-folder-tabs{grid-template-columns:repeat(2,minmax(0,1fr));}.coach-folder-tabs a{font-size:.78rem}}
+</style>
 </head>
 <body>
 <header class="site-header"></header>
@@ -421,8 +428,15 @@
   </div>
 
   <nav class="coach-quick-nav" aria-label="メニュー内移動">
-    <a href="#coach-shared">🤝 共有</a><a href="#coach-notice">📢 お知らせ</a><a href="#coach-data">📁 データ</a><a href="#coach-tools">🔧 外部ツール</a><a href="index.html#sec-camp">🏕️ 合宿</a>
+    <a href="#coach-shared">🤝 コーチ</a><a href="#coach-admin">⚙️ 管理・設定</a><a href="#coach-data">📁 資料・データ</a><a href="#coach-tools">🔧 外部ツール</a><a href="index.html#sec-camp">🏕️ 合宿</a>
   </nav>
+  <nav class="coach-folder-tabs" aria-label="運営メニューの分類">
+    <a href="#coach-shared">🤝 コーチ向け</a>
+    <a href="#coach-admin">⚙️ 管理・設定</a>
+    <a href="#coach-data">📁 資料・記録</a>
+    <a href="#coach-tools">🔧 外部サービス</a>
+  </nav>
+
   <div class="coach-finder">
     <input id="coach-menu-search" type="search" placeholder="メニューを検索（例：対戦表、会計、日誌）" aria-label="コーチメニューを検索">
     <span class="coach-search-count" id="coach-search-count"></span>
@@ -482,7 +496,7 @@
     </div>
 
     <!-- ===== セクション：お知らせ管理 ===== -->
-    <div class="c-section-div" id="coach-notice"><div class="csd-icon">📢</div><div class="csd-text">お知らせ管理</div><div class="csd-sub">NOTICE</div></div>
+    <div class="c-section-div" id="coach-admin"><div class="csd-icon">⚙️</div><div class="csd-text">管理・設定</div><div class="csd-sub">ADMIN & SETTINGS</div></div>
     <div class="c-card-grid">
       <a class="c-card c-cyan" href="coach_guidance.html">
         <div class="c-icon">📢</div>
@@ -497,7 +511,7 @@
     </div>
 
     <!-- ===== セクション：データ管理 ===== -->
-    <div class="c-section-div" id="coach-data"><div class="csd-icon">📁</div><div class="csd-text">データ管理</div><div class="csd-sub">DATA & FILES</div></div>
+    <div class="c-section-div" id="coach-data"><div class="csd-icon">📁</div><div class="csd-text">資料・記録</div><div class="csd-sub">FILES & RECORDS</div></div>
     <div class="c-card-grid">
       <a class="c-card c-purple" href="accounts.html">
         <div class="c-icon">🔑</div>
@@ -521,11 +535,6 @@
         <div class="c-label">練習日誌</div>
         <div class="c-desc">日付・メニュー・タグ記録</div>
       </a>
-    </div>
-
-    <!-- ===== セクション：データ管理 下段 ===== -->
-    <!-- 練習メニューカード（データ管理グリッドに追加できないので単独）-->
-    <div class="c-card-grid" style="margin-top:-8px">
       <a class="c-card" href="coach_menu.html">
         <div class="c-icon">🔗</div>
         <div class="c-label">練習メニュー</div>
