@@ -1324,7 +1324,7 @@ document.addEventListener("DOMContentLoaded", function(){
     if(!youkou)issues.push("要綱");
     if(!taisen)issues.push("対戦表");
     if(!accountingReady)issues.push(accounting?"会計入力":"会計作成");
-    return {dutyDone:dutyDone,dutyTotal:dutyTotal,youkou:youkou,taisen:taisen,documentsReady:documentsReady,results:results,accountingExists:!!accounting,accountingReady:accountingReady,completeCount:completeCount,issues:issues};
+    return {dutyDone:dutyDone,dutyTotal:dutyTotal,youkou:youkou,taisen:taisen,documentsReady:documentsReady,results:results,accountingReady:accountingReady,completeCount:completeCount,issues:issues};
   }
   function confirmedTournamentTeams(item){
     var dateId=String(item&&item.id||"");
@@ -1384,7 +1384,7 @@ document.addEventListener("DOMContentLoaded", function(){
       flowState(prep.dutyTotal>0&&prep.dutyDone>=prep.dutyTotal,prep.dutyDone>0),
       flowState(prep.documentsReady,prep.youkou||prep.taisen),
       flowState(prep.results.complete,prep.results.started),
-      flowState(prep.accountingReady,prep.accountingExists)
+      flowState(prep.accountingReady,prep.accountingReady)
     ];
     var current=states.findIndex(function(state){return state!=="complete";});
     var actions=[
@@ -1407,7 +1407,7 @@ document.addEventListener("DOMContentLoaded", function(){
       var resultText=prep.results.started?("試合結果は "+prep.results.completed+(prep.results.total?"／"+prep.results.total:"")+"試合入力済みです"):"試合結果がまだ入力されていません";
       return {text:resultText,label:"試合結果を入力する",page:"tournament.html",view:"results"};
     }
-    if(!prep.accountingReady)return {text:prep.accountingExists?"会計・決算の入力が途中です":"会計・決算がまだ作成されていません",label:"会計・決算を入力する",page:"accounting.html"};
+    if(!prep.accountingReady)return {text:"会計・決算が未入力です",label:"会計・決算を入力する",page:"accounting.html"};
     return null;
   }
   function eventActionHref(page,item,view){
@@ -1443,14 +1443,14 @@ document.addEventListener("DOMContentLoaded", function(){
     if(!prep.youkou)unfinished.push("大会要項が未作成です");
     if(!prep.taisen)unfinished.push("対戦表が未作成です");
     if(!prep.results.complete)unfinished.push(prep.results.started?"試合結果が入力途中です":"試合結果が未入力です");
-    if(!prep.accountingReady)unfinished.push(prep.accountingExists?"会計・決算の入力が途中です":"会計・決算が未作成です");
+    if(!prep.accountingReady)unfinished.push("会計・決算は未入力です");
     var lines=["【大会準備の確認をお願いします】","","■"+displayTournamentName(item),[coachDateLabel(item),item.cat].filter(Boolean).join("／"),"",
       "参加確定："+confirmed+(target?"／"+target:"")+"チーム",
       "担当者・任務："+prep.dutyDone+"／"+prep.dutyTotal+"件完了",
       "大会要項："+(prep.youkou?"保存済み":"未作成"),
       "対戦表："+(prep.taisen?"保存済み":"未作成"),
       "試合結果："+(prep.results.complete?"入力完了":prep.results.started?(prep.results.completed+(prep.results.total?"／"+prep.results.total:"")+"試合入力済み"):"未入力"),
-      "会計・決算："+(prep.accountingReady?"完了":prep.accountingExists?"作成中":"未作成"),""];
+      "会計・決算："+(prep.accountingReady?"完了":"未入力"),""];
     if(unfinished.length){lines.push("未完了：");unfinished.forEach(function(text){lines.push("・"+text);});lines.push("");}
     else lines.push("準備項目はすべて完了しています。","");
     lines.push("お手数ですが、内容の確認・入力をお願いします。");
