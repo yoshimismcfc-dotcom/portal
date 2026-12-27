@@ -475,12 +475,7 @@ function renderLinkedAccountingPanel(){
     (LINK_CONTEXT.category?'　カテゴリー：'+esc(LINK_CONTEXT.category):'')+'</div>'+
     '<div class="linked-accounting-actions">'+
       '<a class="btn btn-outline btn-sm" href="game_adjust.html">← 試合調整に戻る</a>'+
-      '<button class="btn btn-outline btn-sm" onclick="openAccountingList()">📚 全大会一覧</button>'+
     '</div>';
-}
-function openAccountingList(){
-  var tab=document.querySelectorAll(".acct-tab")[1];
-  switchView("summary",tab);
 }
 function renderAll(){
   normalize();renderOptions();renderInfo();renderTotals();renderRows("income");renderRows("expense");renderSummary();renderReport();renderLinkedAccountingPanel();
