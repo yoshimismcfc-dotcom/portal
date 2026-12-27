@@ -298,6 +298,9 @@ if (!tournamentSource.includes("copyTournamentTemplate") || !tournamentSource.in
 if (!tournamentSource.includes("tournamentSaveTarget") || !tournamentSource.includes("linkedEntries") || !tournamentSource.includes("gameAdjustDateId: _activeGameAdjustDateId")) {
   fail("tournament.html", "要綱・対戦表が日程単位で更新保存されません");
 }
+if (accountingSource.includes('onclick="openAccountingList()"') || accountingSource.includes("function openAccountingList")) {
+  fail("accounting.html", "大会一覧への重複リンクが残っています");
+}
 if (!accountingSource.includes("ensureLinkedAccounting") || !accountingSource.includes("gameAdjustDateId") || !accountingSource.includes("LINK_CONTEXT")) {
   fail("accounting.html", "会計・決算書が試合調整の日程別データとして開きません");
 }
