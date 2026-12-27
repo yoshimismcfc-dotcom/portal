@@ -2259,6 +2259,7 @@ var _activeDateMeta = {
 };
 var _contextHydrated = false;
 var _loadedSaveVersions = {youkou:"",taisen:""};
+var _legacyParallelLoaded=false;
 var _tournamentDirty = {youkou:false,taisen:false};
 var _applyingSavedData = false;
 if(TOURNAMENT_CONTEXT.saveId && TOURNAMENT_CONTEXT.view==="results")document.body.classList.add("score-entry-mode");
@@ -2282,8 +2283,13 @@ function refreshCloudSaveStatus(){
     setCloudSaveStatus("dirty",dirtyNames.join("・")+"に未保存の変更があります。保存すると他の端末にも反映されます。",false);return;
   }
   var hasYoukou=!!latestLinkedPair("youkou"),hasTaisen=!!latestLinkedPair("taisen");
-  if((hasYoukou||hasTaisen)&&!_cloudDocumentsConfirmed){
+  if((hasYoukou||hasTaisen||_legacyParallelLoaded)&&!_cloudDocumentsConfirmed){
     setCloudSaveStatus("loading","端末にある内容を表示しています。クラウドの最新内容を確認中です。",false);return;
+  }
+  if(_legacyParallelLoaded&&!hasTaisen){
+    var legacyText="以前の形式で保存された対戦表を表示中です。参加チームと試合一覧を確認してから保存してください。";
+    if(hasYoukou)legacyText+="（大会要項は保存済み）";
+    setCloudSaveStatus("saved",legacyText,false);return;
   }
   if(hasYoukou||hasTaisen){setCloudSaveStatus("saved","クラウドに保存された最新内容を表示しています（要項 "+(hasYoukou?"保存済み":"未保存")+"／対戦表 "+(hasTaisen?"保存済み":"未保存")+"）。",false);}
   else setCloudSaveStatus("loading","この大会はまだ要項・対戦表がクラウドに保存されていません。",false);
@@ -2681,6 +2687,7 @@ function clearLinkedDate(){
 }
 function hydrateLinkedDate(dateId, meta){
   _activeGameAdjustDateId=dateId||"";
+  _legacyParallelLoaded=false;
   var requestedMeta=Object.assign({dateIso:"",dateLabel:"",name:"",category:""},meta||{});
   _activeDateMeta=Object.assign({},requestedMeta);
   var loadedPairs={youkou:null,taisen:null};
@@ -3021,7 +3028,7 @@ function deleteSave(id){
     renderLinkedTournamentDates();
     // 保存済み対戦表は別端末でもそのまま表示し、試合調整の初期値で上書きしない。
     if(_activeGameAdjustDateId&&!latestLinkedPair("taisen")&&!_tournamentDirty.taisen){
-      if(restoreLegacyParallelTournament()){renderCourtSettings();buildTaisen(false,true);}
+      if(restoreLegacyParallelTournament()){renderCourtSettings();buildTaisen(false,true);refreshCloudSaveStatus();}
       else syncGameAdjustTeamsToTournament(_activeGameAdjustDateId,{build:true});
     }
   },"smc_game_adj_v1",null);
