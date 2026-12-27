@@ -85,9 +85,16 @@
     return fiscalYear*10000+fiscalMonth*100+date.getDate();
   }
   function sortDates(dates){
+    var now=new Date();
+    var today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
     return (Array.isArray(dates)?dates:[]).slice().sort(function(a,b){
-      var diff=fiscalKey(a)-fiscalKey(b);
-      if(diff) return diff;
+      var ad=parseIso(a&&a.dateIso||a&&a.date),bd=parseIso(b&&b.dateIso||b&&b.date);
+      if(!ad&&!bd)return text(a&&a.label).localeCompare(text(b&&b.label),"ja");
+      if(!ad)return 1;if(!bd)return -1;
+      var apast=ad<today,bpast=bd<today;
+      if(apast!==bpast)return apast?1:-1;
+      var diff=apast?(bd-ad):(ad-bd);
+      if(diff)return diff;
       return text(a&&a.label).localeCompare(text(b&&b.label),"ja");
     });
   }
@@ -127,6 +134,14 @@
   function label(date){
     return text(date&&date.label)||text(date&&date.dateIso)||"日付未設定";
   }
+  function displayName(date){
+    var raw=text(date&&date.tournamentName||date&&date.name||date);
+    if(!raw)return "大会名未設定";
+    var match=raw.match(/^(\\d{4})[.\\/-](\\d{1,2})[.\\/-](\\d{1,2})\\s*(U\\d{1,2})?\\s*(.*)$/i);
+    if(!match||!text(match[5]))return raw;
+    var category=text(date&&date.cat)||text(match[4]);
+    return text(match[5])+(category?"（"+category+"）":"");
+  }
   global.SMCEventLinks={
     parseIso:parseIso,
     fiscalKey:fiscalKey,
@@ -136,7 +151,8 @@
     href:href,
     dashboardHref:dashboardHref,
     nearest:nearest,
-    label:label
+    label:label,
+    displayName:displayName
   };
   document.addEventListener("DOMContentLoaded",installTournamentBackLinks);
 })(window);
