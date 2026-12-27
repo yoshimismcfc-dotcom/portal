@@ -619,7 +619,7 @@ function copyAdjList(){
     var sent = data.teams.filter(function(tm){ return ((tm.statuses||{})[d.id]||"－")==="要項送付済"; });
     var kakun = data.teams.filter(function(tm){ return ((tm.statuses||{})[d.id]||"－")==="確認中"; });
     var n = d.target - ok.length - sent.length;
-    t += "■ " + d.label + (d.tournamentName ? " " + d.tournamentName : "") + "（" + d.cat + "）\n";
+    t += "■ " + d.label + (d.tournamentName ? " " + (window.SMCEventLinks&&SMCEventLinks.displayName?SMCEventLinks.displayName(d):d.tournamentName) : "") + "（" + d.cat + "）\n";
     t += "  参加：" + (ok.length+sent.length) + "/" + d.target + (n<=0 ? " ✅充足" : "（あと" + n + "チーム）") + "\n";
     if(ok.length)    t += "  OK：" + ok.map(function(x){return x.name;}).join("・") + "\n";
     if(sent.length)  t += "  要項送付済：" + sent.map(function(x){return x.name;}).join("・") + "\n";
@@ -657,7 +657,7 @@ function renderTable() {
     var full = (d.target - cnt) <= 0;
     h += "<th class='th-date" + (full ? " is-full" : "") + "' id='hdr-" + esc(d.id) + "' data-date-id='" + esc(d.id) + "' data-date-iso='" + esc(d.dateIso || "") + "' scope='col'>" + esc(d.label) +
          (full ? "<span class='full-badge'>✅</span>" : "") +
-         (d.tournamentName ? "<span class='date-tournament-name'>🏆 " + esc(d.tournamentName) + "</span>" : "") +
+         (d.tournamentName ? "<span class='date-tournament-name'>🏆 " + esc(window.SMCEventLinks&&SMCEventLinks.displayName?SMCEventLinks.displayName(d):d.tournamentName) + "</span>" : "") +
          "<button class='del-date-btn' data-act='del-date' data-id='" + esc(d.id) + "' title='この列を削除' aria-label='" + esc(d.label) + "を削除'>✕</button></th>";
   });
   h += "<th class='th-date th-tantou' scope='col'>担当</th></tr>";
