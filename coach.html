@@ -1359,8 +1359,12 @@ document.addEventListener("DOMContentLoaded", function(){
   }
   function chronologicalCoachDates(dates){
     return (Array.isArray(dates)?dates:[]).slice().sort(function(a,b){
-      var ad=coachEventDate(a),bd=coachEventDate(b);
-      if(ad&&bd&&ad-bd)return ad-bd;if(ad&&!bd)return -1;if(!ad&&bd)return 1;
+      var ad=coachEventDate(a),bd=coachEventDate(b),today=coachToday();
+      var af=ad&&ad>=today,bf=bd&&bd>=today;
+      if(af&&!bf)return -1;if(!af&&bf)return 1;
+      if(af&&bf&&ad-bd)return ad-bd;
+      if(!af&&!bf&&bd-ad)return bd-ad;
+      if(ad&&!bd)return -1;if(!ad&&bd)return 1;
       return displayTournamentName(a).localeCompare(displayTournamentName(b),"ja");
     });
   }
@@ -1386,19 +1390,17 @@ document.addEventListener("DOMContentLoaded", function(){
       flowState(prep.dutyTotal>0&&prep.dutyDone>=prep.dutyTotal,prep.dutyDone>0),
       flowState(prep.documentsReady,prep.youkou||prep.taisen),
       flowState(prep.results.complete,prep.results.started),
-      flowState(prep.results.complete,prep.results.started||prep.taisen),
       flowState(prep.accountingReady,prep.accountingExists)
     ];
     var current=states.findIndex(function(state){return state!=="complete";});
     var actions=[
       {icon:"🤝",name:"参加チーム",desc:"お誘い・参加状況を確認",page:"game_adjust.html"},
       {icon:"👥",name:"担当・任務",desc:"本部・審判・会場係を決める",page:"duty_match.html"},
-      {icon:"📋",name:"大会要綱・対戦表",desc:"大会資料と試合順を作る",page:"tournament.html"},
-      {icon:"⚽",name:"試合結果",desc:"試合後に得点を入力",page:"tournament.html",view:"results"},
-      {icon:"🏆",name:"順位表・PDF出力",desc:"順位を確認し、保存先を選ぶ",page:"tournament.html",view:"rankings"},
+      {icon:"📋",name:"要項・対戦表",desc:"大会資料と試合順を作る",page:"tournament.html"},
+      {icon:"⚽",name:"試合結果・順位表",desc:"得点入力と順位確認を行う",page:"tournament.html",view:"results"},
       {icon:"💰",name:"会計・決算",desc:"大会の収支を入力・確認",page:"accounting.html"}
     ];
-    return '<h3 class="coach-preparation-heading">大会の流れ・操作</h3><div class="coach-flow" aria-label="大会の進行状況と操作">'+actions.map(function(action,index){return flowStepHtml(index+1,action,states[index],index===current,item);}).join("")+'</div>';
+    return '<h3 class="coach-preparation-heading">大会の進行状況</h3><div class="coach-flow" aria-label="大会の進行状況と操作">'+actions.map(function(action,index){return flowStepHtml(index+1,action,states[index],index===current,item);}).join("")+'</div>';
   }
   function nextActionFor(item,prep,confirmed){
     var target=Number(item&&item.target)||0;
@@ -1501,10 +1503,10 @@ document.addEventListener("DOMContentLoaded", function(){
       ["参加確定",confirmed+"チーム"+(target?"（目標 "+target+"チーム）":"")]
     ];
     var selectOptions=sorted.map(function(item){return '<option value="'+escapeHtml(String(item.id||""))+'"'+(String(item.id)===String(selected.id)?' selected':'')+'>'+escapeHtml(coachEventOptionLabel(item))+'</option>';}).join("");
-    root.innerHTML=shareNotice+'<div class="coach-dashboard-head"><div><h2 class="coach-dashboard-title">🏆 大会管理ダッシュボード</h2><div class="coach-dashboard-copy">選択中の大会を確認し、下の「次にやること」から進めてください。</div></div></div>'
+    root.innerHTML=shareNotice+'<div class="coach-dashboard-head"><div><h2 class="coach-dashboard-title">🏆 大会管理ダッシュボード</h2><div class="coach-dashboard-copy">選択中の大会を確認し、最優先の「次にやること」から進めてください。</div></div></div>'
       +'<div class="coach-event-selected"><div class="coach-event-select-block"><div class="coach-event-select-label">選択中の大会</div><h3 class="coach-event-selected-title" id="coach-current-event">'+escapeHtml(displayTournamentName(selected))+'</h3><select class="coach-event-select" id="coach-event-select" data-coach-event-select aria-label="操作する大会を選ぶ" aria-describedby="coach-current-event">'+selectOptions+'</select><span class="coach-event-select-help">ここをタップすると、別の大会へ切り替えられます</span></div>'
       +'<dl class="coach-event-selected-meta">'+meta.map(function(field){return '<div><dt>'+field[0]+'</dt><dd>'+escapeHtml(field[1])+'</dd></div>';}).join('')+'</dl><span class="coach-event-countdown">'+escapeHtml(countdownFor(selected))+'</span>'
-      +'<div class="coach-event-management-actions"><a class="btn btn-outline" href="'+escapeHtml(SMCEventLinks.href("tournament.html",selected)+"&view=setup")+'">対戦表・コート設定を開く</a></div>'
+      
       +nextActionHtml(selected,prep,confirmed)
       +preparationHtml(selected,prep,confirmed)
       +'<h3 class="coach-dashboard-section-title">大会の設定</h3>'
