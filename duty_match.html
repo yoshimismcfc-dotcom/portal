@@ -161,7 +161,7 @@
     <div class="hero-emoji">📋</div>
     <div>
       <div class="hero-title">大会任務分担</div>
-      <div class="hero-sub">大会ごとの担当者・準備物を管理。タップして編集。</div>
+      <div class="hero-sub">大会ごとの担当者と準備物を、1大会ずつ確認・編集します。</div>
     </div>
   </div>
   <div class="notice-bar">☁️ Firebaseでクラウド保存・全員と共有されます。</div>
@@ -169,7 +169,7 @@
     <summary class="linked-date-summary"><span>🏆 大会を選ぶ・切り替える</span><span class="linked-date-summary-hint">タップして選ぶ</span></summary>
     <div class="linked-date-disclosure-body">
       <div class="linked-date-index-head">
-        <div><p>日程を選ぶと、その試合専用の任務分担を開きます。未作成の日程は標準テンプレートから始まります。</p></div>
+        <div><p>試合調整に登録した日程を選ぶと、その大会専用の任務分担を開きます。未作成の場合は標準項目から始まります。</p></div>
         <select class="linked-date-filter" id="duty-category-filter" aria-label="カテゴリーで日程を絞り込み"><option value="all">すべてのカテゴリー</option></select>
       </div>
       <div class="linked-date-grid" id="duty-linked-dates"><div class="linked-date-empty">日程を読み込み中…</div></div>
@@ -178,16 +178,16 @@
   <div class="linked-context-panel" id="linked-context-panel"></div>
 
   <div class="sum-bar">
-    <div class="sum-chip"><div class="sum-n" id="s-total" style="color:var(--cyan)">0</div><div class="sum-l">登録大会数</div></div>
-    <div class="sum-chip"><div class="sum-n" id="s-done" style="color:#00cc66">0</div><div class="sum-l">対応済み</div></div>
-    <div class="sum-chip"><div class="sum-n" id="s-yet" style="color:#ffcc00">0</div><div class="sum-l">未完了</div></div>
+    <div class="sum-chip"><div class="sum-n" id="s-total" style="color:var(--cyan)">0</div><div class="sum-l">対象大会</div></div>
+    <div class="sum-chip"><div class="sum-n" id="s-done" style="color:#00cc66">0</div><div class="sum-l">完了任務</div></div>
+    <div class="sum-chip"><div class="sum-n" id="s-yet" style="color:#ffcc00">0</div><div class="sum-l">残り任務</div></div>
   </div>
 
   <div class="add-match-btn" onclick="openAddMatch()">
     <div style="font-size:1.3rem">📑</div>
-    <div style="font-size:.84rem;font-weight:900;color:var(--orange)">標準テンプレートをコピーして大会を追加</div>
+    <div style="font-size:.84rem;font-weight:900;color:var(--orange)">＋ 手動で大会任務を追加</div>
   </div>
-  <div class="template-help">標準テンプレートには「要項作成・対戦表作成・審判手配・表彰準備・鍵・記録係」など10項目が入っています。作成後に担当者や不要項目を変更できます。</div>
+  <div class="template-help">試合調整から開いた大会は自動で表示されます。ここは、試合調整に登録していない大会を手動で管理する場合に使います。標準項目は作成後に変更できます。</div>
 
   <div id="match-list"></div>
 </main>
@@ -196,7 +196,7 @@
 <div class="modal-bg" id="modal-match" role="dialog" aria-modal="true" aria-labelledby="mm-title">
   <div class="modal">
     <button class="modal-top-return" type="button" onclick="closeM('modal-match')">← 任務分担へ戻る</button>
-    <h3 id="mm-title">大会を追加</h3>
+    <h3 id="mm-title">手動で大会を追加</h3>
     <div class="form-group">
       <label class="form-label">大会名 <span style="color:var(--red)">*</span></label>
       <input class="form-control" id="mm-name" placeholder="例：北彩リーグ第1節">
@@ -446,7 +446,7 @@ function render(){
       +'</table></div>'
       +'<div class="add-duty-row" onclick="openAddDuty('+inlineJsArg(m.id)+')">＋ 任務を追加</div>'
       +'<div class="mc-body-actions" style="display:flex;gap:8px;padding:6px 0 0;justify-content:flex-end;flex-wrap:wrap">'
-      +'<button class="btn btn-outline btn-sm" onclick="copyDutyTemplate('+inlineJsArg(m.id)+')">📑 任務テンプレートをコピー</button>'
+      +'<button class="btn btn-outline btn-sm" onclick="copyDutyTemplate('+inlineJsArg(m.id)+')">📑 標準任務に戻す</button>'
       +'<button class="btn-line-copy sm" onclick="copyText('+inlineJsArg(m.id)+')">📋 LINEコピー</button>'
       +'</div>'
       +'</div></div>';
@@ -479,7 +479,7 @@ function copyDutyTemplate(matchId){
 
 function openAddMatch(){
   _editMatchId = null;
-  document.getElementById("mm-title").textContent = "大会を追加";
+  document.getElementById("mm-title").textContent = "手動で大会を追加";
   document.getElementById("mm-del").style.display = "none";
   ["mm-name","mm-venue","mm-note"].forEach(function(id){ document.getElementById(id).value=""; });
   document.getElementById("mm-date").value = new Date().toISOString().slice(0,10);
