@@ -614,7 +614,9 @@ function resetData() {
 function copyAdjList(){
   collectDOMChanges();
   var t = "【試合調整 状況】\n\n";
-  data.dates.forEach(function(d){
+  var dates=window.SMCEventLinks&&typeof SMCEventLinks.sortDates==="function"
+    ? SMCEventLinks.sortDates(data.dates) : data.dates.slice();
+  dates.forEach(function(d){
     var ok = data.teams.filter(function(tm){ return ((tm.statuses||{})[d.id]||"－")==="OK"; });
     var sent = data.teams.filter(function(tm){ return ((tm.statuses||{})[d.id]||"－")==="要項送付済"; });
     var kakun = data.teams.filter(function(tm){ return ((tm.statuses||{})[d.id]||"－")==="確認中"; });
@@ -648,7 +650,9 @@ function linkedDateIso(d) {
 /* ---------- 表の描画（XSS対策済み・イベントデリゲーション） ---------- */
 function renderTable() {
   var tbl = document.getElementById("adj-table");
-  var dates = data.dates, teams = data.teams;
+  var dates = window.SMCEventLinks && typeof SMCEventLinks.sortDates === "function"
+    ? SMCEventLinks.sortDates(data.dates) : data.dates.slice();
+  var teams = data.teams;
   if (!data.備考) data.備考 = {};
 
   var h = "<thead><tr><th class='col-fixed th-label' scope='col'>チーム</th>";
