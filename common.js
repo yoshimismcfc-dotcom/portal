@@ -116,7 +116,7 @@
       const icon = coachCard.querySelector(".card-icon");
       const description = coachCard.querySelector(".card-desc");
       if (icon) icon.textContent = "📁";
-      if (description) description.textContent = "Coach Folder";
+      if (description) description.textContent = "コーチ・運営の機能を開く";
     }
   }
 
