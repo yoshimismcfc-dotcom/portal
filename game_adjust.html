@@ -238,14 +238,14 @@ body[data-theme="light"] .beginner-step-num{color:#14233b!important}body[data-th
     <div class="hero-emoji">📊</div>
     <div>
       <div class="hero-title">試合調整</div>
-      <div class="hero-sub">対戦相手への打診状況を一覧で管理します。<strong style="color:#00ff88">変更は自動保存</strong>され、全端末に同期されます。</div>
+      <div class="hero-sub">日程ごとに対戦相手への打診状況を調整します。<strong style="color:#00ff88">変更は自動保存</strong>され、全端末に同期されます。全日程の一覧にも切り替えられます。</div>
     </div>
   </div>
 
   <details class="beginner-guide" id="game-adjust-beginner-guide">
     <summary>🔰 初めての方へ｜3ステップで使えます</summary>
     <div class="beginner-steps">
-      <div class="beginner-step"><span class="beginner-step-num">1</span><div><strong>日程を選ぶ</strong>「表示する日程」から、調整したい試合を選びます。</div></div>
+      <div class="beginner-step"><span class="beginner-step-num">1</span><div><strong>日程を選ぶ</strong>日程欄から調整する試合を選びます。全日程を比べる時は「全日程を見る」を押します。</div></div>
       <div class="beginner-step"><span class="beginner-step-num">2</span><div><strong>状態をタップ</strong>各チームのボタンを押して、参加状況を切り替えます。</div></div>
       <div class="beginner-step"><span class="beginner-step-num">3</span><div><strong>保存を確認</strong>変更は自動保存。緑色の保存メッセージが出れば完了です。</div></div>
       <p class="cycle-guide">タップするたびに <b>－ 未打診 → OK 参加可 → 要項送付済 → NG 不可 → 確認中 → －</b> の順で変わります。</p>
@@ -272,7 +272,7 @@ body[data-theme="light"] .beginner-step-num{color:#14233b!important}body[data-th
   <div class="adj-wrap">
     <table class="adj-table" id="adj-table" aria-label="試合調整表"></table>
   </div>
-  <p class="desktop-scroll-help" style="font-size:.7rem;color:#6aaccc;margin-top:8px">大会名を変える場合は、上の「✏️ 大会名・日付を変更」を押してください。備考・担当者は直接入力すると自動保存されます。</p>
+  <p class="desktop-scroll-help" style="font-size:.7rem;color:#6aaccc;margin-top:8px">日付・大会名・カテゴリー・目標は選択中の日程の「✏️ 大会名・日付を編集」から変更できます。備考・担当者は直接入力すると自動保存されます。</p>
 
   <details class="danger-zone">
     <summary>⚙️ データ管理（通常は使用しません）</summary>
@@ -977,6 +977,8 @@ document.addEventListener("visibilitychange", function(){
     overview.setAttribute("aria-live","polite");
     overview.innerHTML="<div class='ga-overview-heading'><div><span class='ga-overview-eyebrow'>選択中の試合</span><h2 class='ga-overview-title'>日程を読み込み中…</h2><p class='ga-overview-meta'></p></div><span class='ga-save-hint'>入力は自動保存</span></div><div class='ga-overview-progress'><div class='ga-overview-progress-head'><strong class='ga-progress-label'>参加 0 / 0</strong><span class='ga-remaining'>残り 0</span></div><div class='ga-progress-track' role='progressbar' aria-label='参加チーム充足率' aria-valuemin='0' aria-valuemax='100' aria-valuenow='0'><span></span></div></div><div class='ga-overview-chips'><span class='ga-chip ga-chip-ok'>OK 0</span><span class='ga-chip ga-chip-sent'>要項送付済 0</span><span class='ga-chip ga-chip-wait'>確認中 0</span><span class='ga-chip ga-chip-ng'>NG 0</span><span class='ga-chip ga-chip-none'>未打診 0</span></div><p class='ga-overview-note' hidden></p>";
     wrapper.before(overview);
+    var filterBar=document.querySelector(".game-adjust-team-filterbar");
+    if(filterBar) overview.after(filterBar);
     return overview;
   }
   function enhanceStatusButtons(){
@@ -1069,3 +1071,4 @@ document.addEventListener("visibilitychange", function(){
 })();
 </script>
 </body></html>
+

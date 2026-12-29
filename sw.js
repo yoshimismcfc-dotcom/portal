@@ -1,5 +1,5 @@
 // Yoshimi SMC FC Portal Service Worker
-const APP_VERSION = "20261229-5";
+const APP_VERSION = "20261229-6";
 const CACHE_PREFIX = "smc-portal-";
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 
@@ -114,3 +114,4 @@ self.addEventListener("fetch", function(event){
 self.addEventListener("message", function(event){
   if(event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
+
