@@ -226,11 +226,16 @@
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table thead tr:nth-child(2){display:none!important}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table thead tr:first-child th{position:static!important;top:auto!important;z-index:auto!important}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table .col-fixed{position:static!important;left:auto!important;z-index:auto!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table{display:block!important;width:100%!important;min-width:0!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table thead{display:none!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody{display:block!important;width:100%!important}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr:not(.tr-count):not(.tr-nokori):not(.tr-biko){display:block!important;width:100%!important;margin:0 0 4px!important;border-bottom:1px solid rgba(95,155,190,.28)!important}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr:not(.tr-count):not(.tr-nokori):not(.tr-biko) > td:first-child{display:block!important;width:100%!important;vertical-align:top!important;padding:4px 7px!important}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr:not(.tr-count):not(.tr-nokori):not(.tr-biko) > td.ga-date-column{display:none!important}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr:not(.tr-count):not(.tr-nokori):not(.tr-biko) > td:last-child{display:none!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr:not(.tr-count):not(.tr-nokori):not(.tr-biko) > td{display:none!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr:not(.tr-count):not(.tr-nokori):not(.tr-biko) > td:first-child{display:block!important;width:100%!important;vertical-align:top!important;padding:4px 7px!important;border-right:0!important}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr[hidden]{display:none!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr.tr-biko{display:block!important;width:100%!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr.tr-biko > td{display:none!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr.tr-biko > td:first-child,body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr.tr-biko > td.ga-date-column.ga-date-active{display:block!important;width:100%!important}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-team-card{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-team-head{display:flex;align-items:center;gap:6px;min-height:38px;min-width:0}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-team-name{flex:1;min-width:0;font-size:.92rem!important;line-height:1.25;overflow-wrap:anywhere}
