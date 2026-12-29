@@ -1806,9 +1806,9 @@ function generateLineInvite(){
     var value=String(pair[1]||"").trim(),line=pair[0]+"："+value;
     if(value&&lines.indexOf(line)<0)lines.push(line);
   });
-  var greeting=data.team?data.team+" ご担当者様\\n\\n":"";
-  var intro="いつもお世話になっております。吉見SMCです。\\n下記の大会について、ご参加の可否をご返信いただけますと幸いです。\\n\\n";
-  document.getElementById("line-preview").value=greeting+intro+lines.join("\\n")+"\\n\\nよろしくお願いいたします。";
+  var greeting=data.team?data.team+" ご担当者様\n\n":"";
+  var intro="いつもお世話になっております。吉見SMCです。\n下記の大会について、ご参加の可否をご返信いただけますと幸いです。\n\n";
+  document.getElementById("line-preview").value=greeting+intro+lines.join("\n")+"\n\nよろしくお願いいたします。";
   var warning=document.getElementById("line-missing"),missing=[];
   if(!data.date)missing.push("日程");
   if(!data.category)missing.push("カテゴリー");
