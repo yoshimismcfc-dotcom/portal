@@ -27,8 +27,8 @@ for (const [file, labels, excluded] of [
 }
 
 assert.match(html, /id="include-venue-map"/);
-assert.match(html, /PDFに会場案内図を付けますか？/);
-assert.match(html, /会場配置図を選ぶ/);
+assert.match(html, /🗺️ 会場案内図/);
+assert.match(html, /会場を選択/);
 const settings=html.match(/<div class="match-settings">[\s\S]*?<div class="sec">🍱/)[0];
 assert.match(settings, /id="t-courts"[\s\S]*id="court-name-fields"[\s\S]*id="t-start"[\s\S]*id="t-min"[\s\S]*id="court-settings-save"/);
 assert.doesNotMatch(settings, /会場配置図|同時開催の大会|court-map|court-peer/);
@@ -38,7 +38,7 @@ assert.doesNotMatch(html,/コート名に合う会場配置図を選んでくだ
 assert.match(html, /<option value="standard">吉見ふれあい広場/);
 assert.match(html, /<option value="festival">吉見ふれあい広場（3面/);
 assert.doesNotMatch(html, /<option value="auto">|対戦表の配置図に合わせる/);
-assert.match(html, /配置図を大会要項PDFの最後に追加します/);
+assert.match(html, /要項PDFに会場案内図を追加/);
 assert.match(html, /id="venue-map-choice-state"/);
 assert.match(html, /選択中："\+selection\.title/);
 assert.match(html, /classList\.toggle\("selected",enabled\)/);
