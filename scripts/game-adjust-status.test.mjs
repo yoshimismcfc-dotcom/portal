@@ -55,7 +55,7 @@ for (const required of [
   ".ga-focused-owner .tantou-input",
   ".ga-focused-team-card",
   ".ga-focused-status",
-  ".ga-focused-field-label",
+  ".ga-focused-list-head",
   "thead tr:nth-child(2){display:none!important}",
   "thead tr:first-child th{position:static!important"
 ]) assert.ok(common.includes(required), "スマホの1日表示で表の列・固定見出しを整理してください: " + required);
@@ -68,7 +68,7 @@ assert.ok(game.includes(".ga-overview-chips{display:none!important}") && game.in
 assert.ok(common.includes("game-adjust-focus-date .game-adjust-category-label{display:none!important}") && common.includes("minmax(0,1.2fr) minmax(0,1fr)") && common.includes("ga-focused-team-card") && common.includes("tbody tr[hidden]{display:none!important") && common.includes(".adj-table thead{display:none!important") && common.includes(".adj-table tbody{display:block!important;width:100%!important"),
   "スマホの選択日・検索欄・チーム一覧を一列に詰めてください");
 assert.ok(common.includes("吉見フェスティバル") && common.includes("tournamentName: cell.dataset.tournamentName"), "吉見フェスティバルの日程表示をカテゴリー中心に短縮してください");
-assert.ok(common.includes('ownerLabel.textContent = "担当"') && common.includes('statusLabel.textContent = "状況"') && common.includes("card.append(head, ownerWrap, statusWrap)"), "スマホではチーム名・担当・状況をこの順に縦一列で表示してください");
+assert.ok(common.includes('["チーム", "担当", "状況"]') && common.includes("ga-focused-list-head") && common.includes("card.append(head, ownerWrap, statusWrap)") && common.includes("grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(68px,.8fr)"), "スマホではチーム名・担当・状況を1行に横並びで表示してください");
 assert.ok(game.includes("data-tournament-name='") && game.includes("header.dataset.tournamentName"), "元の大会名を表示用カテゴリーとは別に判定できるようにしてください");
 assert.ok(game.includes("/吉見フェスティバル/.test(tournamentName)") && game.includes("/吉見フェスティバル/.test(d.tournamentName)"), "吉見フェスティバルの概要・見出しをカテゴリー中心にしてください");
 assert.ok(game.includes("全日程の一覧にも切り替えられます。"), "全日程一覧への切替を説明してください");
