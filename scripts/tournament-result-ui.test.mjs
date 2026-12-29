@@ -108,4 +108,9 @@ for(const [at,expected] of [["09:00",["昼食","10:00","13:00"]],["12:00",["10:0
   assert.equal((result.match(/class="score-input"/g)||[]).length,4);
 }
 assert.ok(!render(rows,config,"",null).includes("court-break-row"),"昼食なしの場合は昼食行を出さない");
+const events=[{kind:"closing",label:"閉会式",start:"11:00",minutes:20},{kind:"opening",label:"開会式",start:"09:00",minutes:20}];
+const withCeremonies=render(rows,config,"",{label:"昼食",start:"12:00",minutes:60},events);
+const positions=["開会式","10:00","閉会式","昼食","13:00"].map(x=>withCeremonies.indexOf(x));
+assert.ok(positions.every((x,i)=>x>=0&&(!i||positions[i-1]<x)),"開閉会式と昼食は試合と時刻順に表示する");
+assert.deepEqual(events.map(x=>x.label),["閉会式","開会式"],"元の行事データを並び替えない");
 
