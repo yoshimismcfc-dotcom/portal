@@ -235,6 +235,8 @@
     .req-info th,.req-info td{min-width:0;border:1px solid #999;padding:5px 9px;font-size:9.5pt;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
     .req-info th{width:15%;background:#003087;color:#fff;font-weight:bold;text-align:center;padding:5px 8px}
     .req-info td{width:35%}
+    .req-summary-title,.req-section-heading{font-size:11pt;font-weight:bold;color:#173b66;border-left:4px solid #e66a22;padding:3px 8px;margin:10px 0 6px}
+    .req-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-items:start}
     .req-num{font-size:10pt;font-weight:bold;color:#003087;margin:7px 0 2px;display:flex;align-items:center;gap:6px}
     .req-num::before{content:"";display:block;width:3px;height:14px;background:#003087;border-radius:2px}
     .req-li{margin:0;padding-left:1.4em;font-size:9.5pt;line-height:1.85;color:#111}
@@ -1114,10 +1116,23 @@ function bindGuidelineLongPress(handle,card,kind){
 }
 function buildYoukou(silent){
   var title=displayTournamentName(gv("y-title"),_activeDateMeta&&_activeDateMeta.category),meta=SMCGuidelines.activeItems(_guidelineState.meta),sections=SMCGuidelines.activeItems(_guidelineState.sections),h='<div class="req-sheet">';
+  var summaryMeta=["date","place","reception"],summarySections=["category","fee","rain","contact"];
+  var summary=meta.filter(function(item){return summaryMeta.includes(item.standardKey);}).concat(sections.filter(function(item){return summarySections.includes(item.standardKey);}));
+  var remaining=meta.filter(function(item){return !summaryMeta.includes(item.standardKey);}).concat(sections.filter(function(item){return !summarySections.includes(item.standardKey);}));
   h+='<div class="req-title">'+escapeHtml(title?title+'　大会要項':'大会要項')+'</div>';
-  if(meta.length){h+='<table class="req-info"><tbody>';for(var mi=0;mi<meta.length;mi+=2){var left=meta[mi],right=meta[mi+1];var leftValue=left.inputType==="date"?fmtDate(left.content):left.content;h+='<tr><th>'+escapeHtml(left.title)+'</th><td'+(!right?' colspan="3"':'')+'>'+escapeHtml(leftValue)+'</td>';if(right){var rightValue=right.inputType==="date"?fmtDate(right.content):right.content;h+='<th>'+escapeHtml(right.title)+'</th><td>'+escapeHtml(rightValue)+'</td>';}h+='</tr>';}h+='</tbody></table>';}
-  if(sections.length)h+='<div style="font-weight:bold;font-size:11pt;margin-bottom:5px;color:#003087;border-bottom:1px solid #c0cce8;padding-bottom:3px">開催要項</div>';
-  sections.forEach(function(section,index){h+='<div class="req-section"><div class="req-num">'+(index+1)+'）'+escapeHtml(section.title)+'</div><ul class="req-li">';guidelineLines(section.content).forEach(function(line){h+='<li>'+escapeHtml(line)+'</li>';});h+='</ul></div>';});
+  if(summary.length){
+    h+='<div class="req-summary-title">大会の要点</div><table class="req-info"><tbody>';
+    for(var mi=0;mi<summary.length;mi+=2){
+      var left=summary[mi],right=summary[mi+1];var leftValue=left.inputType==="date"?fmtDate(left.content):left.content;
+      h+='<tr><th>'+escapeHtml(left.title)+'</th><td'+(!right?' colspan="3"':'')+'>'+escapeHtml(leftValue)+'</td>';
+      if(right){var rightValue=right.inputType==="date"?fmtDate(right.content):right.content;h+='<th>'+escapeHtml(right.title)+'</th><td>'+escapeHtml(rightValue)+'</td>';}
+      h+='</tr>';
+    }
+    h+='</tbody></table>';
+  }
+  if(remaining.length)h+='<div class="req-section-heading">開催要項</div><div class="req-sections">';
+  remaining.forEach(function(section,index){h+='<div class="req-section"><div class="req-num">'+(index+1)+'）'+escapeHtml(section.title)+'</div><ul class="req-li">';guidelineLines(section.inputType==="date"?fmtDate(section.content):section.content).forEach(function(line){h+='<li>'+escapeHtml(line)+'</li>';});h+='</ul></div>';});
+  if(remaining.length)h+='</div>';
   h+='</div>';var pv=document.getElementById("youkou-preview");pv.innerHTML=h;pv.style.display="block";document.getElementById("y-guide").style.display="block";if(!silent)pv.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
