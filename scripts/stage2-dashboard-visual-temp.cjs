@@ -13,6 +13,17 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pa
   const cssPath=require.resolve('@fontsource/noto-sans-jp/index.css'),base=pathToFileURL(path.dirname(cssPath)+'/').href;let css=fs.readFileSync(cssPath,'utf8').replaceAll('./files/',base+'files/');await p.addStyleTag({content:css+' body,body button,body input,body select{font-family:\"Noto Sans JP\",sans-serif!important}'});await p.waitForTimeout(800);
 
   let diag=await p.evaluate(()=>({title:document.title,html:document.querySelector('#coach-event-browser')?.innerText,steps:document.querySelectorAll('.coach-flow-step').length,width:innerWidth,scroll:document.documentElement.scrollWidth,nav:getComputedStyle(document.querySelector('.coach-folder-tabs')).display}));
+  if(version==='after'){
+    let detail=await p.evaluate(()=>{
+      const root=document.querySelector('#coach-event-browser');
+      const nodes=[...root.querySelectorAll('*')].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+      const fonts=[...new Set(nodes.map(e=>parseFloat(getComputedStyle(e).fontSize)))].sort((a,b)=>a-b);
+      const small=nodes.filter(e=>parseFloat(getComputedStyle(e).fontSize)<14).map(e=>({text:e.textContent.trim().slice(0,30),px:getComputedStyle(e).fontSize}));
+      const controls=[...root.querySelectorAll('button,a,select')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().height<44).map(e=>({text:e.textContent.trim(),height:e.getBoundingClientRect().height}));
+      return {fonts,small,controls};
+    });
+    console.log('DETAIL '+JSON.stringify({width,theme,detail}));
+  }
   console.log(JSON.stringify({version,width,theme,diag}));if(diag.steps!==5)throw Error('５つの工程を表示できません');
   if(version==='after'&&(diag.width!==diag.scroll||diag.nav!=='none'))throw Error('表示幅または分類ナビが不正');
   await p.screenshot({path:'visual-dashboard/'+version+'-'+width+'-'+theme+'.png',fullPage:true});await p.close();
