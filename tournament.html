@@ -660,7 +660,7 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
           <div class="guideline-venue-actions">
             <input type="hidden" id="guideline-venue-image">
             <input type="file" id="guideline-venue-file" accept="image/png,image/jpeg" onchange="uploadGuidelineVenueMap(event)" hidden>
-            <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('guideline-venue-file').click()">画像を選ぶ・差し替える</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('guideline-venue-file').click()">画像を選ぶ／差し替える</button>
             <button class="btn btn-outline btn-sm" id="guideline-venue-pdf" type="button" onclick="exportGuidelineVenueMapPdf()">配置図だけPDF</button>
           </div>
           <p id="guideline-venue-upload-status" role="status"></p>
@@ -669,10 +669,10 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
       <div class="guideline-actions">
         <div class="guideline-primary-actions">
           <button class="btn btn-primary" type="button" onclick="buildYoukou()">👁 プレビュー</button>
-          <button class="btn btn-primary" type="button" onclick="openSaveModal('youkou')">☁️ 保存・共有</button>
+          <button class="btn btn-primary" type="button" onclick="openSaveModal('youkou')">☁️ 要項を保存・共有</button>
         </div>
         <div class="guideline-secondary-actions" aria-label="その他の操作">
-          <button class="btn btn-outline btn-sm" type="button" onclick="openLoadModal('youkou')">📂 過去のデータ</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="openLoadModal('youkou')">📂 過去の保存データ</button>
           <button class="btn btn-cyan no-print pdf-primary" type="button" onclick="exportA4Pdf('youkou')" id="you-print-btn">📄 要項をA4縦PDFで作成</button>
           <button class="btn-line-copy sm" type="button" onclick="copyYoukou()">📋 LINEコピー</button>
         </div>
