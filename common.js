@@ -2138,7 +2138,7 @@ function enhanceCalendarUpcomingAgenda() {
     rainEven:"偶数月：3年〜年長 8:00〜10:00 ／ 6〜4年 10:00〜12:00"
   };
   var cfg=DEFAULT_CFG,checkTimer=null,checkSeq=0,geoFallbackLogged=false;
-  try{var saved=localStorage.getItem(ALERT_KEY);if(saved)cfg=JSON.parse(saved);}
+  try{var saved=localStorage.getItem(ALERT_KEY);if(saved)cfg=JSON.parse(saved)||DEFAULT_CFG;}
   catch(e){console.warn("auto alert local settings error:",e);}
 
   function calcWbgt(temp,humidity){return 0.735*temp+0.0374*humidity+0.00292*temp*humidity-4.064;}
@@ -2314,8 +2314,9 @@ function enhanceCalendarUpcomingAgenda() {
   };
   if(typeof dbListen==="function"){
     dbListen("alert_settings",function(value){
-      if(value&&value.schedules)cfg=value;
-      else{try{var local=localStorage.getItem(ALERT_KEY);if(local)cfg=JSON.parse(local);}
+      if(value===null)cfg=DEFAULT_CFG;
+      else if(value&&value.schedules)cfg=value;
+      else{try{var local=localStorage.getItem(ALERT_KEY);cfg=local?JSON.parse(local)||DEFAULT_CFG:DEFAULT_CFG;}
       catch(e){console.warn("auto alert settings error:",e);}}
       scheduleCheck();
     },ALERT_KEY,null);
