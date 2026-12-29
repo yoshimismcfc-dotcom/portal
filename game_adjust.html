@@ -672,7 +672,7 @@ function renderTable() {
   dates.forEach(function(d) {
     var cnt = teams.filter(function(t){ return isParticipatingStatus((t.statuses||{})[d.id]||"－"); }).length;
     var full = (d.target - cnt) <= 0;
-    h += "<th class='th-date" + (full ? " is-full" : "") + "' id='hdr-" + esc(d.id) + "' data-date-id='" + esc(d.id) + "' data-date-iso='" + esc(d.dateIso || "") + "' scope='col'>" + esc(d.label) +
+    h += "<th class='th-date" + (full ? " is-full" : "") + "' id='hdr-" + esc(d.id) + "' data-date-id='" + esc(d.id) + "' data-date-iso='" + esc(d.dateIso || "") + "' data-tournament-name='" + esc(d.tournamentName || "") + "' scope='col'>" + esc(d.label) +
          (full ? "<span class='full-badge'>✅</span>" : "") +
          (d.tournamentName ? "<span class='date-tournament-name'>🏆 " + esc(/吉見フェスティバル/.test(d.tournamentName) ? d.cat : (window.SMCEventLinks&&SMCEventLinks.displayName?SMCEventLinks.displayName(d):d.tournamentName)) + "</span>" : "") +
          "<button class='del-date-btn' data-act='del-date' data-id='" + esc(d.id) + "' title='この列を削除' aria-label='" + esc(d.label) + "を削除'>✕</button></th>";
@@ -1017,7 +1017,7 @@ document.addEventListener("visibilitychange", function(){
     var categoryCell=selectedCell(table.tHead.rows[1],active.index);
     var dateLabel=textWithout(header,".del-date-btn,.full-badge,.date-tournament-name");
     var tournament=header.querySelector(".date-tournament-name");
-    var tournamentName=tournament?safeText(tournament.textContent).replace(/^🏆\s*/,""):"";
+    var tournamentName=safeText(header.dataset.tournamentName||(tournament?tournament.textContent:"")).replace(/^🏆\s*/,"");
     var category=textWithout(categoryCell,"br,span,button,a,.ga-mobile-summary")||"カテゴリー未設定";
     var countCell=selectedCell(table.querySelector("tbody .tr-count"),active.index);
     var remainingCell=selectedCell(table.querySelector("tbody .tr-nokori"),active.index);
