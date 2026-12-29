@@ -199,6 +199,52 @@
           body.game-adjust-enhanced .desktop-scroll-help{font-size:.68rem!important}
         }
       `;
+      style.textContent += `
+        .game-adjust-date-nav{display:grid!important;grid-template-columns:46px minmax(0,1fr) 46px auto;gap:10px;align-items:center;margin:12px 0;padding:12px;border:1px solid rgba(35,190,235,.52);border-radius:16px;background:linear-gradient(135deg,rgba(14,118,170,.14),rgba(25,180,220,.05));box-shadow:0 6px 20px rgba(0,0,0,.12)}
+        .game-adjust-date-controls{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(190px,.75fr);gap:12px;min-width:0}
+        .game-adjust-date-nav label,.game-adjust-team-filterbar label{display:block;min-width:0;color:var(--ink-2);font-size:.78rem;font-weight:900}
+        .game-adjust-date-nav select,.game-adjust-date-nav button,.game-adjust-team-filterbar input,.game-adjust-team-filterbar select{box-sizing:border-box;min-height:46px;border-radius:12px;font:inherit;font-size:16px;font-weight:800}
+        .game-adjust-date-nav select,.game-adjust-team-filterbar input,.game-adjust-team-filterbar select{width:100%;margin-top:6px;padding:9px 11px;background:var(--panel);color:var(--ink);border:1px solid var(--line-2)}
+        .game-adjust-date-nav button{border:1px solid var(--cyan);background:rgba(25,180,220,.12);color:var(--cyan);font-size:1.3rem}
+        .game-adjust-date-nav .game-adjust-view-toggle{padding:0 14px;font-size:.86rem;white-space:nowrap}
+        .game-adjust-date-nav button:focus-visible,.game-adjust-date-nav select:focus-visible,.game-adjust-team-filterbar input:focus-visible,.game-adjust-team-filterbar select:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+        body[data-theme="light"].game-adjust-enhanced .game-adjust-date-nav{background:linear-gradient(135deg,#e7f7ff,#fff);border-color:#7ebbd5;box-shadow:0 6px 18px rgba(17,91,126,.12)}
+        body[data-theme="light"].game-adjust-enhanced .game-adjust-date-nav label,body[data-theme="light"].game-adjust-enhanced .game-adjust-team-filterbar label{color:#173d5a}
+        body[data-theme="light"].game-adjust-enhanced .game-adjust-date-nav button{color:#075d84;background:#fff}
+        .game-adjust-team-filterbar{display:grid;grid-template-columns:minmax(220px,1fr) minmax(180px,.58fr) auto;gap:12px;align-items:end;margin:12px 0 6px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);}
+        .game-adjust-team-filterbar input::placeholder{color:var(--ink-3);opacity:1}
+        .game-adjust-filter-count{min-width:110px;padding:0 4px 10px;color:var(--ink-2);font-size:.78rem;font-weight:900;text-align:right}
+        body.game-adjust-enhanced .game-adjust-overview{display:block!important}
+        body.game-adjust-enhanced.game-adjust-focus-date .adj-wrap{max-height:none!important;overflow:visible!important}
+        body.game-adjust-enhanced.game-adjust-focus-date .adj-table{width:100%!important;min-width:100%!important;table-layout:fixed!important}
+        body.game-adjust-enhanced.game-adjust-focus-date .adj-table tr>:first-child{width:34%!important}
+        body.game-adjust-enhanced.game-adjust-focus-date .adj-table tr>:last-child{width:23%!important}
+        body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-date-column.ga-date-active{width:43%!important}
+        body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-date-column:not(.ga-date-active){display:none!important}
+        body.game-adjust-enhanced.game-adjust-focus-date .adj-table .tr-count,body.game-adjust-enhanced.game-adjust-focus-date .adj-table .tr-nokori{display:none!important}
+        body.game-adjust-enhanced.game-adjust-all-dates .adj-wrap{overflow:auto!important;max-height:66vh!important}
+        body.game-adjust-enhanced.game-adjust-all-dates .adj-table .ga-date-column{display:table-cell!important}
+        @media(max-width:760px){
+          .game-adjust-date-nav{grid-template-columns:46px minmax(0,1fr) 46px!important;gap:8px!important;padding:10px!important}
+          .game-adjust-date-controls{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+          .game-adjust-date-nav .game-adjust-view-toggle{grid-column:1/-1;min-height:44px}
+          .game-adjust-team-filterbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px}
+          .game-adjust-team-filterbar label:first-child{grid-column:1/-1}
+          .game-adjust-filter-count{grid-column:1/-1;min-width:0;padding:2px 0 0;text-align:left}
+          body.game-adjust-enhanced.game-adjust-all-dates .adj-wrap{overflow-x:auto!important;overflow-y:auto!important;max-height:70vh!important}
+          body.game-adjust-enhanced.game-adjust-all-dates .adj-table{width:max-content!important;min-width:100%!important;table-layout:auto!important}
+          body.game-adjust-enhanced.game-adjust-all-dates .adj-table tr>:first-child{width:auto!important;min-width:118px!important}
+          body.game-adjust-enhanced.game-adjust-all-dates .adj-table tr>:last-child{width:auto!important;min-width:100px!important}
+          body.game-adjust-enhanced.game-adjust-all-dates .adj-table .ga-date-column{min-width:118px!important}
+          body.game-adjust-enhanced.game-adjust-all-dates .adj-table .tr-count,body.game-adjust-enhanced.game-adjust-all-dates .adj-table .tr-nokori{display:table-row!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-date-column.ga-date-active{width:43%!important}
+        }
+        @media print{
+          .game-adjust-date-nav,.game-adjust-team-filterbar,.game-adjust-overview{display:none!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-date-column{display:table-cell!important}
+          body.game-adjust-enhanced .adj-table tr[hidden]{display:table-row!important}
+        }
+      `;
       document.head.appendChild(style);
     }
   
@@ -208,6 +254,7 @@
     try { activeDateId = sessionStorage.getItem(ACTIVE_DATE_KEY) || ""; } catch (error) {}
     let syncing = false;
     let pendingTeamSort = true;
+    let viewMode = "focus";
 
     function rememberActiveDate(dateId) {
       activeDateId = String(dateId || "");
@@ -218,11 +265,47 @@
     }
     const nav = document.createElement("div");
     nav.className = "game-adjust-date-nav";
+    nav.setAttribute("role", "group");
     nav.setAttribute("aria-label", "表示する日程の切り替えとカテゴリー絞り込み");
-    nav.innerHTML = '<button type="button" data-move="-1" aria-label="前の日程">‹</button><div class="game-adjust-date-controls"><label>📅 表示する日程<select class="game-adjust-date-select" aria-label="表示する日程"></select></label><label class="game-adjust-category-label">🔎 カテゴリーで絞り込み<select class="game-adjust-category-filter" aria-label="カテゴリーで絞り込み"></select></label></div><button type="button" data-move="1" aria-label="次の日程">›</button>';
+    nav.innerHTML = '<button type="button" data-move="-1" aria-label="前の日程">‹</button><div class="game-adjust-date-controls"><label>📅 表示する日程<select class="game-adjust-date-select" aria-label="表示する日程"></select></label><label class="game-adjust-category-label">🔎 カテゴリーで絞り込み<select class="game-adjust-category-filter" aria-label="カテゴリーで絞り込み"></select></label></div><button type="button" data-move="1" aria-label="次の日程">›</button><button type="button" class="game-adjust-view-toggle" aria-label="日程表示を切り替え" aria-pressed="false">📋 全日程を見る</button>';
     wrapper.before(nav);
     const select = nav.querySelector(".game-adjust-date-select");
     const categoryFilter = nav.querySelector(".game-adjust-category-filter");
+    const viewButton = nav.querySelector(".game-adjust-view-toggle");
+    const teamFilterBar = document.createElement("section");
+    teamFilterBar.className = "game-adjust-team-filterbar";
+    teamFilterBar.setAttribute("aria-label", "チームの検索と返答状況の絞り込み");
+    teamFilterBar.innerHTML = '<label>🔍 チーム・担当者を検索<input type="search" class="game-adjust-team-search" placeholder="チーム名・担当者名" autocomplete="off"></label><label>📌 選択日程の返答状況<select class="game-adjust-status-filter"><option value="all">すべての状況</option><option value="－">未打診（－）</option><option value="確認中">確認中・返答待ち</option><option value="OK">参加可（OK）</option><option value="要項送付済">要項送付済</option><option value="NG">不可（NG）</option></select></label><span class="game-adjust-filter-count" aria-live="polite">全チームを表示</span>';
+    wrapper.before(teamFilterBar);
+    const teamSearch = teamFilterBar.querySelector(".game-adjust-team-search");
+    const statusFilter = teamFilterBar.querySelector(".game-adjust-status-filter");
+    const filterCount = teamFilterBar.querySelector(".game-adjust-filter-count");
+
+    function updateViewMode(){
+      const allDates = viewMode === "all";
+      document.body.classList.toggle("game-adjust-focus-date", !allDates);
+      document.body.classList.toggle("game-adjust-all-dates", allDates);
+      viewButton.setAttribute("aria-pressed", String(allDates));
+      viewButton.textContent = allDates ? "🎯 1日ずつ調整" : "📋 全日程を見る";
+      viewButton.title = allDates ? "選択日程だけを大きく表示" : "すべての日程を横並びで確認";
+    }
+
+    function applyTeamFilters(){
+      const term = String(teamSearch.value || "").normalize("NFKC").toLocaleLowerCase("ja").trim();
+      const status = statusFilter.value;
+      const rows = Array.from(table.tBodies[0]?.rows || []).filter((row) => row.querySelector("button.status-btn"));
+      let visible = 0;
+      rows.forEach((row) => {
+        const name = String(row.children[0]?.textContent || "").replace(/🗑/g, "").normalize("NFKC").toLocaleLowerCase("ja");
+        const owner = String(row.querySelector(".tantou-input")?.value || "").normalize("NFKC").toLocaleLowerCase("ja");
+        const current = row.children[activeDateIndex]?.querySelector("button.status-btn")?.textContent.trim() || "－";
+        const matchesTerm = !term || name.includes(term) || owner.includes(term);
+        const matchesStatus = status === "all" || current === status;
+        row.hidden = !(matchesTerm && matchesStatus);
+        if (!row.hidden) visible += 1;
+      });
+      filterCount.textContent = visible === rows.length ? `${rows.length}チームを表示` : `${visible} / ${rows.length}チームを表示`;
+    }
   
     function cleanHeaderLabel(cell) {
       const copy = cell.cloneNode(true);
@@ -398,6 +481,7 @@
       }));
       select.value = activeDateId;
       if (pendingTeamSort && sortTeamRowsForActiveDate()) pendingTeamSort = false;
+      updateViewMode();
   
       table.querySelectorAll("tr").forEach((row) => {
         const cells = Array.from(row.children);
@@ -432,6 +516,7 @@
         if (noteOutput.textContent !== noteValue) noteOutput.textContent = noteValue;
         noteRow.hidden = !noteValue;
       }
+      applyTeamFilters();
       syncing = false;
     }
   
@@ -461,7 +546,13 @@
       }
       syncDateColumns();
     });
-    nav.querySelectorAll("button").forEach((button) => {
+    viewButton.addEventListener("click", () => {
+      viewMode = viewMode === "focus" ? "all" : "focus";
+      syncDateColumns();
+    });
+    teamSearch.addEventListener("input", applyTeamFilters);
+    statusFilter.addEventListener("change", applyTeamFilters);
+    nav.querySelectorAll("button[data-move]").forEach((button) => {
       button.addEventListener("click", () => {
         pendingTeamSort = true;
         const dateIds = Array.from(select.options).map((option) => option.value).filter(Boolean);
@@ -480,6 +571,7 @@
     });
     table.addEventListener("input", (event) => {
       if (event.target.classList.contains("biko-input")) window.requestAnimationFrame(syncDateColumns);
+      if (event.target.classList.contains("tantou-input")) applyTeamFilters();
     });
     syncDateColumns();
   }
@@ -2328,6 +2420,7 @@ function enhanceCalendarUpcomingAgenda() {
     if(document.visibilityState==="visible")scheduleCheck();
   });
 })();
+
 
 
 
