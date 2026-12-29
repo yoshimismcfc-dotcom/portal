@@ -40,5 +40,17 @@ assert.ok(!game.includes('e.key.toLowerCase()==="z"'),
   "ブラウザ標準の入力取り消しショートカットを横取りしないでください");
 assert.ok(game.includes("大会名を変更しても、参加状況や任務分担などの保存データはそのまま引き継がれます。"),
   "大会名変更時のデータ引継ぎ案内がありません");
+for (const required of [
+  "game-adjust-view-toggle",
+  "game-adjust-focus-date",
+  "game-adjust-all-dates",
+  "game-adjust-team-filterbar",
+  "game-adjust-team-search",
+  "game-adjust-status-filter",
+  "function applyTeamFilters()",
+  "選択日程の返答状況"
+]) assert.ok(common.includes(required), "試合調整の分かりやすい表示切替・検索がありません: " + required);
+assert.ok(game.includes("全日程の一覧にも切り替えられます。"), "全日程一覧への切替を説明してください");
 
 console.log("game adjustment guideline-sent status tests passed");
+
