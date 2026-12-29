@@ -163,7 +163,7 @@ var DEFAULT={
 };
 
 function loadCfg(){
-  try{var s=localStorage.getItem(KEY);if(s)return JSON.parse(s);}catch(e){}
+  try{var s=localStorage.getItem(KEY);if(s){var parsed=JSON.parse(s);if(parsed)return parsed;}}catch(e){}
   return JSON.parse(JSON.stringify(DEFAULT));
 }
 function saveCfg(cfg,onSuccess,onError){
