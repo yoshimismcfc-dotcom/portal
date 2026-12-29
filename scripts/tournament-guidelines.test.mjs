@@ -126,6 +126,6 @@ assert.ok(linePreview.value.includes("日程：2027/1/24（日）"),"LINE案内�
 assert.ok(linePreview.value.includes("カテゴリー：U12"),"LINE案内文へカテゴリーを反映する");
 assert.ok(linePreview.value.includes("参加費：1チーム5,000円"),"LINE案内文へ費用を反映する");
 assert.ok(!linePreview.value.includes("試合方法")&&!linePreview.value.includes("注意事項"),"依頼に不要な要項内容を短い案内文から除外する");
-assert.ok(!linePreview.value.includes("雨天時："),"LINE案内文で不要な項目を省略できる");
+assert.ok(linePreview.value.includes("雨天時：当日6:00に判断します"),"LINE案内文へ要項の雨天案内を反映する");
 
 console.log("tournament-guidelines tests passed");
