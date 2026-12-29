@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),AxeBuilder=require('@axe-core/playwright').default;
 (async()=>{
  const b=await chromium.launch({headless:true,executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
  const root=process.cwd();fs.mkdirSync('visual-dashboard',{recursive:true});
@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
   await p.addInitScript(t=>{try{localStorage.setItem('smc-portal-theme',t)}catch(e){}},theme);
   await p.route('**/*',r=>{let u=r.request().url();if(u.endsWith('/firebase-config.js'))return r.fulfill({status:200,contentType:'application/javascript',body:stub});if(u.startsWith('file:'))return r.continue();return r.abort()});
   const dir=version==='before'?'/tmp/smc-stage2-before':root;
-  await p.goto('file://'+dir+'/coach.html#coach-match',{waitUntil:'load'});await p.waitForTimeout(500);
+  await p.goto('file://'+dir+'/coach.html#coach-match',{waitUntil:'load'});await p.waitForTimeout(500);\n  const cssPath=require.resolve('@fontsource/noto-sans-jp/index.css'),base=pathToFileURL(path.dirname(cssPath)+'/').href;let css=fs.readFileSync(cssPath,'utf8').replaceAll('./files/',base+'files/');await p.addStyleTag({content:css+'\\nbody,body button,body input,body select{font-family:\"Noto Sans JP\",sans-serif!important}'});await p.evaluate(()=>document.fonts.ready);\n  if(version==='after'){const result=await new AxeBuilder({page:p}).include('#coach-event-browser').withRules(['color-contrast']).analyze();console.log('AXE '+JSON.stringify({width,theme,violations:result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))}));}
   let diag=await p.evaluate(()=>({title:document.title,html:document.querySelector('#coach-event-browser')?.innerText,steps:document.querySelectorAll('.coach-flow-step').length,width:innerWidth,scroll:document.documentElement.scrollWidth,nav:getComputedStyle(document.querySelector('.coach-folder-tabs')).display}));
   console.log(JSON.stringify({version,width,theme,diag}));if(diag.steps!==5)throw Error('５つの工程を表示できません');
   if(version==='after'&&(diag.width!==diag.scroll||diag.nav!=='none'))throw Error('表示幅または分類ナビが不正');
