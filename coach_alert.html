@@ -171,8 +171,8 @@ function saveCfg(cfg,onSuccess,onError){
   return dbSave("alert_settings",cfg,KEY,onSuccess,onError);
 }
 
-function renderForm(){
-  var cfg=loadCfg();
+function renderForm(override){
+  var cfg=override||loadCfg();
   document.getElementById("alert-start-hour").value=cfg.alertStartHour!==undefined?cfg.alertStartHour:12;
   document.getElementById("alert-days-before").value=cfg.alertDaysBefore!==undefined?cfg.alertDaysBefore:1;
   document.getElementById("rain-threshold").value=cfg.rainThreshold||30;
@@ -267,7 +267,7 @@ document.getElementById("modal-sched").addEventListener("click",function(e){if(e
 // Firebase から最新設定を読み込み
 dbListen("alert_settings",function(val){
   if(val&&val.schedules){localStorage.setItem(KEY,JSON.stringify(val));}
-  renderForm();
+  renderForm(val===null?JSON.parse(JSON.stringify(DEFAULT)):undefined);
 },KEY,null);
 window.addEventListener("DOMContentLoaded",renderForm);
 </script>
