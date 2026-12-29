@@ -32,7 +32,7 @@ assert.ok(html.includes('#taisen-preview>.tai-sheet:not(.pdf-capture){width:100%
 assert.ok(html.includes('.pdf-capture .pdf-screen-text{display:none!important}')&&html.includes('.pdf-capture .pdf-compact-text{display:inline!important}'),"PDFでは試合番号と開始時刻を以前の短い表記にしてください");
 for(const required of [
   "PDFはまだ端末へ自動保存されていません",
-  "保存先・LINE・印刷を選ぶ",
+  "完成画面で「共有・保存」「画面で確認」「ダウンロード」から選択",
   "PDFを端末へダウンロード",
   "LINE内ではファイルを直接ダウンロードできません",
   "PDFを開いてLINEで共有",
