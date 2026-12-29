@@ -50,6 +50,14 @@ for (const required of [
   "function applyTeamFilters()",
   "選択日程の返答状況"
 ]) assert.ok(common.includes(required), "試合調整の分かりやすい表示切替・検索がありません: " + required);
+for (const required of [
+  "function syncFocusedOwnerFields()",
+  ".ga-focused-owner .tantou-input",
+  "thead tr:nth-child(2){display:none!important}",
+  "thead tr:first-child th{position:static!important"
+]) assert.ok(common.includes(required), "スマホの1日表示で表の列・固定見出しを整理してください: " + required);
+assert.ok(game.includes("ga-overview-actions") && game.includes("📎 大会資料・日程編集") && game.includes("ga-overview-action-edit"),
+  "スマホの選択中試合カードに大会資料・日程編集の入口がありません");
 assert.ok(game.includes("全日程の一覧にも切り替えられます。"), "全日程一覧への切替を説明してください");
 
 console.log("game adjustment guideline-sent status tests passed");

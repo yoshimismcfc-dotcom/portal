@@ -340,7 +340,7 @@ if (!guideSource.includes("大会名は日付の下")) {
 if (!guideSource.includes("備考は残りチーム数のすぐ下")) {
   fail("guide.html", "日程備考の入力・表示方法が説明書にありません");
 }
-if (!guideSource.includes("Firebaseを正") || !guideSource.includes("コンパクトな大会関連ボタン")) {
+if (!guideSource.includes("Firebaseを正") || !guideSource.includes("📎 大会資料・日程編集") || !guideSource.includes("縦に伸びないように")) {
   fail("guide.html", "起動時の最新データ取得または試合調整の配置変更が説明書にありません");
 }
 if (!commonSource.includes("enhanceGameAdjustMobile") || !commonSource.includes("game-adjust-date-nav")) {
@@ -369,6 +369,12 @@ if (!commonSource.includes("game-adjust-category-filter") || !commonSource.inclu
 }
 if (!commonSource.includes("game-adjust-view-toggle") || !commonSource.includes("game-adjust-focus-date") || !commonSource.includes("game-adjust-all-dates") || !commonSource.includes("game-adjust-team-search") || !commonSource.includes("game-adjust-status-filter")) {
   fail("common.js", "試合調整の日程表示切替・チーム検索・返答状況絞り込みがありません");
+}
+if (!commonSource.includes("syncFocusedOwnerFields") || !commonSource.includes("ga-focused-owner") || !commonSource.includes("thead tr:nth-child(2){display:none!important")) {
+  fail("common.js", "スマホの1日表示で担当欄・日程詳細行をコンパクトにまとめていません");
+}
+if (!gameAdjustSource.includes("ga-overview-actions") || !gameAdjustSource.includes("📎 大会資料・日程編集") || !gameAdjustSource.includes("ga-overview-action-edit")) {
+  fail("game_adjust.html", "選択中の試合カードに大会資料・編集の入口がありません");
 }
 if (!guideSource.includes("全日程を見る") || !guideSource.includes("選択日程の返答状況")) {
   fail("guide.html", "試合調整の表示切替・チーム検索方法が説明されていません");
