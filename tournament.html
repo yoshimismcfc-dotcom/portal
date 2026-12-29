@@ -2155,8 +2155,8 @@ async function exportA4Pdf(kind){
       // 行や項目の途中で切れない位置を優先する。複数列では両列の内容を考慮する。
       var sheetTop=sheet.getBoundingClientRect().top;
       var captureScale=canvas.height/Math.max(1,sheet.scrollHeight);
-      var elements=Array.from(sheet.querySelectorAll(isSchedule?"tr,.ceremony-banner,.tai-title,.tai-sub,.block-hd,.round-title":"tr,.req-title,.req-summary-title,.req-section-heading,.req-num,.req-li li"));
-      var bounds=elements.map(function(element){var rect=element.getBoundingClientRect();return {top:(rect.top-sheetTop)*captureScale,bottom:(rect.bottom-sheetTop)*captureScale};}).filter(function(rect){return rect.bottom>rect.top;});
+      var elements=Array.from(sheet.querySelectorAll(isSchedule?"tr,.ceremony-banner,.tai-title,.tai-sub,.block-hd,.round-title":"tr,.req-title,.req-summary-title,.req-section-heading,.req-section,.req-num,.req-li li"));
+      var bounds=elements.map(function(element){var rect=element.getBoundingClientRect();return {top:(rect.top-sheetTop)*captureScale,bottom:(rect.bottom-sheetTop)*captureScale};}).filter(function(rect){return rect.bottom>rect.top&&rect.bottom-rect.top<canvas.width*(285/198);});
       safePageBreaks=bounds.map(function(rect){return Math.floor(rect.bottom);}).filter(function(point){return point>0&&!bounds.some(function(rect){return rect.top+1<point&&point<rect.bottom-1;});}).sort(function(a,b){return a-b;});
 
     }finally{
