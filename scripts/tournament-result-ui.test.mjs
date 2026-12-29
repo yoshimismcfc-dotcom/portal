@@ -84,3 +84,5 @@ for(const required of [
   '#team-inputs [id^="names-"]{grid-template-columns:minmax(0,1fr)!important',
   '.ceremony-detail{grid-template-columns:minmax(0,1fr)!important'
 ]) assert.ok(html.includes(required),"試合調整連携またはスマホ幅対策が不足しています: "+required);
+
+assert.ok(html.includes('["#","チーム名","試合","勝","分","敗","得点","失点","得失差","勝点"]'),"順位表の見出しは意味が分かる表記にしてください");
