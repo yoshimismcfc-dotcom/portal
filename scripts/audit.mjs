@@ -376,6 +376,12 @@ if (!commonSource.includes("syncFocusedOwnerFields") || !commonSource.includes("
 if (!gameAdjustSource.includes("ga-overview-actions") || !gameAdjustSource.includes("📎 大会資料・日程編集") || !gameAdjustSource.includes("ga-overview-action-edit")) {
   fail("game_adjust.html", "選択中の試合カードに大会資料・編集の入口がありません");
 }
+if (!gameAdjustSource.includes('guide.open=!window.matchMedia("(max-width:760px)").matches') || !gameAdjustSource.includes(".legend{display:none!important}") || !gameAdjustSource.includes("ga-overview-mobile-status-summary")) {
+  fail("game_adjust.html", "スマホで案内・凡例・返答内訳が折りたたまれず画面が縦に伸びています");
+}
+if (!commonSource.includes("game-adjust-focus-date .game-adjust-category-label{display:none!important") || !commonSource.includes("minmax(0,1.2fr) minmax(0,1fr)") || !commonSource.includes("padding-top:4px!important;padding-bottom:4px!important")) {
+  fail("common.js", "スマホの選択日・検索欄・チーム行の縦幅を詰めていません");
+}
 if (!guideSource.includes("全日程を見る") || !guideSource.includes("選択日程の返答状況")) {
   fail("guide.html", "試合調整の表示切替・チーム検索方法が説明されていません");
 }

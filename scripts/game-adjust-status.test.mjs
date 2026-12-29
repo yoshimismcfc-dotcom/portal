@@ -58,6 +58,12 @@ for (const required of [
 ]) assert.ok(common.includes(required), "スマホの1日表示で表の列・固定見出しを整理してください: " + required);
 assert.ok(game.includes("ga-overview-actions") && game.includes("📎 大会資料・日程編集") && game.includes("ga-overview-action-edit"),
   "スマホの選択中試合カードに大会資料・日程編集の入口がありません");
+assert.ok(game.includes('guide.open=!window.matchMedia("(max-width:760px)").matches') && game.includes(".legend{display:none!important}"),
+  "スマホで使い始めた時に案内・凡例が画面を占有しないようにしてください");
+assert.ok(game.includes(".ga-overview-chips{display:none!important}") && game.includes("ga-overview-mobile-status-summary"),
+  "スマホの概要カードは内訳を折りたたみ、返答状況も確認できるようにしてください");
+assert.ok(common.includes("game-adjust-focus-date .game-adjust-category-label{display:none!important}") && common.includes("minmax(0,1.2fr) minmax(0,1fr)") && common.includes("padding-top:4px!important;padding-bottom:4px!important"),
+  "スマホの選択日・検索欄・チーム行を縦に詰めてください");
 assert.ok(game.includes("全日程の一覧にも切り替えられます。"), "全日程一覧への切替を説明してください");
 
 console.log("game adjustment guideline-sent status tests passed");

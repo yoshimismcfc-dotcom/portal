@@ -225,12 +225,15 @@
         body.game-adjust-enhanced.game-adjust-all-dates .adj-wrap{overflow:auto!important;max-height:66vh!important}
         body.game-adjust-enhanced.game-adjust-all-dates .adj-table .ga-date-column{display:table-cell!important}
         @media(max-width:760px){
-          .game-adjust-date-nav{grid-template-columns:46px minmax(0,1fr) 46px!important;gap:8px!important;padding:10px!important}
-          .game-adjust-date-controls{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+          .game-adjust-date-nav{grid-template-columns:40px minmax(0,1fr) 40px!important;gap:6px!important;padding:7px!important;margin:7px 0!important}
+          .game-adjust-date-controls{grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .game-adjust-category-label{display:none!important}
+          .game-adjust-date-nav select{margin-top:3px!important;min-height:44px!important}
           .game-adjust-date-nav .game-adjust-view-toggle{grid-column:1/-1;min-height:44px}
-          .game-adjust-team-filterbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px}
-          .game-adjust-team-filterbar label:first-child{grid-column:1/-1}
-          .game-adjust-filter-count{grid-column:1/-1;min-width:0;padding:2px 0 0;text-align:left}
+          .game-adjust-team-filterbar{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px;padding:8px;margin:7px 0 5px}
+          .game-adjust-team-filterbar label:first-child{grid-column:auto}
+          .game-adjust-team-filterbar input,.game-adjust-team-filterbar select{margin-top:3px!important;min-height:44px!important;padding:7px!important}
+          .game-adjust-filter-count{grid-column:1/-1;min-width:0;padding:0;text-align:left}
           body.game-adjust-enhanced.game-adjust-all-dates .adj-wrap{overflow-x:auto!important;overflow-y:auto!important;max-height:70vh!important}
           body.game-adjust-enhanced.game-adjust-all-dates .adj-table{width:max-content!important;min-width:100%!important;table-layout:auto!important}
           body.game-adjust-enhanced.game-adjust-all-dates .adj-table tr>:first-child{width:auto!important;min-width:118px!important}
@@ -245,8 +248,9 @@
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table tr>:first-child{width:44%!important;vertical-align:top!important}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-date-column.ga-date-active{width:56%!important}
           body.game-adjust-enhanced .adj-table .date-related-links,body.game-adjust-enhanced .adj-table .date-edit-hint{display:none!important}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner{display:grid;gap:2px;margin-top:6px;min-width:0}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner-label{color:var(--ink-3);font-size:.68rem;font-weight:800;line-height:1.2}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr:not(.tr-count):not(.tr-nokori):not(.tr-biko)>td{padding-top:4px!important;padding-bottom:4px!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner{display:grid;gap:0;margin-top:2px;min-width:0}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner-label{display:none}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner .tantou-input{width:100%!important;min-width:0!important;min-height:44px!important;padding:6px 8px!important;border:1px solid var(--line-2)!important;border-radius:8px!important;background:rgba(255,255,255,.05)!important;font-size:16px!important;text-align:left!important}
           body[data-theme="light"].game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner .tantou-input{background:#fff!important;color:#18314b!important}
           body.game-adjust-enhanced .adj-table .status-btn{min-height:44px!important}
