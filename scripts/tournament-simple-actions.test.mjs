@@ -11,8 +11,8 @@ for(const required of [
   "☁️ 対戦表を保存",
   "☁️ 保存する",
   "📄 対戦表・順位表をPDFで保存／共有",
-  "試合日程・得点・順位表をA4縦のPDFにします。",
-  "PDFの保存・共有方法を見る",
+  "要項・対戦表のPDFは、各画面のPDF作成ボタンからA4縦で作成できます。",
+  "📄 PDFの保存・共有方法",
   '<details class="secondary-actions no-print">',
   "その他の操作",
   'aria-label="対戦表と順位表をPDFで保存または共有する"'
