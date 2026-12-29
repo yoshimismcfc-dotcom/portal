@@ -257,19 +257,29 @@ function currentMapMetadata(){
     }),
   };
 }
-function courtScheduleHtml(rows,config,eventId){
+function courtScheduleHtml(rows,config,eventId,lunch){
   var columns=SMCTournamentCourts.eligibleCourtIndexes(config,eventId);
   var byTime=new Map();
   rows.forEach(function(row){
     if(!byTime.has(row.start))byTime.set(row.start,[]);
     byTime.get(row.start).push(row);
   });
-  var html='<div class="court-grid-scroll" tabindex="0" role="region" aria-label="コート別対戦表"><table class="court-grid"><thead><tr><th scope="col">開始</th>';
+  var html=columns.length>1?'<p class="no-print" style="margin:8px 0;color:#173b66;font-size:14px;font-weight:700">対戦表は左右にスライドして、すべてのコートを確認できます。</p>':'';
+  html+='<div class="court-grid-scroll" style="--court-grid-min-width:'+ (64+columns.length*152)+'px" tabindex="0" role="region" aria-label="コート別対戦表。左右にスクロールできます"><table class="court-grid"><thead><tr><th scope="col">開始</th>';
   columns.forEach(function(index){
     html+='<th scope="col">'+escapeHtml(config.names[index])+(config.allocation[index]?'<small>'+escapeHtml(courtCategory(config.allocation[index]))+'</small>':'')+'</th>';
   });
   html+='</tr></thead><tbody>';
-  byTime.forEach(function(games,time){
+  var events=(arguments[4]||[]).slice();
+  if(lunch)events.push({kind:"lunch",label:lunch.label,start:lunch.start,minutes:lunch.minutes});
+  events.sort(function(a,b){return SMCTournamentCourts.minute(a.start)-SMCTournamentCourts.minute(b.start);});
+  var eventIndex=0;
+  function appendEvent(event){
+    html+='<tr class="court-break-row"><td colspan="'+(columns.length+1)+'">'+ceremonyBanner(event.kind,event.label,event.start,event.minutes,!!event.automatic)+'</td></tr>';
+  }
+  Array.from(byTime.keys()).sort(function(a,b){return a-b;}).forEach(function(time){
+    var games=byTime.get(time);
+    while(eventIndex<events.length&&SMCTournamentCourts.minute(events[eventIndex].start)<=time)appendEvent(events[eventIndex++]);
     var start=SMCTournamentCourts.clock(time);
     html+='<tr><th scope="row">'+start+'</th>';
     columns.forEach(function(index){
@@ -293,6 +303,7 @@ function courtScheduleHtml(rows,config,eventId){
     });
     html+='</tr>';
   });
+  while(eventIndex<events.length)appendEvent(events[eventIndex++]);
   return html+'</tbody></table></div>';
 }
 
@@ -301,7 +312,7 @@ function courtRankingsHtml(blocks){
   blocks.forEach(function(block){
     var label=blocks.length>1?block.blkLabel+" ":"";
     html+='<div class="block-hd ranking-heading" data-block-index="'+block.idx+'"><span>'+escapeHtml(label)+'順位表</span><span class="ranking-help no-print">試合結果を入力すると自動更新 <span class="ranking-empty" data-block-index="'+block.idx+'">試合結果未入力</span></span></div>';
-    html+='<div class="ranking-scroll"><table class="rt"><thead><tr>'+["#","チーム名","試","勝","分","負","得","失","差","点"].map(function(heading){return '<th class="rank-th">'+heading+'</th>';}).join("")+'</tr></thead><tbody class="rank-body" data-block-index="'+block.idx+'">';
+    html+='<div class="ranking-scroll"><table class="rt"><thead><tr>'+["#","チーム名","試合","勝","分","敗","得点","失点","得失差","勝点"].map(function(heading){return '<th class="rank-th">'+heading+'</th>';}).join("")+'</tr></thead><tbody class="rank-body" data-block-index="'+block.idx+'">';
     block.teams.forEach(function(team){
       html+='<tr class="rank-row" data-team="'+esc3(team)+'"><td data-stat="rank"></td><td class="td-name">'+escapeHtml(team)+'</td>'+
         ["played","wins","draws","losses","gf","ga","gd","points"].map(function(key){return '<td data-stat="'+key+'"></td>';}).join("")+'</tr>';
@@ -465,3 +476,4 @@ function changeTournamentTeamBlocks(){
   renderMatchEditor();
   courtEditorMessage("");
 }
+

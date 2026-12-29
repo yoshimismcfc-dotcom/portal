@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import fs from "node:fs";
+import vm from "node:vm";
 
 const require=createRequire(import.meta.url);
 const G=require("../tournament-guidelines.js");
@@ -66,5 +67,27 @@ assert.match(source, /\.req-info th,\.req-info td\{[^}]*white-space:pre-wrap;ove
   "要項プレビューの基本情報を改行・折り返し表示してください");
 assert.ok(source.includes("max-inline-size:100%!important") && source.includes("grid-template-columns:minmax(0,1fr)"),
   "iPhoneの日付入力と基本情報カードを横幅内に収めてください");
+
+const preview={innerHTML:"",style:{},scrollIntoView(){}};
+const guide={style:{}};
+const fixture=G.clone(defaults);
+fixture.meta.forEach((item,i)=>{item.content=item.inputType==="date"?"2027-04-01":"架空の情報"+i});
+fixture.sections.forEach((item,i)=>{item.content="架空の本文"+i});
+fixture.sections.find(item=>item.standardKey==="fee").title="参加する費用";
+fixture.sections.find(item=>item.standardKey==="rain").visible=false;
+fixture.sections.unshift({id:"custom-fixture",title:"持ち物<script>",content:"飲み物<script>",visible:true,type:"custom"});
+const build=source.match(/function buildYoukou\(silent\)\{[\s\S]*?\n\}/)?.[0];
+assert.ok(build,"要項プレビューの生成処理が必要です");
+const ctx={SMCGuidelines:G,_guidelineState:fixture,_activeDateMeta:{},gv:()=>"架空大会",displayTournamentName:s=>s,
+ fmtDate:s=>s,guidelineLines:s=>String(s).split("\n").filter(Boolean),escapeHtml:s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;"),
+ document:{getElementById:id=>id==="youkou-preview"?preview:guide}};
+vm.runInNewContext(`(${build})`,ctx)(true);
+const output=preview.innerHTML;
+assert.match(output,/大会の要点/);
+assert.equal((output.match(/参加する費用/g)||[]).length,1,"変更した見出しを要点に一度だけ表示");
+assert.ok(!output.includes("雨天時"),"非表示項目を出さない");
+assert.ok(output.includes("持ち物&lt;script&gt;")&&output.includes("飲み物&lt;script&gt;"),"追加項目のHTMLをエスケープする");
+assert.ok(output.indexOf("持ち物&lt;script&gt;")<output.indexOf("目的"),"本文の並べ替えを維持する");
+assert.ok(output.includes('class="req-sections"'),"残りの項目を2列領域にまとめる");
 
 console.log("tournament-guidelines tests passed");

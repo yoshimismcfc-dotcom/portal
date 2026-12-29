@@ -12,7 +12,7 @@ for(const required of [
   "☁️ 変更を保存",
   "☁️ 保存する",
   "📄 対戦表・順位表をPDFで保存／共有",
-  "試合日程・得点・順位表をA4縦1枚のPDFにします。",
+  "試合日程・得点・順位表をA4縦のPDFにします。",
   "PDFの保存・共有方法を見る",
   '<details class="secondary-actions no-print">',
   "その他の操作",
@@ -23,3 +23,4 @@ assert.ok(!html.includes("☁️ 対戦表を保存・共有"),"対戦表保存�
 assert.ok(!html.includes("☁️ 変更を保存・共有"),"変更保存ボタンに不要な『共有』を表示しないでください");
 
 console.log("tournament simple actions: OK");
+
