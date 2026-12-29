@@ -118,6 +118,12 @@ const tournamentVersion = tournamentSource.match(/name=["']app-version["'][^>]*c
 if (tournamentVersion !== swVersion) {
   fail("PWA", `tournament.html のバージョンが一致しません: ${tournamentVersion || "なし"}`);
 }
+if (!tournamentSource.includes(".req-sections{display:grid;grid-template-columns:minmax(0,1fr);") || !tournamentSource.includes("function returnToYoukouEditor()") || !tournamentSource.includes("← 編集画面に戻る")) {
+  fail("tournament.html", "大会要項プレビューの縦並び表示または編集画面へ戻るボタンがありません");
+}
+if (!tournamentSource.includes('class="venue-map-panel"') || !tournamentSource.includes('class="guideline-primary-actions"') || !tournamentSource.includes('class="guideline-secondary-actions"')) {
+  fail("tournament.html", "会場案内図と要項の操作ボタンが整理されていません");
+}
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const expectedPackageVersion = swVersion ? `${swVersion.replace("-", ".")}.0` : "";
 if (packageJson.version !== expectedPackageVersion) {
