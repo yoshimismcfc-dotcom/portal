@@ -102,6 +102,10 @@ assert.match(source,/data-guideline-action="order"/,"表示順の選択で並べ
 assert.doesNotMatch(source,/bindGuidelineLongPress\s*\(/,"並べ替え方法をドラッグ操作に重ねない");
 assert.ok(source.includes("function copyYoukou(){openLineInvite();}"),"要項画面から編集できるLINE案内作成を開く");
 assert.doesNotMatch(source,/id="line-(meeting|kickoff|map|doc-url|items|deadline)"/,"LINE作成画面の重複する手入力欄を省く");
+assert.equal((source.match(/class="modal-top-return"/g)||[]).length,5,"各モーダルに戻る操作を1つだけ置く");
+assert.equal((source.match(/大会要綱・対戦表へ戻る/g)||[]).length,5,"モーダル内の戻る案内を重ねて表示しない");
+assert.equal((source.match(/id="pdf-guide"/g)||[]).length,1,"要項・対戦表共通のPDF案内を1つだけ置く");
+assert.doesNotMatch(source,/id="(?:y-guide|t-guide)"|pdf-ready-device|save-modal-explain/,"旧PDF案内と重複説明を残さない");
 assert.ok(source.includes("入力済みの項目だけを表示しています。送信前に文章を確認してください。"),"自動生成文の注意を初めての人にも伝える");
 
 const inviteSource=source.match(/function collectLineInviteData\(\)\{[\s\S]*?\n\}/)?.[0]
