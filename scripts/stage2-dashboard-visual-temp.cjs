@@ -41,6 +41,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pa
   }
   console.log(JSON.stringify({version,width,theme,diag}));if(diag.steps!==5)throw Error('５つの工程を表示できません');
   if(version==='after'&&(diag.width!==diag.scroll||diag.nav!=='none'))throw Error('表示幅または分類ナビが不正');
+  await p.evaluate(()=>window.scrollTo(0,0));await p.waitForTimeout(200);
   await p.screenshot({path:'visual-dashboard/'+version+'-'+width+'-'+theme+'.png',fullPage:true});await p.close();
  }
  await b.close();
