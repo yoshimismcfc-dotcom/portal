@@ -505,7 +505,7 @@
           dateId: cell.dataset.dateId || cell.id.replace(/^hdr-/, "") || String(index + 1),
           dateIso: cell.dataset.dateIso || "",
           dateLabel: cleanHeaderLabel(cell),
-          tournamentName: cell.querySelector(".date-tournament-name")?.textContent.replace(/^🏆\s*/, "").trim() || "",
+          tournamentName: cell.dataset.tournamentName || cell.querySelector(".date-tournament-name")?.textContent.replace(/^🏆\s*/, "").trim() || "",
           categoryLabel,
           category: categoryKey(categoryLabel)
         };
