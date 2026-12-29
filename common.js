@@ -127,17 +127,7 @@
   
     document.body.classList.add("game-adjust-enhanced");
   
-    const legend = document.querySelector(".legend");
-    if (legend) {
-      legend.innerHTML = `
-        <span class="game-adjust-legend-intro">タップで切り替え →</span>
-        <span class="game-adjust-legend-item"><span class="status-btn s-ok">OK</span><span class="game-adjust-legend-label">参加可</span></span>
-        <span class="game-adjust-legend-item"><span class="status-btn s-sent">要項送付済</span><span class="game-adjust-legend-label">参加確定・送付済み</span></span>
-        <span class="game-adjust-legend-item"><span class="status-btn s-ng">NG</span><span class="game-adjust-legend-label">不可</span></span>
-        <span class="game-adjust-legend-item"><span class="status-btn s-kakun">確認中</span><span class="game-adjust-legend-label">返答待ち</span></span>
-        <span class="game-adjust-legend-item"><span class="status-btn s-none">－</span><span class="game-adjust-legend-label">未打診</span></span>
-      `;
-    }
+    document.querySelector(".legend")?.remove();
   
     if (!document.getElementById("game-adjust-mobile-style")) {
       const style = document.createElement("style");
@@ -161,14 +151,6 @@
           body.game-adjust-enhanced .page-wrap{padding-left:10px!important;padding-right:10px!important}
           body.game-adjust-enhanced .ctrl-bar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
           body.game-adjust-enhanced .ctrl-bar > *{width:100%!important;min-width:0!important;margin:0!important;justify-content:center}
-          body.game-adjust-enhanced .legend{display:grid!important;grid-template-columns:1fr;gap:7px!important;align-items:stretch!important}
-          body.game-adjust-enhanced .legend .game-adjust-legend-intro{margin-bottom:2px;color:var(--ink-3)}
-          body.game-adjust-enhanced .legend .game-adjust-legend-item{display:grid!important;grid-template-columns:minmax(118px,1fr) minmax(90px,.8fr);align-items:center;gap:12px;width:100%}
-          body.game-adjust-enhanced .legend .game-adjust-legend-item .status-btn{width:100%!important;min-width:0!important;box-sizing:border-box}
-          body.game-adjust-enhanced .legend .game-adjust-legend-label{font-size:.78rem;color:var(--ink-3);font-weight:800;text-align:left}
-          body.game-adjust-enhanced .legend .game-adjust-legend-intro{grid-column:1/-1}
-          body.game-adjust-enhanced .legend .game-adjust-legend-item{grid-template-columns:minmax(0,1fr)!important;gap:4px!important;min-width:0!important}
-          body.game-adjust-enhanced .legend .game-adjust-legend-label{text-align:center!important;font-size:.7rem!important;line-height:1.35!important;overflow-wrap:anywhere}
           .game-adjust-date-nav{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:9px;align-items:center;margin:12px 0;padding:11px;border:2px solid rgba(35,190,235,.72);border-radius:16px;background:linear-gradient(135deg,rgba(14,118,170,.2),rgba(25,180,220,.08));box-shadow:0 6px 20px rgba(0,0,0,.2)}
           .game-adjust-date-controls{display:grid;gap:9px;min-width:0}
           .game-adjust-date-nav label{display:block;font-size:.78rem;font-weight:900;color:#73dcff;letter-spacing:.02em}
@@ -244,14 +226,20 @@
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table thead tr:nth-child(2){display:none!important}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table thead tr:first-child th{position:static!important;top:auto!important;z-index:auto!important}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table .col-fixed{position:static!important;left:auto!important;z-index:auto!important}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tr>:last-child{display:none!important}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tr>:first-child{width:44%!important;vertical-align:top!important}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-date-column.ga-date-active{width:56%!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr:not(.tr-count):not(.tr-nokori):not(.tr-biko){display:block!important;width:100%!important;margin:0 0 4px!important;border-bottom:1px solid rgba(95,155,190,.28)!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr:not(.tr-count):not(.tr-nokori):not(.tr-biko) > td:first-child{display:block!important;width:100%!important;vertical-align:top!important;padding:4px 7px!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr:not(.tr-count):not(.tr-nokori):not(.tr-biko) > td.ga-date-column{display:none!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr:not(.tr-count):not(.tr-nokori):not(.tr-biko) > td:last-child{display:none!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr[hidden]{display:none!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-team-card{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-team-head{display:flex;align-items:center;gap:6px;min-height:38px;min-width:0}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-team-name{flex:1;min-width:0;font-size:.92rem!important;line-height:1.25;overflow-wrap:anywhere}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-status{display:inline-flex;flex:0 0 auto;align-items:center}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-status .status-btn{width:auto!important;min-width:54px!important;min-height:44px!important;padding:6px 10px!important;margin:0!important;font-size:.82rem!important;line-height:1.2!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner{display:block;min-width:0;margin:0}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner .tantou-input{width:100%!important;min-width:0!important;min-height:44px!important;padding:5px 8px!important;border:1px solid var(--line-2)!important;border-radius:8px!important;background:rgba(255,255,255,.05)!important;font-size:16px!important;text-align:left!important}
           body.game-adjust-enhanced .adj-table .date-related-links,body.game-adjust-enhanced .adj-table .date-edit-hint{display:none!important}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr:not(.tr-count):not(.tr-nokori):not(.tr-biko)>td{padding-top:4px!important;padding-bottom:4px!important}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner{display:grid;gap:0;margin-top:2px;min-width:0}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner-label{display:none}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner .tantou-input{width:100%!important;min-width:0!important;min-height:44px!important;padding:6px 8px!important;border:1px solid var(--line-2)!important;border-radius:8px!important;background:rgba(255,255,255,.05)!important;font-size:16px!important;text-align:left!important}
           body[data-theme="light"].game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner .tantou-input{background:#fff!important;color:#18314b!important}
           body.game-adjust-enhanced .adj-table .status-btn{min-height:44px!important}
           body.game-adjust-enhanced .adj-table .del-team-btn,body.game-adjust-enhanced .adj-table .del-date-btn{min-width:44px!important;min-height:44px!important}
@@ -301,26 +289,61 @@
     function syncFocusedOwnerFields(){
       const focused = viewMode === "focus" && window.matchMedia("(max-width:760px)").matches;
       Array.from(table.tBodies[0]?.rows || []).forEach((row) => {
+        if (row.classList.contains("tr-count") || row.classList.contains("tr-nokori") || row.classList.contains("tr-biko")) return;
         const input = row.querySelector(".tantou-input");
         const teamCell = row.cells[0];
         const ownerCell = row.cells[row.cells.length - 1];
         if (!input || !teamCell || !ownerCell) return;
-        let ownerWrap = row.querySelector(".ga-focused-owner");
+        let card = row.querySelector(".ga-focused-team-card");
         if (focused) {
-          if (!ownerWrap) {
-            ownerWrap = document.createElement("span");
+          if (!card) {
+            card = document.createElement("div");
+            card.className = "ga-focused-team-card";
+            const head = document.createElement("div");
+            head.className = "ga-focused-team-head";
+            const teamName = document.createElement("span");
+            teamName.className = "ga-focused-team-name";
+            const statusWrap = document.createElement("span");
+            statusWrap.className = "ga-focused-status";
+            const ownerWrap = document.createElement("span");
             ownerWrap.className = "ga-focused-owner";
-            const label = document.createElement("span");
-            label.className = "ga-focused-owner-label";
-            label.setAttribute("aria-hidden", "true");
-            label.textContent = "担当者";
-            ownerWrap.appendChild(label);
-            teamCell.appendChild(ownerWrap);
+            const deleteButton = teamCell.querySelector(".del-team-btn");
+            Array.from(teamCell.childNodes).forEach((node) => {
+              if (node === deleteButton) return;
+              teamName.appendChild(node);
+            });
+            head.append(teamName, statusWrap);
+            if (deleteButton) head.appendChild(deleteButton);
+            card.append(head, ownerWrap);
+            teamCell.appendChild(card);
           }
+          const ownerWrap = card.querySelector(".ga-focused-owner");
           if (input.parentElement !== ownerWrap) ownerWrap.appendChild(input);
-        } else if (ownerWrap) {
+          const statusWrap = card.querySelector(".ga-focused-status");
+          const selectedStatus = Array.from(row.querySelectorAll("button.status-btn"))
+            .find((button) => button.dataset.did === activeDateId);
+          const movedStatus = statusWrap.querySelector("button.status-btn");
+          if (movedStatus && movedStatus !== selectedStatus) {
+            if (movedStatus.__gaOriginalCell?.isConnected) movedStatus.__gaOriginalCell.appendChild(movedStatus);
+            delete movedStatus.__gaOriginalCell;
+          }
+          if (selectedStatus && selectedStatus.parentElement !== statusWrap) {
+            selectedStatus.__gaOriginalCell ||= selectedStatus.parentElement;
+            statusWrap.appendChild(selectedStatus);
+          }
+        } else if (card) {
+          const movedStatus = card.querySelector(".ga-focused-status button.status-btn");
+          if (movedStatus && movedStatus.__gaOriginalCell?.isConnected) movedStatus.__gaOriginalCell.appendChild(movedStatus);
+          if (movedStatus) delete movedStatus.__gaOriginalCell;
+          const ownerWrap = card.querySelector(".ga-focused-owner");
           if (input.parentElement !== ownerCell) ownerCell.appendChild(input);
-          ownerWrap.remove();
+          ownerWrap?.remove();
+          const head = card.querySelector(".ga-focused-team-head");
+          const teamName = card.querySelector(".ga-focused-team-name");
+          const deleteButton = head?.querySelector(".del-team-btn");
+          if (teamName) while (teamName.firstChild) teamCell.insertBefore(teamName.firstChild, card);
+          if (deleteButton) teamCell.insertBefore(deleteButton, card);
+          card.remove();
         }
       });
     }
@@ -345,7 +368,8 @@
         nameCell?.querySelectorAll("button,.ga-focused-owner").forEach((node) => node.remove());
         const name = String(nameCell?.textContent || "").replace(/🗑/g, "").normalize("NFKC").toLocaleLowerCase("ja");
         const owner = String(row.querySelector(".tantou-input")?.value || "").normalize("NFKC").toLocaleLowerCase("ja");
-        const current = row.children[activeDateIndex]?.querySelector("button.status-btn")?.textContent.trim() || "－";
+        const current = Array.from(row.querySelectorAll("button.status-btn"))
+          .find((button) => button.dataset.did === activeDateId)?.textContent.trim() || "－";
         const matchesTerm = !term || name.includes(term) || owner.includes(term);
         const matchesStatus = status === "all" || current === status;
         row.hidden = !(matchesTerm && matchesStatus);
@@ -393,9 +417,19 @@
     }
 
     function optionDateLabel(entry) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.dateIso || "")) return entry.dateLabel;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.dateIso || "")) {
+        if (/吉見フェスティバル/.test(entry.tournamentName || "")) {
+          const festivalDate = entry.dateLabel.match(/^\d{1,2}\s*\/\s*\d{1,2}\s*(（[^）]+）|\([^)]*\))?/);
+          return festivalDate?.[0] || entry.dateLabel;
+        }
+        return entry.dateLabel;
+      }
       const parts = entry.dateIso.split("-");
       const suffix = entry.dateLabel.replace(/^\d{1,2}\s*\/\s*\d{1,2}/, "").trim();
+      if (/吉見フェスティバル/.test(entry.tournamentName || "")) {
+        const weekday = entry.dateLabel.match(/^\d{1,2}\s*\/\s*\d{1,2}\s*(（[^）]+）|\([^)]*\))?/);
+        return parts[0] + "/" + Number(parts[1]) + "/" + Number(parts[2]) + (weekday?.[1] || "");
+      }
       return parts[0] + "/" + Number(parts[1]) + "/" + Number(parts[2]) + (suffix ? " " + suffix : "");
     }
 
@@ -429,7 +463,7 @@
       const cell = row?.children?.[0];
       if (!cell) return "";
       const copy = cell.cloneNode(true);
-      copy.querySelectorAll("button,.ga-focused-owner").forEach((button) => button.remove());
+      copy.querySelectorAll("button,.ga-focused-owner,.ga-focused-status").forEach((button) => button.remove());
       return copy.textContent.replace(/\s+/g, " ").trim();
     }
 
@@ -447,8 +481,8 @@
       const statusOrder = { "要項送付済": 0, "OK": 1, "確認中": 2, "－": 3, "NG": 4 };
       const nameCollator = new Intl.Collator("ja", { numeric: true, sensitivity: "base", ignorePunctuation: true });
       const sorted = rows.slice().sort((rowA, rowB) => {
-        const statusA = rowA.children[activeDateIndex]?.querySelector("button.status-btn")?.textContent.trim() || "－";
-        const statusB = rowB.children[activeDateIndex]?.querySelector("button.status-btn")?.textContent.trim() || "－";
+        const statusA = Array.from(rowA.querySelectorAll("button.status-btn")).find((button) => button.dataset.did === activeDateId)?.textContent.trim() || "－";
+        const statusB = Array.from(rowB.querySelectorAll("button.status-btn")).find((button) => button.dataset.did === activeDateId)?.textContent.trim() || "－";
         const statusDifference = (statusOrder[statusA] ?? 3) - (statusOrder[statusB] ?? 3);
         if (statusDifference) return statusDifference;
         return nameCollator.compare(teamReadingForSort(rowA), teamReadingForSort(rowB));
@@ -471,6 +505,7 @@
           dateId: cell.dataset.dateId || cell.id.replace(/^hdr-/, "") || String(index + 1),
           dateIso: cell.dataset.dateIso || "",
           dateLabel: cleanHeaderLabel(cell),
+          tournamentName: cell.querySelector(".date-tournament-name")?.textContent.replace(/^🏆\s*/, "").trim() || "",
           categoryLabel,
           category: categoryKey(categoryLabel)
         };
