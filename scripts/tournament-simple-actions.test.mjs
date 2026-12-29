@@ -9,7 +9,6 @@ for(const required of [
   "⚽ 対戦表を自動作成",
   "参加チームから試合順を自動で作ります。",
   "☁️ 対戦表を保存",
-  "☁️ 変更を保存",
   "☁️ 保存する",
   "📄 対戦表・順位表をPDFで保存／共有",
   "試合日程・得点・順位表をA4縦のPDFにします。",
@@ -19,6 +18,8 @@ for(const required of [
   'aria-label="対戦表と順位表をPDFで保存または共有する"'
 ]) assert.ok(html.includes(required),`シンプルな大会操作UIの要件が不足しています: ${required}`);
 
+assert.ok(html.includes("⚽ 試合一覧"),"試合操作は一覧へ集約する");
+assert.ok(!html.includes("☁️ 変更を保存"),"試合編集欄の重複した保存ボタンを表示しない");
 assert.ok(!html.includes("☁️ 対戦表を保存・共有"),"対戦表保存ボタンに不要な『共有』を表示しないでください");
 assert.ok(!html.includes("☁️ 変更を保存・共有"),"変更保存ボタンに不要な『共有』を表示しないでください");
 
