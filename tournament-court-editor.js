@@ -264,7 +264,8 @@ function courtScheduleHtml(rows,config,eventId,lunch){
     if(!byTime.has(row.start))byTime.set(row.start,[]);
     byTime.get(row.start).push(row);
   });
-  var html='<div class="court-grid-scroll" tabindex="0" role="region" aria-label="コート別対戦表"><table class="court-grid"><thead><tr><th scope="col">開始</th>';
+  var html=columns.length>1?'<p class="no-print" style="margin:8px 0;color:#173b66;font-size:14px;font-weight:700">対戦表は左右にスライドして、すべてのコートを確認できます。</p>':'';
+  html+='<div class="court-grid-scroll" tabindex="0" role="region" aria-label="コート別対戦表。左右にスクロールできます"><table class="court-grid"><thead><tr><th scope="col">開始</th>';
   columns.forEach(function(index){
     html+='<th scope="col">'+escapeHtml(config.names[index])+(config.allocation[index]?'<small>'+escapeHtml(courtCategory(config.allocation[index]))+'</small>':'')+'</th>';
   });
