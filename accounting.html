@@ -144,6 +144,7 @@
 /* ライトモードで文字と背景の明度差を確保 */
 body[data-theme="light"] .accounting-date-status{color:#126337!important}
 </style>
+<style>body[data-theme="light"] .input-note,body[data-theme="light"] .accounting-help-note{color:#654000!important}</style>
 </head>
 <body>
 <header class="site-header"></header>
@@ -279,7 +280,7 @@ body[data-theme="light"] .accounting-date-status{color:#126337!important}
           <button class="btn btn-outline btn-sm" onclick="downloadAnnualCsv()">📥 CSV</button>
         </div>
       </div>
-      <div style="background:rgba(255,204,0,.1);border:1px solid rgba(255,204,0,.28);border-radius:var(--r8);padding:10px 12px;font-size:.8rem;color:#ffe58a;line-height:1.7;margin-bottom:10px">
+      <div class="accounting-help-note" style="background:rgba(255,204,0,.1);border:1px solid rgba(255,204,0,.28);border-radius:var(--r8);padding:10px 12px;font-size:.8rem;color:#ffe58a;line-height:1.7;margin-bottom:10px">
         💡 「入力」タブでデータを入力・保存後、年度を選んで「💾 保存」を押してください。
       </div>
       <button class="btn btn-primary" onclick="saveAsAnnual()" style="width:100%;margin-bottom:6px">💾 現在のデータをこの年度として保存</button>
