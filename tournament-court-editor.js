@@ -301,7 +301,7 @@ function courtRankingsHtml(blocks){
   blocks.forEach(function(block){
     var label=blocks.length>1?block.blkLabel+" ":"";
     html+='<div class="block-hd ranking-heading" data-block-index="'+block.idx+'"><span>'+escapeHtml(label)+'順位表</span><span class="ranking-help no-print">試合結果を入力すると自動更新 <span class="ranking-empty" data-block-index="'+block.idx+'">試合結果未入力</span></span></div>';
-    html+='<div class="ranking-scroll"><table class="rt"><thead><tr>'+["#","チーム名","試","勝","分","負","得","失","差","点"].map(function(heading){return '<th class="rank-th">'+heading+'</th>';}).join("")+'</tr></thead><tbody class="rank-body" data-block-index="'+block.idx+'">';
+    html+='<div class="ranking-scroll"><table class="rt"><thead><tr>'+["#","チーム名","試合","勝","分","敗","得点","失点","得失差","勝点"].map(function(heading){return '<th class="rank-th">'+heading+'</th>';}).join("")+'</tr></thead><tbody class="rank-body" data-block-index="'+block.idx+'">';
     block.teams.forEach(function(team){
       html+='<tr class="rank-row" data-team="'+esc3(team)+'"><td data-stat="rank"></td><td class="td-name">'+escapeHtml(team)+'</td>'+
         ["played","wins","draws","losses","gf","ga","gd","points"].map(function(key){return '<td data-stat="'+key+'"></td>';}).join("")+'</tr>';
