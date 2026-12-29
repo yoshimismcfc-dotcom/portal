@@ -1692,10 +1692,10 @@ function buildTaisen(forceNew,stayHere){
   h+='<div class="result-entry-help no-print" id="score-entry" tabindex="-1"><div class="result-entry-copy"><strong class="result-entry-title">⚽ ここに試合結果を入力してください</strong><span class="result-entry-text">試合終了後、各試合の黄色い「得点」欄へ数字を入力してください。入力は自動保存され、順位表・総当たり表へ自動反映されます。</span><span class="result-example">入力例：2 － 1</span></div><div class="result-entry-actions"><span class="rank-update-feedback" role="status" aria-live="polite"></span><span class="result-save-status">得点未入力</span><button class="score-share-mini" type="button" onclick="copyScoreEntryLineMessage()">📲 入力URLをLINE用にコピー</button><button class="rank-jump-button" type="button" onclick="scrollToTournamentRankings()">順位表を見る ↓</button></div><div class="result-rank-note">↓ 入力結果は下の順位表へ自動反映されます。入力後はこの画面を閉じてOKです。</div></div>';
 
   if(tournamentCourtIssues.length)h+='<p class="court-conflicts" role="status">'+escapeHtml(tournamentCourtIssues.join("\n"))+'</p>';
-  if(data["lunch-enable"]&&data["lunch-start"]){
-    h+=ceremonyBanner("lunch",gv("lunch-label")||"🍱 昼食休憩",data["lunch-start"],+gv("lunch-min")||60,false);
-  }
-  h+=courtScheduleHtml(planned.rows,config,eventId);
+  var lunch=data["lunch-enable"]&&data["lunch-start"]?{
+    label:gv("lunch-label")||"🍱 昼食休憩",start:data["lunch-start"],minutes:+gv("lunch-min")||60
+  }:null;
+  h+=courtScheduleHtml(planned.rows,config,eventId,lunch);
   if(data["closing-enable"])h+=ceremonyBanner("closing","🏆 閉会式",displayedClosingTime,+gv("closing-min")||20,!gv("closing-start"));
   h+=courtRankingsHtml(blocks);
 
