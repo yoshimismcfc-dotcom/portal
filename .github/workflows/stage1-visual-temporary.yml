@@ -15,7 +15,6 @@ jobs:
           node-version: 22
       - run: mkdir -p /tmp/smc-before && git archive origin/main | tar -x -C /tmp/smc-before
       - run: npm install --no-save --no-package-lock playwright html2canvas@1.4.1 jspdf@2.5.2
-      - run: npx playwright install --with-deps chromium
       - run: node scripts/stage1-visual-temporary.cjs
       - uses: actions/upload-artifact@v4
         if: always()
