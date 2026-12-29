@@ -11,7 +11,6 @@ for (const required of [
   'var CYCLE = ["－","OK","要項送付済","NG","確認中"]',
   '"要項送付済":"s-sent"',
   'function isParticipatingStatus(status){return status==="OK"||status==="要項送付済";}',
-  'class="status-btn s-sent">要項送付済</span>参加確定・送付済み',
   'ga-chip ga-chip-sent',
   'statuses={"OK":0,"要項送付済":0,"NG":0,"確認中":0,"－":0}',
   '要項送付済：" + sent.map',
@@ -25,7 +24,8 @@ assert.match(game, /function renderTable\(\)\s*\{[\s\S]*?SMCEventLinks\.sortDate
   "日程一覧は開催予定を先に、終了分を新しい順に表示してください");
 assert.match(game, /function copyAdjList\(\)\s*\{[\s\S]*?SMCEventLinks\.sortDates\(data\.dates\)[\s\S]*?dates\.forEach/,
   "LINE共有の日程順も画面とそろえてください");
-assert.match(common, /status-btn s-sent">要項送付済/);
+assert.ok(common.includes('document.querySelector(".legend")?.remove();'), "試合調整画面から長いステータス凡例を外してください");
+assert.ok(!common.includes("game-adjust-legend-item"), "縦幅を使うステータス凡例を再表示しないでください");
 assert.match(common, /"要項送付済": 0, "OK": 1, "確認中": 2, "－": 3, "NG": 4/);
 assert.match(common, /status-btn\.s-sent/);
 assert.match(game, /announceGameAdjustDataRendered\(meta\)/,
@@ -53,6 +53,8 @@ for (const required of [
 for (const required of [
   "function syncFocusedOwnerFields()",
   ".ga-focused-owner .tantou-input",
+  ".ga-focused-team-card",
+  ".ga-focused-status",
   "thead tr:nth-child(2){display:none!important}",
   "thead tr:first-child th{position:static!important"
 ]) assert.ok(common.includes(required), "スマホの1日表示で表の列・固定見出しを整理してください: " + required);
@@ -62,8 +64,10 @@ assert.ok(game.includes('guide.open=!window.matchMedia("(max-width:760px)").matc
   "スマホで使い始めた時に案内・凡例が画面を占有しないようにしてください");
 assert.ok(game.includes(".ga-overview-chips{display:none!important}") && game.includes("ga-overview-mobile-status-summary"),
   "スマホの概要カードは内訳を折りたたみ、返答状況も確認できるようにしてください");
-assert.ok(common.includes("game-adjust-focus-date .game-adjust-category-label{display:none!important}") && common.includes("minmax(0,1.2fr) minmax(0,1fr)") && common.includes("padding-top:4px!important;padding-bottom:4px!important"),
-  "スマホの選択日・検索欄・チーム行を縦に詰めてください");
+assert.ok(common.includes("game-adjust-focus-date .game-adjust-category-label{display:none!important}") && common.includes("minmax(0,1.2fr) minmax(0,1fr)") && common.includes("ga-focused-team-card") && common.includes("tbody tr[hidden]{display:none!important"),
+  "スマホの選択日・検索欄・チーム一覧を一列に詰めてください");
+assert.ok(common.includes("吉見フェスティバル") && common.includes("tournamentName: cell.querySelector"), "吉見フェスティバルの日程表示をカテゴリー中心に短縮してください");
+assert.ok(game.includes("/吉見フェスティバル/.test(tournamentName)") && game.includes("/吉見フェスティバル/.test(d.tournamentName)"), "吉見フェスティバルの概要・見出しをカテゴリー中心にしてください");
 assert.ok(game.includes("全日程の一覧にも切り替えられます。"), "全日程一覧への切替を説明してください");
 
 console.log("game adjustment guideline-sent status tests passed");
