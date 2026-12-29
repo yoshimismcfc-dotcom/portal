@@ -66,7 +66,8 @@ assert.ok(game.includes(".ga-overview-chips{display:none!important}") && game.in
   "スマホの概要カードは内訳を折りたたみ、返答状況も確認できるようにしてください");
 assert.ok(common.includes("game-adjust-focus-date .game-adjust-category-label{display:none!important}") && common.includes("minmax(0,1.2fr) minmax(0,1fr)") && common.includes("ga-focused-team-card") && common.includes("tbody tr[hidden]{display:none!important"),
   "スマホの選択日・検索欄・チーム一覧を一列に詰めてください");
-assert.ok(common.includes("吉見フェスティバル") && common.includes("tournamentName: cell.querySelector"), "吉見フェスティバルの日程表示をカテゴリー中心に短縮してください");
+assert.ok(common.includes("吉見フェスティバル") && common.includes("tournamentName: cell.dataset.tournamentName"), "吉見フェスティバルの日程表示をカテゴリー中心に短縮してください");
+assert.ok(game.includes("data-tournament-name='") && game.includes("header.dataset.tournamentName"), "元の大会名を表示用カテゴリーとは別に判定できるようにしてください");
 assert.ok(game.includes("/吉見フェスティバル/.test(tournamentName)") && game.includes("/吉見フェスティバル/.test(d.tournamentName)"), "吉見フェスティバルの概要・見出しをカテゴリー中心にしてください");
 assert.ok(game.includes("全日程の一覧にも切り替えられます。"), "全日程一覧への切替を説明してください");
 
