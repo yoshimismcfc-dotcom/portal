@@ -1,0 +1,26 @@
+name: Stage 3 lunch visual check
+on:
+  push:
+    branches: [codex/stage3-lunch-visual]
+permissions:
+  contents: read
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: mkdir -p /tmp/stage3-before && git archive origin/main | tar -x -C /tmp/stage3-before
+      - run: npm install --no-save --no-package-lock playwright @fontsource/noto-sans-jp
+      - run: node scripts/stage3-lunch-visual-temp.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage3-lunch-visual
+          path: visual-lunch/
+          retention-days: 1
