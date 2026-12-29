@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import {fileURLToPath} from "node:url";
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
@@ -86,3 +87,24 @@ for(const required of [
 ]) assert.ok(html.includes(required),"試合調整連携またはスマホ幅対策が不足しています: "+required);
 
 assert.ok(html.includes('["#","チーム名","試合","勝","分","敗","得点","失点","得失差","勝点"]'),"順位表の見出しは意味が分かる表記にしてください");
+
+// 昼食は実際の時刻に従って試合の前・間・後に配置し、得点欄も残す。
+const scheduleSource=html.match(/function courtScheduleHtml\(rows,config,eventId,lunch\)\{[\s\S]*?\n\}/)?.[0];
+assert.ok(scheduleSource,"コート別対戦表の生成処理が必要です");
+const context={
+  SMCTournamentCourts:{eligibleCourtIndexes:()=>[0,1],minute:s=>Number(s.slice(0,2))*60+Number(s.slice(3)),clock:m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")},
+  escapeHtml:s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;"),
+  esc3:s=>String(s||""),courtCategory:s=>s,
+  ceremonyBanner:(_kind,label,start)=>`<div>${label} ${start}</div>`,
+  matchResultKey:()=>"result",manualMatchResultKey:()=>"manual",storedMatchResult:()=>({}),scoreInputHtml:()=>'<input class="score-input">'
+};
+const render=vm.runInNewContext(`(${scheduleSource})`,context);
+const config={names:["架空Aコート","架空Bコート"],allocation:["",""]};
+const rows=[{start:780,courtIndex:0,home:"架空C",away:"架空D",kind:"league"},{start:600,courtIndex:0,home:"架空A",away:"架空B",kind:"league"}];
+for(const [at,expected] of [["09:00",["昼食","10:00","13:00"]],["12:00",["10:00","昼食","13:00"]],["14:00",["10:00","13:00","昼食"]]]){
+  const result=render(rows,config,"",{label:"昼食",start:at,minutes:60});
+  assert.ok(result.indexOf(expected[0])<result.indexOf(expected[1])&&result.indexOf(expected[1])<result.indexOf(expected[2]),`昼食 ${at} の時刻順`);
+  assert.equal((result.match(/court-break-row/g)||[]).length,1);
+  assert.equal((result.match(/class="score-input"/g)||[]).length,4);
+}
+assert.ok(!render(rows,config,"",null).includes("court-break-row"),"昼食なしの場合は昼食行を出さない");
