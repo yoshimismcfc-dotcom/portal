@@ -1,0 +1,23 @@
+name: Stage 2 dashboard verification
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: mkdir -p /tmp/smc-stage2-before && git archive origin/main | tar -x -C /tmp/smc-stage2-before
+      - run: npm install --no-save --no-package-lock playwright
+      - run: node scripts/stage2-dashboard-visual-temp.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage2-dashboard-visuals
+          path: visual-dashboard/
