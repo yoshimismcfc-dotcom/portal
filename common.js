@@ -238,6 +238,19 @@
           body.game-adjust-enhanced.game-adjust-all-dates .adj-table .ga-date-column{min-width:118px!important}
           body.game-adjust-enhanced.game-adjust-all-dates .adj-table .tr-count,body.game-adjust-enhanced.game-adjust-all-dates .adj-table .tr-nokori{display:table-row!important}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-date-column.ga-date-active{width:43%!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table thead tr:nth-child(2){display:none!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table thead tr:first-child th{position:static!important;top:auto!important;z-index:auto!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .col-fixed{position:static!important;left:auto!important;z-index:auto!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tr>:last-child{display:none!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table tr>:first-child{width:44%!important;vertical-align:top!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-date-column.ga-date-active{width:56%!important}
+          body.game-adjust-enhanced .adj-table .date-related-links,body.game-adjust-enhanced .adj-table .date-edit-hint{display:none!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner{display:grid;gap:2px;margin-top:6px;min-width:0}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner-label{color:var(--ink-3);font-size:.68rem;font-weight:800;line-height:1.2}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner .tantou-input{width:100%!important;min-width:0!important;min-height:44px!important;padding:6px 8px!important;border:1px solid var(--line-2)!important;border-radius:8px!important;background:rgba(255,255,255,.05)!important;font-size:16px!important;text-align:left!important}
+          body[data-theme="light"].game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner .tantou-input{background:#fff!important;color:#18314b!important}
+          body.game-adjust-enhanced .adj-table .status-btn{min-height:44px!important}
+          body.game-adjust-enhanced .adj-table .del-team-btn,body.game-adjust-enhanced .adj-table .del-date-btn{min-width:44px!important;min-height:44px!important}
         }
         @media print{
           .game-adjust-date-nav,.game-adjust-team-filterbar,.game-adjust-overview{display:none!important}
@@ -281,10 +294,38 @@
     const statusFilter = teamFilterBar.querySelector(".game-adjust-status-filter");
     const filterCount = teamFilterBar.querySelector(".game-adjust-filter-count");
 
+    function syncFocusedOwnerFields(){
+      const focused = viewMode === "focus" && window.matchMedia("(max-width:760px)").matches;
+      Array.from(table.tBodies[0]?.rows || []).forEach((row) => {
+        const input = row.querySelector(".tantou-input");
+        const teamCell = row.cells[0];
+        const ownerCell = row.cells[row.cells.length - 1];
+        if (!input || !teamCell || !ownerCell) return;
+        let ownerWrap = row.querySelector(".ga-focused-owner");
+        if (focused) {
+          if (!ownerWrap) {
+            ownerWrap = document.createElement("span");
+            ownerWrap.className = "ga-focused-owner";
+            const label = document.createElement("span");
+            label.className = "ga-focused-owner-label";
+            label.setAttribute("aria-hidden", "true");
+            label.textContent = "担当者";
+            ownerWrap.appendChild(label);
+            teamCell.appendChild(ownerWrap);
+          }
+          if (input.parentElement !== ownerWrap) ownerWrap.appendChild(input);
+        } else if (ownerWrap) {
+          if (input.parentElement !== ownerCell) ownerCell.appendChild(input);
+          ownerWrap.remove();
+        }
+      });
+    }
+
     function updateViewMode(){
       const allDates = viewMode === "all";
       document.body.classList.toggle("game-adjust-focus-date", !allDates);
       document.body.classList.toggle("game-adjust-all-dates", allDates);
+      syncFocusedOwnerFields();
       viewButton.setAttribute("aria-pressed", String(allDates));
       viewButton.textContent = allDates ? "🎯 1日ずつ調整" : "📋 全日程を見る";
       viewButton.title = allDates ? "選択日程だけを大きく表示" : "すべての日程を横並びで確認";
@@ -296,7 +337,9 @@
       const rows = Array.from(table.tBodies[0]?.rows || []).filter((row) => row.querySelector("button.status-btn"));
       let visible = 0;
       rows.forEach((row) => {
-        const name = String(row.children[0]?.textContent || "").replace(/🗑/g, "").normalize("NFKC").toLocaleLowerCase("ja");
+        const nameCell = row.children[0]?.cloneNode(true);
+        nameCell?.querySelectorAll("button,.ga-focused-owner").forEach((node) => node.remove());
+        const name = String(nameCell?.textContent || "").replace(/🗑/g, "").normalize("NFKC").toLocaleLowerCase("ja");
         const owner = String(row.querySelector(".tantou-input")?.value || "").normalize("NFKC").toLocaleLowerCase("ja");
         const current = row.children[activeDateIndex]?.querySelector("button.status-btn")?.textContent.trim() || "－";
         const matchesTerm = !term || name.includes(term) || owner.includes(term);
@@ -382,7 +425,7 @@
       const cell = row?.children?.[0];
       if (!cell) return "";
       const copy = cell.cloneNode(true);
-      copy.querySelectorAll("button").forEach((button) => button.remove());
+      copy.querySelectorAll("button,.ga-focused-owner").forEach((button) => button.remove());
       return copy.textContent.replace(/\s+/g, " ").trim();
     }
 
@@ -552,6 +595,9 @@
     });
     teamSearch.addEventListener("input", applyTeamFilters);
     statusFilter.addEventListener("change", applyTeamFilters);
+    const mobileLayout = window.matchMedia("(max-width:760px)");
+    if (mobileLayout.addEventListener) mobileLayout.addEventListener("change", syncDateColumns);
+    else if (mobileLayout.addListener) mobileLayout.addListener(syncDateColumns);
     nav.querySelectorAll("button[data-move]").forEach((button) => {
       button.addEventListener("click", () => {
         pendingTeamSort = true;
