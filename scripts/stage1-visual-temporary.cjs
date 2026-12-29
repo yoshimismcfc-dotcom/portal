@@ -11,7 +11,8 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
    await page.evaluate(()=>{document.getElementById('y-title').value='架空チーム大会';_guidelineState.meta.forEach((x,i)=>{if(x.inputType!=='date')x.content='架空の会場・受付 '+i});_guidelineState.sections.forEach((x,i)=>{x.content=['架空の内容です。','確認用の文章 '+i].join(String.fromCharCode(10))});buildYoukou(true);});
    await page.locator('#youkou-preview').screenshot({path:out+'/'+variant+'-'+width+'-'+theme+'-youkou.png'});
    await page.evaluate(()=>{document.getElementById('doc-youkou').classList.remove('active');document.getElementById('doc-taisen').classList.add('active');document.querySelectorAll('[id^="t-"]').forEach(e=>{if(/^t-[0-9]+-[0-9]+$/.test(e.id))e.value='架空チーム'+e.id.slice(2)});document.getElementById('t-title').value='架空チーム大会';buildTaisen(true,true);});
-   await page.locator('#taisen-preview').screenshot({path:out+'/'+variant+'-'+width+'-'+theme+'-taisen.png'});\n   if(variant==='after'){const dims=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));console.log('layout '+JSON.stringify({width,theme,dims}));if(dims.scroll>dims.width)throw Error('横はみ出し '+JSON.stringify(dims));}
+   await page.locator('#taisen-preview').screenshot({path:out+'/'+variant+'-'+width+'-'+theme+'-taisen.png'});
+   if(variant==='after'){const dims=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));console.log('layout '+JSON.stringify({width,theme,dims}));if(dims.scroll>dims.width)throw Error('横はみ出し '+JSON.stringify(dims));}
    if(width===1280&&theme==='dark'){
     await page.evaluate(async()=>{await exportA4Pdf('taisen')});
     let result=await page.evaluate(async()=>{let r=await fetch(document.getElementById('pdf-download-link').href);let a=new Uint8Array(await r.arrayBuffer());let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)});
