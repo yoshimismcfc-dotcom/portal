@@ -88,6 +88,8 @@ assert.equal((output.match(/参加する費用/g)||[]).length,1,"変更した見
 assert.ok(!output.includes("雨天時"),"非表示項目を出さない");
 assert.ok(output.includes("持ち物&lt;script&gt;")&&output.includes("飲み物&lt;script&gt;"),"追加項目のHTMLをエスケープする");
 assert.ok(output.indexOf("持ち物&lt;script&gt;")<output.indexOf("目的"),"本文の並べ替えを維持する");
-assert.ok(output.includes('class="req-sections"'),"残りの項目を2列領域にまとめる");
+assert.ok(output.includes('class="req-sections"'),"本文を縦並び領域にまとめる");
+assert.equal((output.match(/<table class="req-info"><tbody>([\s\S]*?)<\/tbody>/)?.[1]?.match(/<tr>/g)||[]).length,6,"大会の要点を項目ごとに上から1行ずつ表示");
+assert.ok(source.includes(".req-info th{width:24%")&&source.includes(".req-info td{width:76%"),"概要の見出しと内容を縦一列で読みやすく配置");
 
 console.log("tournament-guidelines tests passed");
