@@ -2314,7 +2314,8 @@ function enhanceCalendarUpcomingAgenda() {
   };
   if(typeof dbListen==="function"){
     dbListen("alert_settings",function(value){
-      if(value&&value.schedules)cfg=value;
+      if(value===null)cfg=DEFAULT_CFG;
+      else if(value&&value.schedules)cfg=value;
       else{try{var local=localStorage.getItem(ALERT_KEY);cfg=local?JSON.parse(local)||DEFAULT_CFG:DEFAULT_CFG;}
       catch(e){console.warn("auto alert settings error:",e);}}
       scheduleCheck();
