@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
  const lib=process.cwd(),out=path.join(lib,'visual-output');fs.mkdirSync(out,{recursive:true});
  for(const variant of ['before','after']){
   const root=variant==='before'?'/tmp/smc-before':lib;
