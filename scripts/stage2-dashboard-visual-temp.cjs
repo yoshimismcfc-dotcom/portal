@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pa
 (async()=>{
  const b=await chromium.launch({headless:true,executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
  const root=process.cwd();fs.mkdirSync('visual-dashboard',{recursive:true});
- const stub=`window.escapeHtml=function(v){var d=document.createElement("div");d.textContent=String(v??"");return d.innerHTML.replace(/"/g,"&quot;").replace(/'/g,"&#39;")};window.dbListen=function(k,cb,key,fallback){var x={"game_adjust":{dates:[{id:"demo",dateIso:"2027-05-23",tournamentName:"架空サッカー大会",cat:"U12",target:4}],teams:[]},"duty_match":[],"tournament_saves":{},"tournament_match_results":{},"accounting":{tournaments:[]}};cb(Object.prototype.hasOwnProperty.call(x,k)?x[k]:fallback)};window.dbSave=function(){throw Error("保存禁止")};window.dbLoad=function(k,cb,fallback){cb(fallback)};`;
+ const stub=`window.escapeHtml=function(v){var d=document.createElement("div");d.textContent=String(v??"");return d.innerHTML.replace(/"/g,"&quot;").replace(/'/g,"&#39;")};window.dbListen=function(k,cb,key,fallback){var x={"game_adjust":{dates:[{id:"demo",dateIso:"2027-05-23",tournamentName:"架空サッカー大会",cat:"U12",target:4},{id:"demo2",dateIso:"2027-06-13",tournamentName:"架空カップ",cat:"U9",target:3}],teams:[]},"duty_match":[],"tournament_saves":{},"tournament_match_results":{},"accounting":{tournaments:[]}};cb(Object.prototype.hasOwnProperty.call(x,k)?x[k]:fallback)};window.dbSave=function(){throw Error("保存禁止")};window.dbLoad=function(k,cb,fallback){cb(fallback)};`;
  for(const version of ['before','after'])for(const width of [375,1280])for(const theme of ['dark','light']){
   const p=await b.newPage({viewport:{width,height:900}});
   p.on('pageerror',e=>console.error('PAGEERROR',e.message));
@@ -28,6 +28,16 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pa
       return [...root.querySelectorAll('*')].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>{let chain=[],n=e,gradient=false;while(n){let c=getComputedStyle(n);chain.unshift(parse(c.backgroundColor));if(c.backgroundImage!=='none')gradient=true;if(parse(c.backgroundColor)[3]>=1)break;n=n.parentElement}let bg=chain.reduce((a,c)=>mix(c,a),[255,255,255]);let fg=mix(parse(getComputedStyle(e).color),bg),a=lum(fg),b=lum(bg);return {text:e.textContent.trim().slice(0,35),ratio:Math.round((Math.max(a,b)+.05)/(Math.min(a,b)+.05)*100)/100,gradient,color:getComputedStyle(e).color,bg:bg.map(Math.round)}})
     });console.log('LOW_CONTRAST '+JSON.stringify({theme,checked:checks.filter(x=>!x.gradient).length,untested:checks.filter(x=>x.gradient),checks:checks.filter(x=>x.ratio<4.5&&!x.gradient)}));}
 
+  }
+  if(version==='after'&&width===375&&theme==='dark'){
+   const hrefs=await p.locator('.coach-flow-step').evaluateAll(es=>es.map(e=>e.getAttribute('href')));
+   if(hrefs.length!==5||!hrefs[0].startsWith('game_adjust.html?')||!hrefs[1].startsWith('duty_match.html?')||!hrefs[2].startsWith('tournament.html?')||!hrefs[4].startsWith('accounting.html?'))throw Error('工程リンクの接続先が不正');
+   await p.locator('#coach-event-select').selectOption('demo2');if(!(await p.locator('#coach-event-select').inputValue()).includes('demo2'))throw Error('大会を切り替えられません');
+   await p.locator('#coach-event-select').selectOption('demo');
+   await p.locator('[data-coach-edit-event]').click();if(!(await p.locator('#coach-event-edit-modal').evaluate(e=>e.classList.contains('open'))))throw Error('大会編集が開きません');await p.locator('#coach-event-edit-cancel').click();
+   await p.locator('[data-coach-add-event]').first().click();if(!(await p.locator('#coach-event-add-modal').evaluate(e=>e.classList.contains('open'))))throw Error('大会追加が開きません');await p.locator('#coach-event-add-cancel').click();
+   await p.locator('[data-coach-manage-events]').click();if(!(await p.locator('#coach-event-manage-modal').evaluate(e=>e.classList.contains('open'))))throw Error('大会整理が開きません');await p.locator('#coach-event-manage-return').click();
+   console.log('INTERACTION PASS '+JSON.stringify(hrefs));
   }
   console.log(JSON.stringify({version,width,theme,diag}));if(diag.steps!==5)throw Error('５つの工程を表示できません');
   if(version==='after'&&(diag.width!==diag.scroll||diag.nav!=='none'))throw Error('表示幅または分類ナビが不正');
