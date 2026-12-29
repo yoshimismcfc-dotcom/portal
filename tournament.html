@@ -2156,6 +2156,21 @@ async function exportA4Pdf(kind){
       // 行や項目の途中で切れない位置を優先する。複数列では両列の内容を考慮する。
       var sheetTop=sheet.getBoundingClientRect().top;
       var captureScale=canvas.height/Math.max(1,sheet.scrollHeight);
+      var repeatedCourtHeader=null;
+      if(isSchedule){
+        var courtTable=sheet.querySelector(".court-grid");
+        var courtHead=sheet.querySelector(".court-grid thead");
+        if(courtTable&&courtHead){
+          var courtTableRect=courtTable.getBoundingClientRect();
+          var courtHeadRect=courtHead.getBoundingClientRect();
+          repeatedCourtHeader={
+            tableTop:(courtTableRect.top-sheetTop)*captureScale,
+            tableBottom:(courtTableRect.bottom-sheetTop)*captureScale,
+            top:(courtHeadRect.top-sheetTop)*captureScale,
+            height:(courtHeadRect.height||courtHeadRect.bottom-courtHeadRect.top)*captureScale
+          };
+        }
+      }
       var elements=Array.from(sheet.querySelectorAll(isSchedule?"tr,.ceremony-banner,.tai-title,.tai-sub,.block-hd,.round-title":"tr,.req-title,.req-summary-title,.req-section-heading,.req-section,.req-num,.req-li li"));
       var bounds=elements.map(function(element){var rect=element.getBoundingClientRect();return {top:(rect.top-sheetTop)*captureScale,bottom:(rect.bottom-sheetTop)*captureScale};}).filter(function(rect){return rect.bottom>rect.top&&rect.bottom-rect.top<canvas.width*(285/198);});
       safePageBreaks=bounds.map(function(rect){return Math.floor(rect.bottom);}).filter(function(point){return point>0&&!bounds.some(function(rect){return rect.top+1<point&&point<rect.bottom-1;});}).sort(function(a,b){return a-b;});
@@ -2176,17 +2191,21 @@ async function exportA4Pdf(kind){
       var sliceHeight=Math.max(1,Math.floor(maxHeight/widthRatio));
       var offset=0,pageIndex=0;
       while(offset<canvas.height){
-        var desiredEnd=Math.min(canvas.height,offset+sliceHeight),safeEnd=desiredEnd;
+        var repeatCourtHeader=pageIndex>0&&repeatedCourtHeader&&offset>=repeatedCourtHeader.tableTop&&offset<repeatedCourtHeader.tableBottom;
+        var repeatedHeaderHeight=repeatCourtHeader?Math.max(1,Math.ceil(repeatedCourtHeader.height)):0;
+        var pageContentHeight=Math.max(1,sliceHeight-repeatedHeaderHeight);
+        var desiredEnd=Math.min(canvas.height,offset+pageContentHeight),safeEnd=desiredEnd;
         if(desiredEnd<canvas.height){
-          var candidates=safePageBreaks.filter(function(point){return point>offset+sliceHeight*.42&&point<=desiredEnd;});
+          var candidates=safePageBreaks.filter(function(point){return point>offset+pageContentHeight*.42&&point<=desiredEnd;});
           if(candidates.length)safeEnd=candidates[candidates.length-1];
         }
         var currentHeight=Math.max(1,safeEnd-offset);
         var slice=document.createElement("canvas");
-        slice.width=canvas.width;slice.height=currentHeight;
+        slice.width=canvas.width;slice.height=currentHeight+repeatedHeaderHeight;
         var context=slice.getContext("2d");
         context.fillStyle="#fff";context.fillRect(0,0,slice.width,slice.height);
-        context.drawImage(canvas,0,offset,canvas.width,currentHeight,0,0,canvas.width,currentHeight);
+        context.drawImage(canvas,0,offset,canvas.width,currentHeight,0,repeatedHeaderHeight,canvas.width,currentHeight);
+        if(repeatCourtHeader)context.drawImage(canvas,0,repeatedCourtHeader.top,canvas.width,repeatedHeaderHeight,0,0,canvas.width,repeatedHeaderHeight);
         if(pageIndex>0)pdf.addPage("a4","portrait");
         pdf.addImage(slice.toDataURL("image/jpeg",.94),"JPEG",margin,margin,maxWidth,currentHeight*widthRatio,undefined,"FAST");
         offset+=currentHeight;pageIndex++;
@@ -3058,4 +3077,5 @@ function deleteSave(id){
 </script>
 </body>
 </html>
+
 
