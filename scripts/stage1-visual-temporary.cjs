@@ -16,6 +16,20 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
     await page.evaluate(async()=>{await exportA4Pdf('taisen')});
     let result=await page.evaluate(async()=>{let r=await fetch(document.getElementById('pdf-download-link').href);let a=new Uint8Array(await r.arrayBuffer());let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)});
     fs.writeFileSync(out+'/'+variant+'-taisen.pdf',Buffer.from(result,'base64'));
+
+    if(variant==='after'){
+      for(const scenario of [{blocks:1,n:4,lunch:false},{blocks:1,n:4,lunch:true},{blocks:2,n:4,lunch:false},{blocks:2,n:4,lunch:true},{blocks:2,n:6,lunch:true},{blocks:2,n:8,lunch:true}]){
+        const actual=await page.evaluate(({blocks,n,lunch})=>{document.getElementById('t-block-count').value=String(blocks);changeTournamentTeamBlocks();document.getElementById('t-min').value='15';document.getElementById('lunch-enable').checked=lunch;document.getElementById('lunch-start').value='10:00';document.getElementById('lunch-min').value='45';document.getElementById('closing-start').value='';for(let b=0;b<blocks;b++){document.getElementById('cnt-'+b).value=String(n);updateNames(b);for(let j=0;j<n;j++)document.getElementById('t-'+b+'-'+j).value='架空チーム'+b+'-'+j;}buildTaisen(true,true);let x=document.querySelector('.ceremony-closing .ceremony-time');return {expected:SMCTournamentCourts.clock(Math.max(...tournamentTimeline.map(r=>r.end))),display:x?.textContent,final:tournamentTimeline.some(r=>r.kind==='final'),count:tournamentTimeline.length}},scenario);
+        if(!actual.count||!actual.display?.startsWith(actual.expected)||(scenario.blocks===2&&!actual.final))throw Error('時刻の不一致 '+JSON.stringify({scenario,actual}));
+        const manual=await page.evaluate(()=>{document.getElementById('closing-start').value='17:45';buildTaisen(true,true);return document.querySelector('.ceremony-closing .ceremony-time')?.textContent});
+        if(!manual?.startsWith('17:45'))throw Error('手入力の時刻が優先されていません '+manual);
+        await page.evaluate(()=>{document.getElementById('closing-start').value='';buildTaisen(true,true)});
+        await page.evaluate(async()=>{closePdfReadyModal();await exportA4Pdf('taisen')});
+        let encoded=await page.evaluate(async()=>{let r=await fetch(document.getElementById('pdf-download-link').href);let a=new Uint8Array(await r.arrayBuffer());let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)});
+        fs.writeFileSync(out+'/after-'+scenario.blocks+'block-'+scenario.n+'teams-'+(scenario.lunch?'lunch':'nolunch')+'.pdf',Buffer.from(encoded,'base64'));
+        console.log('scenario '+JSON.stringify({scenario,actual,manual}));
+      }
+    }
     await page.evaluate(()=>{closePdfReadyModal();document.getElementById('doc-taisen').classList.remove('active');document.getElementById('doc-youkou').classList.add('active');});
     await page.evaluate(async()=>{await exportA4Pdf('youkou')});
     let res=await page.evaluate(async()=>{let r=await fetch(document.getElementById('pdf-download-link').href);let a=new Uint8Array(await r.arrayBuffer());let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)});
