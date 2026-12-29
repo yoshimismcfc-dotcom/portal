@@ -60,11 +60,11 @@ test('calendar detail links keep management mode only when requested',()=>{
  assert.equal(build(true).searchParams.get('event'),'event-1');
 });
 
-test('coach menu links to schedule management and calendar tools are hidden',()=>{
- const coach=fs.readFileSync(new URL('../coach.html',import.meta.url),'utf8');
+test('home links to schedule management and calendar tools are hidden',()=>{
+ const home=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
  const calendar=fs.readFileSync(new URL('../calendar.html',import.meta.url),'utf8');
- const menu=coach.indexOf('予定・資料管理'), shared=coach.indexOf('id="coach-shared"');
- assert.ok(shared>0 && menu>shared && menu<coach.indexOf('立替・購入相談',shared));assert.match(coach.slice(menu-350,menu),/script\.google\.com\/macros\/s\//);
+ const menu=home.indexOf('予定・資料管理'), section=home.indexOf('id="sec-match"');
+ assert.ok(section>0 && menu>section && menu<home.indexOf('大会管理ダッシュボード',section));assert.match(home.slice(menu-350,menu),/script\.google\.com\/macros\/s\//);
  assert.match(calendar,/<section class="calendar-tools"[^>]*\shidden\b[^>]*>/);
  assert.ok(!calendar.includes('予定・資料管理は上部の運営者用ボタン'));
 });
