@@ -44,4 +44,4 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pa
   await p.screenshot({path:'visual-dashboard/'+version+'-'+width+'-'+theme+'.png',fullPage:true});await p.close();
  }
  await b.close();
-})().catch(e=>{console.error(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exit(1)});
