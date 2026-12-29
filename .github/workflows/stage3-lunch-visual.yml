@@ -17,6 +17,7 @@ jobs:
           node-version: 22
       - run: mkdir -p /tmp/stage3-before && git archive origin/main | tar -x -C /tmp/stage3-before
       - run: npm install --no-save --no-package-lock playwright @fontsource/noto-sans-jp
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
       - run: node scripts/stage3-lunch-visual-temp.cjs
       - uses: actions/upload-artifact@v4
         if: always()
