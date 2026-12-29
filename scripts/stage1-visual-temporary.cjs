@@ -1,0 +1,30 @@
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
+(async()=>{
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const lib=process.cwd(),out=path.join(lib,'visual-output');fs.mkdirSync(out,{recursive:true});
+ for(const variant of ['before','after']){
+  const root=variant==='before'?'/tmp/smc-before':lib;
+  for(const width of [375,1280])for(const theme of ['dark','light']){
+   const page=await browser.newPage({viewport:{width,height:850}});
+   await page.route('**/*',route=>{const u=route.request().url();if(u.startsWith('file:'))return route.continue();if(u.includes('html2canvas'))return route.fulfill({path:path.join(lib,'node_modules/html2canvas/dist/html2canvas.min.js'),contentType:'application/javascript'});if(u.includes('jspdf'))return route.fulfill({path:path.join(lib,'node_modules/jspdf/dist/jspdf.umd.min.js'),contentType:'application/javascript'});return route.abort();});
+   await page.goto('file://'+root+'/tournament.html',{waitUntil:'load'});await page.evaluate(t=>{localStorage.setItem('smc-portal-theme',t);},theme);await page.reload({waitUntil:'load'});
+   await page.evaluate(()=>{document.getElementById('y-title').value='架空チーム大会';buildYoukou(true);});
+   await page.locator('#youkou-preview').screenshot({path:out+'/'+variant+'-'+width+'-'+theme+'-youkou.png'});
+   await page.evaluate(()=>{document.getElementById('doc-youkou').classList.remove('active');document.getElementById('doc-taisen').classList.add('active');document.querySelectorAll('[id^="t-"]').forEach(e=>{if(/^t-\\d+-\\d+$/.test(e.id))e.value='架空チーム'+e.id.slice(2)});document.getElementById('t-title').value='架空チーム大会';buildTaisen(true,true);});
+   await page.locator('#taisen-preview').screenshot({path:out+'/'+variant+'-'+width+'-'+theme+'-taisen.png'});
+   if(width===1280&&theme==='dark'){
+    await page.evaluate(async()=>{await exportA4Pdf('taisen')});
+    let result=await page.evaluate(async()=>{let r=await fetch(document.getElementById('pdf-download-link').href);let a=new Uint8Array(await r.arrayBuffer());let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)});
+    fs.writeFileSync(out+'/'+variant+'-taisen.pdf',Buffer.from(result,'base64'));
+    await page.evaluate(()=>{closePdfReadyModal();document.getElementById('doc-taisen').classList.remove('active');document.getElementById('doc-youkou').classList.add('active');});
+    await page.evaluate(async()=>{await exportA4Pdf('youkou')});
+    let res=await page.evaluate(async()=>{let r=await fetch(document.getElementById('pdf-download-link').href);let a=new Uint8Array(await r.arrayBuffer());let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)});
+    fs.writeFileSync(out+'/'+variant+'-youkou.pdf',Buffer.from(res,'base64'));
+   }
+   await page.goto('file://'+root+'/accounting.html',{waitUntil:'load'});
+   await page.screenshot({path:out+'/'+variant+'-'+width+'-'+theme+'-accounting.png',fullPage:true});
+   await page.close();
+  }
+ }
+ await browser.close();
+})().catch(e=>{console.error(e);process.exitCode=1});
