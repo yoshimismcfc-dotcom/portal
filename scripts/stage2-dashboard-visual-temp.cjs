@@ -13,7 +13,6 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pa
   const cssPath=require.resolve('@fontsource/noto-sans-jp/index.css'),base=pathToFileURL(path.dirname(cssPath)+'/').href;let css=fs.readFileSync(cssPath,'utf8').replaceAll('./files/',base+'files/');await p.addStyleTag({content:css+' body,body button,body input,body select{font-family:\"Noto Sans JP\",sans-serif!important}'});await p.waitForTimeout(800);
 
   let diag=await p.evaluate(()=>({title:document.title,html:document.querySelector('#coach-event-browser')?.innerText,steps:document.querySelectorAll('.coach-flow-step').length,width:innerWidth,scroll:document.documentElement.scrollWidth,nav:getComputedStyle(document.querySelector('.coach-folder-tabs')).display}));
-  if(version==='after'&&width===375){const result=await new AxeBuilder({page:p}).include('#coach-event-browser').withRules(['color-contrast']).analyze();console.log('AXE '+JSON.stringify({width,theme,violations:result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))}));}
   if(version==='after'){
     let detail=await p.evaluate(()=>{
       const root=document.querySelector('#coach-event-browser');
@@ -24,6 +23,11 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pa
       return {fonts,small,controls};
     });
     console.log('DETAIL '+JSON.stringify({width,theme,detail}));
+    if(width===375){const checks=await p.evaluate(()=>{
+      const root=document.querySelector('#coach-event-browser'),parse=s=>{let m=s.match(/[\\d.]+/g);return m?[+m[0],+m[1],+m[2],m.length>3?+m[3]:1]:[0,0,0,0]},mix=(f,b)=>f.slice(0,3).map((v,i)=>v*f[3]+b[i]*(1-f[3])),lum=c=>{let x=c.map(v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*x[0]+.7152*x[1]+.0722*x[2]};
+      return [...root.querySelectorAll('*')].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>{let chain=[],n=e,gradient=false;while(n){let c=getComputedStyle(n);chain.unshift(parse(c.backgroundColor));if(c.backgroundImage!=='none')gradient=true;n=n.parentElement}let bg=chain.reduce((a,c)=>mix(c,a),[255,255,255]);let fg=mix(parse(getComputedStyle(e).color),bg),a=lum(fg),b=lum(bg);return {text:e.textContent.trim().slice(0,35),ratio:Math.round((Math.max(a,b)+.05)/(Math.min(a,b)+.05)*100)/100,gradient,color:getComputedStyle(e).color,bg:bg.map(Math.round)}}).filter(x=>x.ratio<4.5&&!x.gradient)
+    });console.log('LOW_CONTRAST '+JSON.stringify({theme,checks}));}
+
   }
   console.log(JSON.stringify({version,width,theme,diag}));if(diag.steps!==5)throw Error('５つの工程を表示できません');
   if(version==='after'&&(diag.width!==diag.scroll||diag.nav!=='none'))throw Error('表示幅または分類ナビが不正');
