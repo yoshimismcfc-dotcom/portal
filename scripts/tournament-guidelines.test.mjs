@@ -92,4 +92,40 @@ assert.ok(output.includes('class="req-sections"'),"本文を縦並び領域に�
 assert.equal((output.match(/<table class="req-info"><tbody>([\s\S]*?)<\/tbody>/)?.[1]?.match(/<tr>/g)||[]).length,6,"大会の要点を項目ごとに上から1行ずつ表示");
 assert.ok(source.includes(".req-info th{width:24%")&&source.includes(".req-info td{width:76%"),"概要の見出しと内容を縦一列で読みやすく配置");
 
+
+assert.equal(defaults.meta.find(item=>item.standardKey==="reception").content,"8:00より受付","受付案内と参加費の集金案内を重複させない");
+assert.ok(!defaults.sections.some(item=>/追加試合/.test(item.title+" "+item.content)),"要項テンプレートに追加試合の重複項目を置かない");
+assert.doesNotMatch(source,/↑ 上へ|↓ 下へ/,"項目ごとの上下ボタンを表示しない");
+assert.match(source,/data-guideline-action="order"/,"表示順の選択で並べ替えられる");
+assert.doesNotMatch(source,/bindGuidelineLongPress\s*\(/,"並べ替え方法をドラッグ操作に重ねない");
+assert.ok(source.includes("function copyYoukou(){openLineInvite();}"),"要項画面から編集できるLINE案内作成を開く");
+assert.doesNotMatch(source,/id="line-(meeting|kickoff|map|doc-url|items|deadline)"/,"LINE作成画面の重複する手入力欄を省く");
+assert.ok(source.includes("入力済みの項目だけを表示しています。送信前に文章を確認してください。"),"自動生成文の注意を初めての人にも伝える");
+
+const inviteSource=source.match(/function collectLineInviteData\(\)\{[\s\S]*?\n\}/)?.[0]
+  +"\n"+source.match(/function generateLineInvite\(\)\{[\s\S]*?\n\}/)?.[0];
+const inviteValues={
+  "meta:date":"2027-01-24",
+  "meta:place":"吉見ふれあい広場",
+  "meta:reception":"8:00より受付",
+  "section:category":"U12",
+  "section:fee":"1チーム5,000円（受付にて集金）",
+  "section:rain":"当日6:00に判断します"
+};
+const linePreview={value:""},lineStatus={textContent:"",classList:{toggle(){}}};
+const inviteCtx={
+  lineValue:()=>"",
+  gv:id=>id==="y-title"?"吉見フェスティバル":"2027-01-24",
+  guidelineStandardContent:(kind,key)=>inviteValues[kind+":"+key]||"",
+  fmtDate:value=>value==="2027-01-24"?"2027/1/24（日）":value,
+  document:{getElementById:id=>id==="line-preview"?linePreview:lineStatus}
+};
+vm.runInNewContext(inviteSource,inviteCtx);
+inviteCtx.generateLineInvite();
+assert.ok(linePreview.value.includes("日程：2027/1/24（日）"),"LINE案内文へ要項の日程を反映する");
+assert.ok(linePreview.value.includes("カテゴリー：U12"),"LINE案内文へカテゴリーを反映する");
+assert.ok(linePreview.value.includes("参加費：1チーム5,000円"),"LINE案内文へ費用を反映する");
+assert.ok(!linePreview.value.includes("試合方法")&&!linePreview.value.includes("注意事項"),"依頼に不要な要項内容を短い案内文から除外する");
+assert.ok(!linePreview.value.includes("雨天時："),"LINE案内文で不要な項目を省略できる");
+
 console.log("tournament-guidelines tests passed");
