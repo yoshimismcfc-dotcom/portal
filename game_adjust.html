@@ -674,7 +674,7 @@ function renderTable() {
     var full = (d.target - cnt) <= 0;
     h += "<th class='th-date" + (full ? " is-full" : "") + "' id='hdr-" + esc(d.id) + "' data-date-id='" + esc(d.id) + "' data-date-iso='" + esc(d.dateIso || "") + "' scope='col'>" + esc(d.label) +
          (full ? "<span class='full-badge'>✅</span>" : "") +
-         (d.tournamentName ? "<span class='date-tournament-name'>🏆 " + esc(window.SMCEventLinks&&SMCEventLinks.displayName?SMCEventLinks.displayName(d):d.tournamentName) + "</span>" : "") +
+         (d.tournamentName ? "<span class='date-tournament-name'>🏆 " + esc(/吉見フェスティバル/.test(d.tournamentName) ? d.cat : (window.SMCEventLinks&&SMCEventLinks.displayName?SMCEventLinks.displayName(d):d.tournamentName)) + "</span>" : "") +
          "<button class='del-date-btn' data-act='del-date' data-id='" + esc(d.id) + "' title='この列を削除' aria-label='" + esc(d.label) + "を削除'>✕</button></th>";
   });
   h += "<th class='th-date th-tantou' scope='col'>担当</th></tr>";
@@ -1030,8 +1030,11 @@ document.addEventListener("visibilitychange", function(){
     var statuses={"OK":0,"要項送付済":0,"NG":0,"確認中":0,"－":0};
     Array.from(table.tBodies[0].rows).forEach(function(row){
       if(row.classList.contains("tr-count")||row.classList.contains("tr-nokori")||row.classList.contains("tr-biko")) return;
-      var cell=selectedCell(row,active.index);
-      var button=cell?cell.querySelector("button.status-btn"):null;
+      var button=Array.from(row.querySelectorAll("button.status-btn")).find(function(candidate){return candidate.dataset.did===header.dataset.dateId;});
+      if(!button){
+        var cell=selectedCell(row,active.index);
+        button=cell?cell.querySelector("button.status-btn"):null;
+      }
       if(!button) return;
       var status=safeText(button.textContent);
       statuses[status]=(statuses[status]||0)+1;
@@ -1040,7 +1043,7 @@ document.addEventListener("visibilitychange", function(){
     var noteInput=noteCell?noteCell.querySelector(".biko-input"):null;
     var note=safeText(noteInput?noteInput.value:"");
     overview.querySelector(".ga-overview-title").textContent=dateLabel||"日程未設定";
-    overview.querySelector(".ga-overview-meta").textContent=[tournamentName,category].filter(Boolean).join(" ／ ");
+    overview.querySelector(".ga-overview-meta").textContent=/吉見フェスティバル/.test(tournamentName)?category:[tournamentName,category].filter(Boolean).join(" ／ ");
     var actionList=overview.querySelector(".ga-overview-action-list");
     if(actionList){
       var actionNodes=[];
