@@ -163,25 +163,9 @@
     .tai-sheet.pdf-capture .rct .td-self{background:#d9dee5!important;color:#475569!important}
     .tai-sheet.pdf-capture .ceremony-banner{margin:7px 0 4px!important;padding:5px 10px!important;border-width:1px 1px 1px 5px!important;border-radius:2px!important}
     .tai-sheet.pdf-capture .pdf-footnote{margin-top:4px!important;padding-top:4px!important;border-top:1px solid #d6dee7!important;color:#64748b!important;font-size:7pt!important;text-align:right!important}
-    /* 対戦表PDFはコート数にかかわらずA4縦1枚へ収める */
-    .tai-sheet.pdf-capture .courts-row{gap:8px!important}
-    .tai-sheet.pdf-capture .tai-title{font-size:14pt!important;margin-bottom:2px!important;padding-bottom:4px!important}
-    .tai-sheet.pdf-capture .tai-sub{font-size:8pt!important;margin-bottom:5px!important}
-    .tai-sheet.pdf-capture .block-hd{margin:5px 0 3px!important;padding:3px 6px!important;border-left-width:4px!important;font-size:7.2pt!important}
-    .tai-sheet.pdf-capture .st{margin-bottom:4px!important}
-    .tai-sheet.pdf-capture .st .sched-th{padding:2px!important;font-size:5.8pt!important}
-    .tai-sheet.pdf-capture .st td{height:18px!important;padding:2px!important;font-size:6.2pt!important;line-height:1.1!important}
-    .tai-sheet.pdf-capture .score-input{width:24px!important;height:17px!important;font-size:8pt!important;line-height:15px!important}
-    .tai-sheet.pdf-capture .rt{margin-bottom:3px!important}.tai-sheet.pdf-capture .rt .rank-th,.tai-sheet.pdf-capture .rt td{padding:2px!important;font-size:5.9pt!important}
-    .tai-sheet.pdf-capture .round-title{margin:3px 0 2px!important;font-size:6.6pt!important}
-    .tai-sheet.pdf-capture .rct{margin-bottom:4px!important}.tai-sheet.pdf-capture .rct th,.tai-sheet.pdf-capture .rct td{height:16px!important;padding:2px!important;font-size:5.7pt!important}
-    .tai-sheet.pdf-capture .ceremony-banner{margin:3px 0 2px!important;padding:3px 6px!important;font-size:6.2pt!important}
-    .tai-sheet.pdf-capture .pdf-footnote{margin-top:2px!important;padding-top:2px!important;font-size:5.8pt!important}
-    .tai-sheet.pdf-capture .tai-title{line-height:1.4!important;padding-bottom:10px!important;overflow-wrap:anywhere}
-    .tai-sheet.pdf-capture .tai-sub{line-height:1.4!important;padding-bottom:4px}
-    .tai-sheet.pdf-capture .block-hd,.tai-sheet.pdf-capture .round-title{line-height:1.4!important;padding-bottom:6px!important}
-    .tai-sheet.pdf-capture .rt .rank-th,.tai-sheet.pdf-capture .rt td,
-    .tai-sheet.pdf-capture .rct th,.tai-sheet.pdf-capture .rct td{line-height:1.35!important;padding:3px 3px 8px!important}
+    /* 読める文字を保ち、入りきらない場合はページを分ける。 */
+    .req-sheet.pdf-capture .req-info th,.req-sheet.pdf-capture .req-info td,
+    .req-sheet.pdf-capture .req-num,.req-sheet.pdf-capture .req-li{font-size:10.7pt!important}
     .tai-sheet.pdf-capture .ranking-scroll,.tai-sheet.pdf-capture .round-scroll{overflow:visible!important}
 
     /* ====== 印刷共通 ====== */
@@ -531,7 +515,9 @@
       .tai-sheet:not(.pdf-capture) *{box-sizing:border-box;min-width:0}
       .tai-sheet:not(.pdf-capture) table{width:100%!important;max-width:100%!important;min-width:0!important;table-layout:fixed!important}
       .tai-sheet:not(.pdf-capture) th,.tai-sheet:not(.pdf-capture) td{min-width:0!important;max-width:none!important;padding-left:3px!important;padding-right:3px!important;overflow-wrap:anywhere;word-break:break-word}
-      .tai-sheet:not(.pdf-capture) .st{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important}
+      .tai-sheet:not(.pdf-capture) table.court-grid{width:100%!important;max-width:none!important;min-width:var(--court-grid-min-width,216px)!important}
+    .tai-sheet:not(.pdf-capture) .court-grid-scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .tai-sheet:not(.pdf-capture) .st{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important}
       .tai-sheet:not(.pdf-capture) .st th,.tai-sheet:not(.pdf-capture) .st td{font-size:clamp(10px,2.75vw,12px)!important;line-height:1.25!important}
       .tai-sheet:not(.pdf-capture) .st .sched-th{font-size:clamp(9px,2.55vw,11px)!important;padding:5px 2px!important}
       .tai-sheet:not(.pdf-capture) .score-input{width:48px!important;max-width:100%!important;min-width:0!important;height:48px!important;min-height:48px!important;padding:0!important;margin:0 auto!important}
@@ -785,7 +771,7 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
       <div class="taisen-output-actions">
         <button class="btn btn-cyan" onclick="openSaveModal('taisen')">☁️ 対戦表を保存</button>
         <button class="btn taisen-pdf-cta no-print" onclick="exportA4Pdf('taisen')" id="tai-print-btn" aria-label="対戦表と順位表をPDFで保存または共有する">📄 対戦表・順位表をPDFで保存／共有</button>
-        <p class="pdf-action-note">試合日程・得点・順位表をA4縦1枚のPDFにします。作成後にLINE共有・端末保存・印刷を選べます。</p>
+        <p class="pdf-action-note">試合日程・得点・順位表をA4縦のPDFにします。作成後にLINE共有・端末保存・印刷を選べます。</p>
       </div>
       <details class="secondary-actions no-print">
         <summary>その他の操作</summary>
@@ -798,7 +784,7 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
     </div>
     <details class="pdf-guide compact-pdf-guide no-print" id="t-guide">
       <summary>PDFの保存・共有方法を見る</summary>
-      <div class="pdf-guide-note" id="t-pdf-orientation-note">試合日程・得点・順位表・総当たり表を、A4縦1枚へまとめます。</div>
+      <div class="pdf-guide-note" id="t-pdf-orientation-note">試合日程・得点・順位表・総当たり表を、A4縦にまとめます。</div>
       <div class="pdf-steps"><div class="pdf-step"><span class="pdf-step-no">1</span><span>上の<strong id="t-pdf-guide-button">「対戦表・順位表をPDFで保存／共有」</strong>をタップ</span></div><div class="pdf-step"><span class="pdf-step-no">2</span><span>「PDFができました」と表示されるまで待つ</span></div><div class="pdf-step"><span class="pdf-step-no">3</span><span>LINE共有・端末保存・印刷から選ぶ</span></div></div>
       <div class="pdf-device-help">🍎 <strong>iPhone・iPad：</strong>「共有・印刷」から「プリント」「ファイルに保存」「LINE」を選べます。<br>🤖 <strong>Android：</strong>「PDFを開く」から共有・印刷できます。<br>💻 <strong>パソコン：</strong>「PDFを開く」から保存・印刷できます。</div>
     </details>
@@ -1354,7 +1340,7 @@ function renderMatchEditor(){
   }).join("");
 }
 function rankingPdfActionsHtml(){
-  return '<div class="ranking-pdf-actions no-print" id="ranking-pdf-actions"><div><strong class="ranking-pdf-title">📄 この順位表を含むPDFを作る</strong><span class="ranking-pdf-copy">試合日程・得点・順位表・総当たり表をA4縦1枚にまとめ、作成後に保存先やLINEを選べます。</span></div><button class="ranking-pdf-button" type="button" onclick="exportA4Pdf(\'taisen\')">PDFを作成して保存先を選ぶ</button></div>';
+  return '<div class="ranking-pdf-actions no-print" id="ranking-pdf-actions"><div><strong class="ranking-pdf-title">📄 この順位表を含むPDFを作る</strong><span class="ranking-pdf-copy">試合日程・得点・順位表・総当たり表をA4縦にまとめ、作成後に保存先やLINEを選べます。</span></div><button class="ranking-pdf-button" type="button" onclick="exportA4Pdf(\'taisen\')">PDFを作成して保存先を選ぶ</button></div>';
 }
 document.getElementById("match-editor-list").addEventListener("click",function(event){
   var move=event.target.closest("[data-match-move]");
@@ -2118,17 +2104,6 @@ async function shareGeneratedPdf(){
   }
 }
 
-function fitGuidelineCaptureToA4(sheet){
-  if(!sheet)return;
-  sheet.classList.remove("pdf-guideline-compact","pdf-guideline-tight","pdf-guideline-fill");
-  // A4縦から上下左右6mmの余白を除いた、実際に使える縦横比。
-  var printableRatio=(297-12)/(210-12);
-  if(sheet.scrollHeight/Math.max(1,sheet.scrollWidth)>printableRatio)sheet.classList.add("pdf-guideline-compact");
-  if(sheet.scrollHeight/Math.max(1,sheet.scrollWidth)>printableRatio)sheet.classList.add("pdf-guideline-tight");
-  // 内容が短い場合は、文字を拡大せず項目間隔を均等化して下余白を抑える。
-  sheet.classList.add("pdf-guideline-fill");
-}
-
 /* iPhoneの印刷方向設定に依存せず、用紙方向を確定したPDFを直接生成する */
 async function exportA4Pdf(kind){
   var isSchedule=kind==="taisen";
@@ -2136,7 +2111,7 @@ async function exportA4Pdf(kind){
   var venueMap=includeVenueMap?guidelineVenueMapSelection():null;
   var scheduleOrientation=isSchedule?selectedScheduleOrientation():"portrait";
   var scheduleLandscape=false;
-  var pageLabel=isSchedule?"A4縦・1枚（対戦表・順位表）":"A4縦";
+  var pageLabel=isSchedule?"A4縦（対戦表・順位表）":"A4縦";
   var buttons=Array.from(document.querySelectorAll(isSchedule?"#tai-print-btn,.ranking-pdf-button":"#you-print-btn"));
   var originalLabels=buttons.map(function(button){return button.textContent;});
   try{
@@ -2152,8 +2127,7 @@ async function exportA4Pdf(kind){
     var sheet=document.querySelector(isSchedule?"#taisen-preview .tai-sheet":"#youkou-preview .req-sheet");
     if(!sheet)throw new Error("プレビューを作成できませんでした。");
     sheet.classList.add("pdf-capture");
-    if(!isSchedule)fitGuidelineCaptureToA4(sheet);
-    if(isSchedule)sheet.classList.add("pdf-one-court");
+
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
     await new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve);});});
     var canvas,safePageBreaks=[];
@@ -2178,13 +2152,13 @@ async function exportA4Pdf(kind){
           });
         }:undefined
       });
-      if(!isSchedule){
-        var sheetTop=sheet.getBoundingClientRect().top;
-        var captureScale=canvas.height/Math.max(1,sheet.scrollHeight);
-        safePageBreaks=Array.from(sheet.querySelectorAll(".req-section")).map(function(section){
-          return Math.max(0,Math.round((section.getBoundingClientRect().top-sheetTop)*captureScale));
-        }).filter(function(value,index,array){return value>0&&array.indexOf(value)===index;}).sort(function(a,b){return a-b;});
-      }
+      // 行や項目の途中で切れない位置を優先する。複数列では両列の内容を考慮する。
+      var sheetTop=sheet.getBoundingClientRect().top;
+      var captureScale=canvas.height/Math.max(1,sheet.scrollHeight);
+      var elements=Array.from(sheet.querySelectorAll(isSchedule?"tr,.ceremony-banner,.tai-title,.tai-sub,.block-hd,.round-title":"tr,.req-title,.req-summary-title,.req-section-heading,.req-num,.req-li li"));
+      var bounds=elements.map(function(element){var rect=element.getBoundingClientRect();return {top:(rect.top-sheetTop)*captureScale,bottom:(rect.bottom-sheetTop)*captureScale};}).filter(function(rect){return rect.bottom>rect.top;});
+      safePageBreaks=bounds.map(function(rect){return Math.floor(rect.bottom);}).filter(function(point){return point>0&&!bounds.some(function(rect){return rect.top+1<point&&point<rect.bottom-1;});}).sort(function(a,b){return a-b;});
+
     }finally{
       sheet.classList.remove("pdf-capture","pdf-one-court","pdf-guideline-compact","pdf-guideline-tight","pdf-guideline-fill");
     }
@@ -2197,13 +2171,12 @@ async function exportA4Pdf(kind){
     var maxHeight=pageHeight-margin*2;
     var widthRatio=maxWidth/canvas.width;
     var heightAtReadableWidth=canvas.height*widthRatio;
-    var splitThreshold=isSchedule?1.08:1.24;
-    if(!isSchedule&&!scheduleLandscape&&heightAtReadableWidth>maxHeight*splitThreshold){
+    if(heightAtReadableWidth>maxHeight){
       var sliceHeight=Math.max(1,Math.floor(maxHeight/widthRatio));
       var offset=0,pageIndex=0;
       while(offset<canvas.height){
         var desiredEnd=Math.min(canvas.height,offset+sliceHeight),safeEnd=desiredEnd;
-        if(!isSchedule&&desiredEnd<canvas.height){
+        if(desiredEnd<canvas.height){
           var candidates=safePageBreaks.filter(function(point){return point>offset+sliceHeight*.42&&point<=desiredEnd;});
           if(candidates.length)safeEnd=candidates[candidates.length-1];
         }
@@ -2225,8 +2198,8 @@ async function exportA4Pdf(kind){
       pdf.addImage(canvas.toDataURL("image/jpeg",.94),"JPEG",x,margin,drawWidth,drawHeight,undefined,"FAST");
     }
     if(includeVenueMap)await addVenueMapPage(pdf,venueMap);
-    var filename=safePdfFilename(isSchedule?gv("t-title"):gv("y-title"))+(isSchedule?"_対戦表・順位表_A4縦1枚.pdf":(includeVenueMap?"_大会要項・会場案内_A4.pdf":"_大会要項_A4縦.pdf"));
-    var finalPageLabel=includeVenueMap?"A4・全"+pdf.getNumberOfPages()+"ページ":pageLabel;
+    var filename=safePdfFilename(isSchedule?gv("t-title"):gv("y-title"))+(isSchedule?"_対戦表・順位表_A4縦.pdf":(includeVenueMap?"_大会要項・会場案内_A4.pdf":"_大会要項_A4縦.pdf"));
+    var finalPageLabel="A4・全"+pdf.getNumberOfPages()+"ページ";
     showPdfReadyModal(pdf.output("blob"),filename,finalPageLabel);
   }catch(error){
     alert(error&&error.message?error.message:"PDFを作成できませんでした。もう一度お試しください。");
@@ -3084,3 +3057,4 @@ function deleteSave(id){
 </script>
 </body>
 </html>
+
