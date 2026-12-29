@@ -53,12 +53,13 @@ for(const required of [
   "function copyScoreEntryLineMessage()",
   'url.searchParams.set("saveId",saveId)',
   'url.searchParams.set("view","results")',
-  "function addManualMatch()",
   "function deleteScheduledMatch(blockIndex,matchId)",
   "function deleteFinalMatch(index)",
   "function deleteManualMatch(id)",
-  "追加試合は順位計算に含みません"
+  "順位はリーグ戦の結果で計算します。"
 ]) assert.ok(html.includes(required),"PDFまたは試合追加・削除UIが不足しています: "+required);
+assert.doesNotMatch(html,/追加試合を入れる|id="modal-manual-match"/,"追加試合の新規入力項目は表示しない");
+assert.ok(html.includes("manualMatches:preservedManualMatches")&&html.includes("function deleteManualMatch(id)"),"既存の保存データを保持し、不要な試合は削除可能にする");
 const resultsForBlockSource=html.match(/function resultsForBlock\(blockIndex,block\)\{[\s\S]*?\n\}/)?.[0]||"";
 assert.ok(resultsForBlockSource.includes("block.matches.forEach")&&!resultsForBlockSource.includes("manualMatches()"),
   "順位計算は自動作成したブロック試合だけを対象にしてください");
