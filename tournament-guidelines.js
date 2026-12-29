@@ -9,7 +9,7 @@
   var DEFAULT_META=[
     {id:"meta-date",standardKey:"date",title:"期日",content:"",inputType:"date",visible:true,type:"standard"},
     {id:"meta-place",standardKey:"place",title:"場所",content:"吉見ふれあい広場 天然芝グラウンド",inputType:"text",visible:true,type:"standard"},
-    {id:"meta-reception",standardKey:"reception",title:"受付",content:"8:00より受付（参加費徴収）",inputType:"text",visible:true,type:"standard"},
+    {id:"meta-reception",standardKey:"reception",title:"受付",content:"8:00より受付",inputType:"text",visible:true,type:"standard"},
     {id:"meta-host",standardKey:"host",title:"主催",content:"吉見SMC",inputType:"text",visible:true,type:"standard"}
   ];
   var DEFAULT_SECTIONS=[
