@@ -165,7 +165,7 @@
     body[data-theme="light"] .ga-overview-chip{background:#fff;color:#365a72;border-color:#b8cfdd}
     body[data-theme="light"] .ga-overview-chip strong{color:#183c56}
     body[data-theme="light"] .ga-overview-note{background:#fff2cc;color:#604900}
-    @media(max-width:760px){.beginner-steps{grid-template-columns:1fr}.cycle-guide{grid-column:auto}.game-adjust-overview{display:block}.ctrl-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ctrl-bar button{width:100%;min-width:0}.ctrl-title,#save-msg{grid-column:1/-1!important;text-align:center}}
+    @media(max-width:760px){.beginner-guide{margin:7px 0 9px}.beginner-guide summary{min-height:44px;padding:7px 10px;font-size:.82rem}.beginner-steps{grid-template-columns:1fr}.cycle-guide{grid-column:auto}.game-adjust-overview{display:block;padding:9px;margin:8px 0;border-radius:12px}.ctrl-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}.ctrl-bar button{width:100%;min-width:0}.ctrl-title{display:none!important}#save-msg{grid-column:1/-1!important;text-align:center}.legend{display:none!important}}
     /* モーダル */
     .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;place-items:center;z-index:200;backdrop-filter:blur(6px)}
     .modal-bg.open{display:grid}
@@ -232,7 +232,7 @@ body[data-theme="light"] .ga-remaining{color:#075d84}
 body[data-theme="light"] .ga-chip-none{color:#315d78}
 body[data-theme="light"] .ga-overview-note{color:#72400b;background:#fff5e5}
 body[data-theme="light"] .ga-overview-action-link,body[data-theme="light"] .ga-overview-action-edit{background:#fff;color:#173d5a!important}
-@media(max-width:760px){html body.game-adjust-enhanced .legend{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px 12px!important}html body.game-adjust-enhanced .legend .game-adjust-legend-intro{grid-column:1/-1!important}html body.game-adjust-enhanced .legend .game-adjust-legend-item{min-width:0!important}.ga-overview-heading{align-items:center}.ga-save-hint{font-size:.61rem}.ga-overview-chips{grid-template-columns:repeat(2,minmax(0,1fr))}.ga-overview-actions{display:block}.ga-overview-action-list{grid-template-columns:repeat(2,minmax(0,1fr))}.ga-overview-action-link,.ga-overview-action-edit{font-size:.84rem}}
+@media(max-width:760px){.ga-overview-heading{align-items:center;gap:8px}.ga-overview-title{font-size:1rem;line-height:1.2}.ga-overview-meta{margin-top:2px;line-height:1.25}.ga-overview-progress{margin-top:6px}.ga-overview-progress-head{font-size:.72rem}.ga-progress-track{height:5px;margin-top:4px}.ga-overview-chips{display:none!important}.ga-overview-actions{display:block;margin-top:6px;padding-top:4px}.ga-overview-action-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:4px}.ga-overview-action-link,.ga-overview-action-edit{font-size:.8rem}.ga-overview-mobile-status-summary{display:block;margin:7px 0 2px;color:var(--ink-2);font-size:.72rem;line-height:1.4;overflow-wrap:anywhere}}
 </style>
 <style>
 /* ライトモードで文字と背景の明度差を確保 */
@@ -984,7 +984,7 @@ document.addEventListener("visibilitychange", function(){
     overview=document.createElement("section");
     overview.className="game-adjust-overview";
     overview.setAttribute("aria-live","polite");
-    overview.innerHTML="<div class='ga-overview-heading'><div><span class='ga-overview-eyebrow'>選択中の試合</span><h2 class='ga-overview-title'>日程を読み込み中…</h2><p class='ga-overview-meta'></p></div><span class='ga-save-hint'>入力は自動保存</span></div><div class='ga-overview-progress'><div class='ga-overview-progress-head'><strong class='ga-progress-label'>参加 0 / 0</strong><span class='ga-remaining'>残り 0</span></div><div class='ga-progress-track' role='progressbar' aria-label='参加チーム充足率' aria-valuemin='0' aria-valuemax='100' aria-valuenow='0'><span></span></div></div><div class='ga-overview-chips'><span class='ga-chip ga-chip-ok'>OK 0</span><span class='ga-chip ga-chip-sent'>要項送付済 0</span><span class='ga-chip ga-chip-wait'>確認中 0</span><span class='ga-chip ga-chip-ng'>NG 0</span><span class='ga-chip ga-chip-none'>未打診 0</span></div><p class='ga-overview-note' hidden></p><details class='ga-overview-actions'><summary>📎 大会資料・日程編集</summary><div class='ga-overview-action-list' aria-label='選択中の日程の操作'></div></details>";
+    overview.innerHTML="<div class='ga-overview-heading'><div><span class='ga-overview-eyebrow'>選択中の試合</span><h2 class='ga-overview-title'>日程を読み込み中…</h2><p class='ga-overview-meta'></p></div><span class='ga-save-hint'>入力は自動保存</span></div><div class='ga-overview-progress'><div class='ga-overview-progress-head'><strong class='ga-progress-label'>参加 0 / 0</strong><span class='ga-remaining'>残り 0</span></div><div class='ga-progress-track' role='progressbar' aria-label='参加チーム充足率' aria-valuemin='0' aria-valuemax='100' aria-valuenow='0'><span></span></div></div><div class='ga-overview-chips'><span class='ga-chip ga-chip-ok'>OK 0</span><span class='ga-chip ga-chip-sent'>要項送付済 0</span><span class='ga-chip ga-chip-wait'>確認中 0</span><span class='ga-chip ga-chip-ng'>NG 0</span><span class='ga-chip ga-chip-none'>未打診 0</span></div><p class='ga-overview-note' hidden></p><details class='ga-overview-actions'><summary>📎 大会資料・日程編集</summary><div class='ga-overview-action-list' aria-label='選択中の日程の操作'></div><div class='ga-overview-mobile-status-summary' aria-label='返答状況の内訳'></div></details>";
     overview.addEventListener("click",function(event){
       var link=event.target.closest&&event.target.closest(".ga-overview-action-link");
       if(link){collectDOMChanges();persist();return;}
@@ -1070,6 +1070,8 @@ document.addEventListener("visibilitychange", function(){
     overview.querySelector(".ga-chip-wait").textContent="確認中 "+(statuses["確認中"]||0);
     overview.querySelector(".ga-chip-ng").textContent="NG "+(statuses.NG||0);
     overview.querySelector(".ga-chip-none").textContent="未打診 "+(statuses["－"]||0);
+    var mobileStatus=overview.querySelector(".ga-overview-mobile-status-summary");
+    if(mobileStatus) mobileStatus.textContent=["OK "+(statuses.OK||0),"要項送付済 "+(statuses["要項送付済"]||0),"確認中 "+(statuses["確認中"]||0),"NG "+(statuses.NG||0),"未打診 "+(statuses["－"]||0)].join("　・　");
     var noteNode=overview.querySelector(".ga-overview-note");
     noteNode.hidden=!note;
     noteNode.textContent=note?"📝 "+note:"";
@@ -1084,7 +1086,7 @@ document.addEventListener("visibilitychange", function(){
     var guide=document.getElementById("game-adjust-beginner-guide");
     var guideKey="smc_game_adjust_guide_seen_v1";
     if(guide){
-      try{if(localStorage.getItem(guideKey)!=="1") guide.open=true;}catch(error){}
+      try{if(localStorage.getItem(guideKey)!=="1") guide.open=!window.matchMedia("(max-width:760px)").matches;}catch(error){}
       guide.addEventListener("toggle",function(){if(!guide.open){try{localStorage.setItem(guideKey,"1");}catch(error){}}});
     }
     ensureOverview();
