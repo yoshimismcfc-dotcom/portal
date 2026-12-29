@@ -349,8 +349,8 @@ if (!commonSource.includes("enhanceGameAdjustMobile") || !commonSource.includes(
 if (!commonSource.includes('body[data-theme="light"].game-adjust-enhanced')) {
   fail("common.js", "ライトモードの試合調整表に文字色補正がありません");
 }
-if (!commonSource.includes("game-adjust-legend-item") || !commonSource.includes("cleanCategoryLabel")) {
-  fail("common.js", "試合調整の凡例または日程カテゴリー表示がありません");
+if (commonSource.includes("game-adjust-legend-item") || !commonSource.includes('document.querySelector(".legend")?.remove();') || !commonSource.includes("cleanCategoryLabel")) {
+  fail("common.js", "試合調整の長い凡例を外し、日程カテゴリー表示を維持してください");
 }
 if (!commonSource.includes("ga-mobile-summary") || !commonSource.includes("参加チーム数：")) {
   fail("common.js", "参加数・残り数のスマホ向け集約表示がありません");
@@ -370,8 +370,8 @@ if (!commonSource.includes("game-adjust-category-filter") || !commonSource.inclu
 if (!commonSource.includes("game-adjust-view-toggle") || !commonSource.includes("game-adjust-focus-date") || !commonSource.includes("game-adjust-all-dates") || !commonSource.includes("game-adjust-team-search") || !commonSource.includes("game-adjust-status-filter")) {
   fail("common.js", "試合調整の日程表示切替・チーム検索・返答状況絞り込みがありません");
 }
-if (!commonSource.includes("syncFocusedOwnerFields") || !commonSource.includes("ga-focused-owner") || !commonSource.includes("thead tr:nth-child(2){display:none!important")) {
-  fail("common.js", "スマホの1日表示で担当欄・日程詳細行をコンパクトにまとめていません");
+if (!commonSource.includes("syncFocusedOwnerFields") || !commonSource.includes("ga-focused-owner") || !commonSource.includes("ga-focused-team-card") || !commonSource.includes("ga-focused-status") || !commonSource.includes("thead tr:nth-child(2){display:none!important")) {
+  fail("common.js", "スマホの1日表示でチーム・回答状況・担当欄を一列にまとめていません");
 }
 if (!gameAdjustSource.includes("ga-overview-actions") || !gameAdjustSource.includes("📎 大会資料・日程編集") || !gameAdjustSource.includes("ga-overview-action-edit")) {
   fail("game_adjust.html", "選択中の試合カードに大会資料・編集の入口がありません");
