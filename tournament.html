@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261229-14">
+  <meta name="app-version" content="20261230-15">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -467,10 +467,7 @@
     .game-fixed{display:inline-flex;align-items:center;gap:3px;font-size:.62rem;white-space:nowrap}
     .game-fixed input{width:15px;height:15px}
     .line-modal{width:min(620px,100%)}
-    .line-type-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
-    .line-type-btn{min-height:44px;padding:8px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-size:.72rem;font-weight:900}
-    .line-type-btn.active{border-color:#00d4ff;background:rgba(0,160,220,.18);color:#9cecff}
-    .line-preview{width:100%;min-height:300px;resize:vertical;line-height:1.7}
+    .line-preview{width:100%;min-height:220px;resize:vertical;line-height:1.7}\n    .line-helper{margin:0 0 12px;color:var(--ink-3);font-size:.76rem;line-height:1.6}\n    .guideline-order-control{display:grid;grid-template-columns:auto minmax(90px,1fr);align-items:center;gap:8px;min-width:min(100%,210px);color:var(--ink);font-size:.72rem;font-weight:800}\n    .guideline-order-control select{min-height:38px;padding:6px 9px}\n    .guideline-more-actions{flex:1 0 100%;margin-top:2px}\n    .guideline-more-actions summary{display:inline-flex;align-items:center;min-height:38px;padding:7px 9px;border:1px solid var(--line-2);border-radius:8px;color:var(--ink-3);font-size:.72rem;font-weight:800;cursor:pointer}\n    .guideline-more-actions>div{display:flex;gap:6px;margin-top:7px}
     .missing-fields{display:none;margin:8px 0;padding:9px 11px;border-radius:8px;background:rgba(255,190,0,.1);border:1px solid rgba(255,190,0,.35);color:#ffe09a;font-size:.72rem;line-height:1.6}
     .missing-fields.show{display:block}
     body[data-theme="light"] .schedule-assist{background:#eefaff}
@@ -674,7 +671,7 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
         <div class="guideline-secondary-actions" aria-label="その他の操作">
           <button class="btn btn-outline btn-sm" type="button" onclick="openLoadModal('youkou')">📂 過去の保存データ</button>
           <button class="btn btn-cyan no-print pdf-primary" type="button" onclick="exportA4Pdf('youkou')" id="you-print-btn">📄 要項をA4縦PDFで作成</button>
-          <button class="btn-line-copy sm" type="button" onclick="copyYoukou()">📋 LINEコピー</button>
+          <button class="btn-line-copy sm" type="button" onclick="copyYoukou()">💬 LINE案内文を作る</button>
         </div>
       </div>
     </div>
@@ -894,22 +891,10 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
   <div class="save-modal line-modal" role="dialog" aria-modal="true" aria-labelledby="line-modal-title">
     <button class="modal-top-return" type="button" onclick="closeLineInvite()">← 大会要綱・対戦表へ戻る</button>
     <h3 id="line-modal-title">💬 対戦チームへのLINE案内</h3>
-    <div class="line-type-tabs" role="tablist" aria-label="文章の種類">
-      <button class="line-type-btn active" type="button" data-line-type="request">対戦依頼</button>
-      <button class="line-type-btn" type="button" data-line-type="confirmed">参加確定後</button>
-      <button class="line-type-btn" type="button" data-line-type="reminder">確認・リマインド</button>
-    </div>
-    <div class="fg2">
-      <div class="form-group"><label class="form-label">相手チーム名</label><input class="form-control" id="line-team" list="line-team-options" placeholder="例：〇〇FC"><datalist id="line-team-options"></datalist></div>
-      <div class="form-group"><label class="form-label">返信期限</label><input class="form-control" id="line-deadline" type="date"></div>
-      <div class="form-group"><label class="form-label">集合時間</label><input class="form-control" id="line-meeting" placeholder="例：8:00"></div>
-      <div class="form-group"><label class="form-label">開始予定</label><input class="form-control" id="line-kickoff" placeholder="例：9:00"></div>
-      <div class="form-group"><label class="form-label">会場地図URL</label><input class="form-control" id="line-map" type="url" inputmode="url" placeholder="https://..."></div>
-      <div class="form-group"><label class="form-label">要綱・対戦表URL</label><input class="form-control" id="line-doc-url" type="url" inputmode="url" placeholder="https://..."></div>
-    </div>
-    <div class="form-group"><label class="form-label">持ち物・補足</label><textarea class="form-control" id="line-items" rows="2" placeholder="例：正副ユニフォーム、審判服、昼食"></textarea></div>
-    <div class="missing-fields" id="line-missing" role="status"></div>
-    <div class="form-group"><label class="form-label">送信前に編集できます</label><textarea class="form-control line-preview" id="line-preview"></textarea></div>
+    <p class="line-helper">要項に入力した日程・カテゴリー・会場・受付・参加費・雨天時の情報を自動でまとめます。文章は送信前に編集できます。</p>
+    <div class="form-group"><label class="form-label" for="line-team">相手チーム名（任意）</label><input class="form-control" id="line-team" list="line-team-options" placeholder="例：〇〇FC"><datalist id="line-team-options"></datalist></div>
+    <div class="missing-fields show" id="line-missing" role="status"></div>
+    <div class="form-group"><label class="form-label" for="line-preview">LINEに送る文章</label><textarea class="form-control line-preview" id="line-preview"></textarea></div>
     <div class="btn-group">
       <button class="btn btn-outline btn-sm" type="button" onclick="generateLineInvite()">🔄 作り直す</button>
       <button class="btn-line-copy sm" type="button" onclick="copyLineInvite()">📋 LINEコピー</button>
@@ -1028,9 +1013,10 @@ function renderGuidelineCard(kind,item,index,total){
   }else{
     input='<textarea class="form-control guideline-content-input" aria-label="'+esc3(item.title)+'の内容" data-guideline-field="content" rows="3">'+esc3(item.content)+'</textarea>';
   }
+  var orderOptions="";
+  for(var orderIndex=0;orderIndex<total;orderIndex++)orderOptions+='<option value="'+orderIndex+'" '+(orderIndex===index?'selected':'')+'>'+(orderIndex+1)+'番目</option>';
   return '<div class="guideline-card'+(open?' open':'')+(hidden?' is-hidden':'')+'" data-guideline-kind="'+kind+'" data-guideline-id="'+esc3(item.id)+'">'
     +'<div class="guideline-card-summary">'
-      +'<button class="guideline-drag-handle" type="button" aria-label="長押しして並べ替え">☰</button>'
       +'<div><div class="guideline-card-title">'+esc3(item.title||"項目名未入力")+'</div><div class="guideline-card-badges"><span class="guideline-badge'+(hidden?' hidden':'')+'">'+(hidden?'非表示':'表示中')+'</span><span class="guideline-badge">'+(item.type==="standard"?'標準':'追加')+'</span></div></div>'
       +'<button class="guideline-edit-toggle" type="button" data-guideline-action="toggle">'+(open?'設定を閉じる':'項目設定')+'</button>'
     +'</div>'
@@ -1039,10 +1025,8 @@ function renderGuidelineCard(kind,item,index,total){
       +'<div class="form-group"><label class="form-label">項目名</label><input class="form-control" data-guideline-field="title" value="'+esc3(item.title)+'"></div>'
       +'<div class="guideline-card-actions">'
         +'<label class="guideline-visible-toggle"><input type="checkbox" data-guideline-field="visible" '+(item.visible?'checked':'')+'>要項に表示する</label>'
-        +'<button class="btn btn-outline btn-sm" type="button" data-guideline-action="up" '+(index===0?'disabled':'')+'>↑ 上へ</button>'
-        +'<button class="btn btn-outline btn-sm" type="button" data-guideline-action="down" '+(index===total-1?'disabled':'')+'>↓ 下へ</button>'
-        +'<button class="btn btn-outline btn-sm" type="button" data-guideline-action="duplicate">⧉ 複製</button>'
-        +'<button class="btn btn-danger btn-sm" type="button" data-guideline-action="delete">削除</button>'
+        +'<label class="guideline-order-control">表示順<select class="form-control" data-guideline-action="order">'+orderOptions+'</select></label>'
+        +'<details class="guideline-more-actions"><summary>その他の操作</summary><div><button class="btn btn-outline btn-sm" type="button" data-guideline-action="duplicate">⧉ 複製</button><button class="btn btn-danger btn-sm" type="button" data-guideline-action="delete">削除</button></div></details>'
       +'</div>'
     +'</div></div>';
 }
@@ -1074,18 +1058,21 @@ function bindGuidelineCard(card){
       scheduleGuidelinePreview();
     });
   });
-  card.querySelectorAll("[data-guideline-action]").forEach(function(button){
-    button.addEventListener("click",function(){handleGuidelineAction(kind,id,button.dataset.guidelineAction);});
+  card.querySelectorAll("[data-guideline-action]").forEach(function(control){
+    if(control.dataset.guidelineAction==="order"){
+      control.addEventListener("change",function(){
+        var current=guidelineList(kind),from=current.findIndex(function(item){return item.id===id;});
+        var to=Number(control.value);
+        if(from<0||!Number.isInteger(to)||to<0||to>=current.length||from===to)return;
+        setGuidelineList(kind,SMCGuidelines.move(current,from,to));renderGuidelineEditors(id);buildYoukou(true);
+      });
+    }else control.addEventListener("click",function(){handleGuidelineAction(kind,id,control.dataset.guidelineAction);});
   });
-  bindGuidelineLongPress(card.querySelector(".guideline-drag-handle"),card,kind);
 }
 function handleGuidelineAction(kind,id,action){
   var list=guidelineList(kind),index=list.findIndex(function(item){return item.id===id;});if(index<0)return;
   if(action==="toggle"){
     _guidelineOpen[id]=!_guidelineOpen[id];renderGuidelineList(kind);return;
-  }
-  if(action==="up"||action==="down"){
-    var next=index+(action==="up"?-1:1);setGuidelineList(kind,SMCGuidelines.move(list,index,next));renderGuidelineEditors(id);buildYoukou(true);return;
   }
   if(action==="duplicate"){
     var duplicated=SMCGuidelines.duplicate(list,index);setGuidelineList(kind,duplicated);var copy=duplicated[index+1];renderGuidelineEditors(copy&&copy.id);buildYoukou(true);return;
@@ -1126,13 +1113,6 @@ function confirmGuidelineAdd(){
 function resetGuidelineTemplate(){
   if(!confirm("現在の大会要項を標準テンプレートに戻しますか？\n編集・追加・削除した内容はすべて初期状態へ戻ります。"))return;
   var currentDate=(guidelineItem("meta","meta-date")||{}).content||"";_guidelineState=SMCGuidelines.defaults();var dateItem=guidelineItem("meta","meta-date");if(dateItem)dateItem.content=currentDate;_guidelineOpen={};renderGuidelineEditors();buildYoukou(true);
-}
-function bindGuidelineLongPress(handle,card,kind){
-  if(!handle)return;var timer=null,active=false,startX=0,startY=0,pointerId=null;
-  function finish(){window.clearTimeout(timer);if(!active)return;active=false;card.classList.remove("dragging");try{handle.releasePointerCapture(pointerId);}catch(ignore){}var ids=Array.from(card.parentNode.querySelectorAll(".guideline-card")).map(function(node){return node.dataset.guidelineId;});var source=guidelineList(kind),map={};source.forEach(function(item){map[item.id]=item;});setGuidelineList(kind,ids.map(function(id){return map[id];}).filter(Boolean));renderGuidelineEditors(card.dataset.guidelineId);buildYoukou(true);}
-  handle.addEventListener("pointerdown",function(event){pointerId=event.pointerId;startX=event.clientX;startY=event.clientY;timer=window.setTimeout(function(){active=true;card.classList.add("dragging");try{handle.setPointerCapture(pointerId);}catch(ignore){}},450);});
-  handle.addEventListener("pointermove",function(event){if(!active){if(Math.abs(event.clientX-startX)>8||Math.abs(event.clientY-startY)>8)window.clearTimeout(timer);return;}event.preventDefault();var target=document.elementFromPoint(event.clientX,event.clientY);var targetCard=target&&target.closest(".guideline-card");if(!targetCard||targetCard===card||targetCard.parentNode!==card.parentNode)return;var rect=targetCard.getBoundingClientRect();card.parentNode.insertBefore(card,event.clientY<rect.top+rect.height/2?targetCard:targetCard.nextSibling);});
-  handle.addEventListener("pointerup",finish);handle.addEventListener("pointercancel",finish);
 }
 function buildYoukou(silent){
   var title=displayTournamentName(gv("y-title"),_activeDateMeta&&_activeDateMeta.category),meta=SMCGuidelines.activeItems(_guidelineState.meta),sections=SMCGuidelines.activeItems(_guidelineState.sections),h='<div class="youkou-preview-toolbar no-print"><button class="btn btn-outline btn-sm" type="button" onclick="returnToYoukouEditor()">← 編集画面に戻る</button><span>内容を直すときは編集画面に戻ってください。</span></div><div class="req-sheet">';
@@ -1791,11 +1771,7 @@ function getTaisenText(){
   }
   return t;
 }
-function copyYoukou(){
-  var t=getYoukouText();
-  if(!t.replace(/\s/g,"")){alert("先に大会情報を入力してください");return;}
-  navigator.clipboard.writeText(t).then(function(){alert("要綱をコピーしました！LINEに貼り付けてください。");}).catch(function(){alert("コピーできませんでした。");});
-}
+function copyYoukou(){openLineInvite();}
 function copyTaisen(){
   var t=getTaisenText();
   if(!t.replace(/\s/g,"")){alert("先に対戦表を生成してください");return;}
@@ -1803,106 +1779,41 @@ function copyTaisen(){
 }
 
 /* ===== 対戦チーム向けLINE案内 ===== */
-var _lineInviteType="request";
 function lineValue(id){var el=document.getElementById(id);return el?el.value.trim():"";}
-function validPublicUrl(value){
-  if(!value)return "";
-  try{
-    var parsed=new URL(value);
-    return parsed.protocol==="http:"||parsed.protocol==="https:"?parsed.href:"";
-  }catch(error){return "";}
-}
-function displayDateForLine(value){
-  if(!value)return "";
-  return fmtDate(value).replace(/年/,"年").replace(/\//g,"月");
-}
-function firstTime(text){
-  var match=String(text||"").match(/(?:午前|午後|AM|PM)?\s*(\d{1,2})[:：](\d{2})/i);
-  return match?match[1]+":"+match[2]:"";
-}
-function lineField(label,value){
-  return value?"【"+label+"】"+value+"\n":"";
-}
 function collectLineInviteData(){
-  var mapRaw=lineValue("line-map"),docRaw=lineValue("line-doc-url");
-  var selectedTeam=lineValue("line-team"),plannedMatches=0;
-  var methodLines=guidelineLines(guidelineStandardContent("section","method"));
-  var contactLines=guidelineLines(guidelineStandardContent("section","contact"));
-  if(_lastTournamentSchedule&&selectedTeam){
-    _lastTournamentSchedule.blocks.forEach(function(block){
-      block.matches.forEach(function(match){
-        if(match.home===selectedTeam||match.away===selectedTeam)plannedMatches++;
-      });
-    });
-  }
   return {
-    team:selectedTeam,
-    title:gv("y-title")||gv("t-title"),
+    team:lineValue("line-team"),
+    title:String(gv("y-title")||gv("t-title")||"").trim(),
     date:guidelineStandardContent("meta","date")||gv("t-date"),
     category:guidelineStandardContent("section","category"),
     place:guidelineStandardContent("meta","place")||gv("t-place"),
-    meeting:lineValue("line-meeting"),
     reception:guidelineStandardContent("meta","reception"),
-    kickoff:lineValue("line-kickoff")||gv("t-start"),
-    format:methodLines[0]||"",
-    matchTime:methodLines[1]||"",
-    plannedMatches:plannedMatches?plannedMatches+"試合":"",
     fee:guidelineStandardContent("section","fee"),
-    lunch:document.getElementById("lunch-enable").checked
-      ? "あり（"+(gv("lunch-start")||"時刻未設定")+"から"+(gv("lunch-min")||"60")+"分）"
-      : "",
-    parking:guidelineStandardContent("section","notes"),
-    rain:guidelineStandardContent("section","rain"),
-    deadline:lineValue("line-deadline"),
-    representative:contactLines[0]||"",
-    contact:contactLines.slice(1).join(" / "),
-    map:validPublicUrl(mapRaw),
-    documentUrl:validPublicUrl(docRaw),
-    items:lineValue("line-items"),
-    invalidUrls:(mapRaw&&!validPublicUrl(mapRaw)||docRaw&&!validPublicUrl(docRaw))
+    rain:guidelineStandardContent("section","rain")
   };
 }
 function generateLineInvite(){
-  var data=collectLineInviteData(),missing=[];
-  [["相手チーム名",data.team],["大会名",data.title],["開催日",data.date],["カテゴリー",data.category],["会場",data.place]]
-    .forEach(function(pair){if(!pair[1])missing.push(pair[0]);});
-  if(data.invalidUrls)missing.push("URLは http または https で入力してください");
-  var greeting=(data.team?data.team+"チーム\n":"〇〇チーム\n")+"ご担当者様\n\nいつもお世話になっております。\n吉見SMC"+(data.representative?"の"+data.representative.replace(/^吉見SMC(代表)?\s*/,""):"")+"です。\n\n";
-  var body="";
-  if(_lineInviteType==="confirmed"){
-    body="このたびはご参加いただき、ありがとうございます。\n当日の詳細をご案内いたします。\n\n";
-  }else if(_lineInviteType==="reminder"){
-    body="先日ご案内した下記日程について、確認のためご連絡いたしました。\nご都合をご確認のうえ、ご返信をお願いいたします。\n\n";
-  }else{
-    body="下記の日程で大会（練習試合）を予定しております。\nご参加いただけるか、ご都合をお伺いできますでしょうか。\n\n";
-  }
-  body+=lineField("大会名",data.title);
-  body+=lineField("日程",data.date?fmtDate(data.date):"");
-  body+=lineField("カテゴリー",data.category);
-  body+=lineField("会場",data.place);
-  body+=lineField("集合",data.meeting);
-  body+=lineField("受付",data.reception);
-  body+=lineField("開始予定",data.kickoff);
-  body+=lineField("試合形式",[data.format,data.matchTime].filter(Boolean).join("・"));
-  body+=lineField("予定対戦数",data.plannedMatches);
-  body+=lineField("参加費",data.fee);
-  body+=lineField("昼食休憩",data.lunch);
-  body+=lineField("駐車場",data.parking);
-  body+=lineField("持ち物・補足",data.items);
-  body+=lineField("雨天時",data.rain);
-  body+=lineField("返信期限",data.deadline?fmtDate(data.deadline):"");
-  if(data.map)body+="\n会場地図：\n"+data.map+"\n";
-  if(data.documentUrl)body+="\n大会要綱・対戦表：\n"+data.documentUrl+"\n";
-  var closing=_lineInviteType==="confirmed"
-    ?"\n当日はどうぞよろしくお願いいたします。"
-    :"\nご都合をご確認いただき、ご返信をお願いいたします。\nどうぞよろしくお願いいたします。";
-  closing+="\n\n吉見SMC";
-  if(data.representative)closing+="\n担当："+data.representative;
-  if(data.contact)closing+="\n連絡先："+data.contact;
-  document.getElementById("line-preview").value=greeting+body+closing;
-  var warning=document.getElementById("line-missing");
+  var data=collectLineInviteData(),lines=[];
+  if(data.title)lines.push("【"+data.title+"】");
+  [
+    ["日程",data.date?fmtDate(data.date):""],
+    ["カテゴリー",data.category],
+    ["会場",data.place],
+    ["受付",data.reception],
+    ["参加費",data.fee],
+    ["雨天時",data.rain]
+  ].forEach(function(pair){
+    var value=String(pair[1]||"").trim(),line=pair[0]+"："+value;
+    if(value&&lines.indexOf(line)<0)lines.push(line);
+  });
+  var greeting=data.team?data.team+" ご担当者様\\n\\n":"";
+  var intro="いつもお世話になっております。吉見SMCです。\\n下記の大会について、ご参加の可否をご返信いただけますと幸いです。\\n\\n";
+  document.getElementById("line-preview").value=greeting+intro+lines.join("\\n")+"\\n\\nよろしくお願いいたします。";
+  var warning=document.getElementById("line-missing"),missing=[];
+  if(!data.date)missing.push("日程");
+  if(!data.category)missing.push("カテゴリー");
   warning.classList.toggle("show",missing.length>0);
-  warning.textContent=missing.length?"送信前に確認してください："+missing.join("、"):"";
+  warning.textContent=missing.length?"要項の"+missing.join("・")+"が未入力です。入力すると案内文に自動反映されます。":"入力済みの項目だけを表示しています。送信前に文章を確認してください。";
 }
 function openLineInvite(){
   var candidates=[].concat.apply([],captureTeamValues()).filter(function(team){
@@ -1911,14 +1822,12 @@ function openLineInvite(){
   var list=document.getElementById("line-team-options");
   list.innerHTML=candidates.map(function(team){return '<option value="'+esc3(team)+'"></option>';}).join("");
   if(!lineValue("line-team")&&candidates.length)document.getElementById("line-team").value=candidates[0];
-  var reception=guidelineStandardContent("meta","reception");
-  if(!lineValue("line-meeting"))document.getElementById("line-meeting").value=firstTime(reception);
-  if(!lineValue("line-kickoff"))document.getElementById("line-kickoff").value=gv("t-start");
   document.getElementById("modal-line").classList.add("open");
   generateLineInvite();
   window.setTimeout(function(){document.getElementById("line-team").focus();},100);
 }
 function closeLineInvite(){document.getElementById("modal-line").classList.remove("open");}
+document.getElementById("line-team").addEventListener("input",generateLineInvite);
 function copyLineInvite(){
   var text=lineValue("line-preview");
   if(!text){alert("文章を作成してください");return;}
@@ -1930,14 +1839,6 @@ function copyLineInvite(){
     alert("文章を選択しました。コピーしてください。");
   }
 }
-document.querySelectorAll("[data-line-type]").forEach(function(button){
-  button.addEventListener("click",function(){
-    _lineInviteType=button.dataset.lineType;
-    document.querySelectorAll("[data-line-type]").forEach(function(item){item.classList.toggle("active",item===button);});
-    generateLineInvite();
-  });
-});
-
 /* ===== 印刷 ===== */
 function buildAndPrintPortrait(){
   buildYoukou();
