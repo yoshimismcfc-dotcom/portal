@@ -20,7 +20,8 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pa
       const fonts=[...new Set(nodes.map(e=>parseFloat(getComputedStyle(e).fontSize)))].sort((a,b)=>a-b);
       const small=nodes.filter(e=>parseFloat(getComputedStyle(e).fontSize)<14).map(e=>({text:e.textContent.trim().slice(0,30),px:getComputedStyle(e).fontSize}));
       const controls=[...root.querySelectorAll('button,a,select')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().height<44).map(e=>({text:e.textContent.trim(),height:e.getBoundingClientRect().height}));
-      return {fonts,small,controls};
+      const radii=[...new Set([...root.querySelectorAll('*')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').flatMap(e=>['borderTopLeftRadius','borderTopRightRadius','borderBottomLeftRadius','borderBottomRightRadius'].map(k=>getComputedStyle(e)[k])).filter(x=>x!=='0px'))];
+      return {fonts,small,controls,radii};
     });
     console.log('DETAIL '+JSON.stringify({width,theme,detail}));
     if(width===375){const checks=await p.evaluate(()=>{
