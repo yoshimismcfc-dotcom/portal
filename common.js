@@ -606,6 +606,8 @@
     }
 
     function ensureLunchBreakRows() {
+      // 現行の対戦表はコート計画が昼食と終了時刻を計算済み。
+      if (window.SMCTournamentCourts && Array.isArray(window.tournamentTimeline)) return;
       const enabled = document.getElementById("lunch-enable")?.checked;
       const sheet = preview.querySelector(".tai-sheet");
       if (!sheet) return;
