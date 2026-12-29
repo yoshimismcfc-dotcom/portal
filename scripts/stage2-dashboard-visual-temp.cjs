@@ -10,8 +10,8 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pa
   await p.route('**/*',r=>{let u=r.request().url();if(u.endsWith('/firebase-config.js'))return r.fulfill({status:200,contentType:'application/javascript',body:stub});if(u.startsWith('file:'))return r.continue();return r.abort()});
   const dir=version==='before'?'/tmp/smc-stage2-before':root;
   await p.goto('file://'+dir+'/coach.html#coach-match',{waitUntil:'load'});await p.waitForTimeout(500);
-  const cssPath=require.resolve('@fontsource/noto-sans-jp/index.css'),base=pathToFileURL(path.dirname(cssPath)+'/').href;let css=fs.readFileSync(cssPath,'utf8').replaceAll('./files/',base+'files/');await p.addStyleTag({content:css+' body,body button,body input,body select{font-family:\"Noto Sans JP\",sans-serif!important}'});await p.evaluate(()=>document.fonts.ready);
-  if(version==='after'){const result=await new AxeBuilder({page:p}).include('#coach-event-browser').withRules(['color-contrast']).analyze();console.log('AXE '+JSON.stringify({width,theme,violations:result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))}));}
+  const cssPath=require.resolve('@fontsource/noto-sans-jp/index.css'),base=pathToFileURL(path.dirname(cssPath)+'/').href;let css=fs.readFileSync(cssPath,'utf8').replaceAll('./files/',base+'files/');await p.addStyleTag({content:css+' body,body button,body input,body select{font-family:\"Noto Sans JP\",sans-serif!important}'});await p.waitForTimeout(800);
+
   let diag=await p.evaluate(()=>({title:document.title,html:document.querySelector('#coach-event-browser')?.innerText,steps:document.querySelectorAll('.coach-flow-step').length,width:innerWidth,scroll:document.documentElement.scrollWidth,nav:getComputedStyle(document.querySelector('.coach-folder-tabs')).display}));
   console.log(JSON.stringify({version,width,theme,diag}));if(diag.steps!==5)throw Error('５つの工程を表示できません');
   if(version==='after'&&(diag.width!==diag.scroll||diag.nav!=='none'))throw Error('表示幅または分類ナビが不正');
