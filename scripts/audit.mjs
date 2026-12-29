@@ -367,6 +367,12 @@ if (!commonSource.includes("表示する日程") || !commonSource.includes(".ful
 if (!commonSource.includes("game-adjust-category-filter") || !commonSource.includes("categoryKey")) {
   fail("common.js", "試合調整にカテゴリー絞り込みがありません");
 }
+if (!commonSource.includes("game-adjust-view-toggle") || !commonSource.includes("game-adjust-focus-date") || !commonSource.includes("game-adjust-all-dates") || !commonSource.includes("game-adjust-team-search") || !commonSource.includes("game-adjust-status-filter")) {
+  fail("common.js", "試合調整の日程表示切替・チーム検索・返答状況絞り込みがありません");
+}
+if (!guideSource.includes("全日程を見る") || !guideSource.includes("選択日程の返答状況")) {
+  fail("guide.html", "試合調整の表示切替・チーム検索方法が説明されていません");
+}
 if (!commonSource.includes("dateSortValue") || !commonSource.includes("visibleEntries") || !commonSource.includes("fiscalMonthIndex")) {
   fail("common.js", "試合調整の日程選択が4月始まりの年度順になっていません");
 }
