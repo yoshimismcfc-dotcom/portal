@@ -118,8 +118,8 @@ const tournamentVersion = tournamentSource.match(/name=["']app-version["'][^>]*c
 if (tournamentVersion !== swVersion) {
   fail("PWA", `tournament.html のバージョンが一致しません: ${tournamentVersion || "なし"}`);
 }
-if (!tournamentSource.includes(".req-sections{display:grid;grid-template-columns:minmax(0,1fr);") || !tournamentSource.includes("function returnToYoukouEditor()") || !tournamentSource.includes("← 編集画面に戻る")) {
-  fail("tournament.html", "大会要項プレビューの縦並び表示または編集画面へ戻るボタンがありません");
+if (!tournamentSource.includes(".req-sections{display:grid;grid-template-columns:minmax(0,1fr);") || !tournamentSource.includes("for(var mi=0;mi<summary.length;mi++)") || !tournamentSource.includes("function returnToYoukouEditor()") || !tournamentSource.includes("← 編集画面に戻る")) {
+  fail("tournament.html", "大会要項の概要・本文が縦並びではないか、編集画面へ戻るボタンがありません");
 }
 if (!tournamentSource.includes('class="venue-map-panel"') || !tournamentSource.includes('class="guideline-primary-actions"') || !tournamentSource.includes('class="guideline-secondary-actions"')) {
   fail("tournament.html", "会場案内図と要項の操作ボタンが整理されていません");
