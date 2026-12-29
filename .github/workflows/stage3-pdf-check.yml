@@ -1,0 +1,30 @@
+name: Tournament PDF visual check
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tournament.html'
+      - 'tournament-court-editor.js'
+      - 'tournament-courts.css'
+      - 'scripts/tournament-pdf-browser.test.cjs'
+      - '.github/workflows/stage3-pdf-check.yml'
+jobs:
+  pdf-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.52.0 html2canvas@1.4.1 jspdf@2.5.2
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/tournament-pdf-browser.test.cjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tournament-pdf-fixtures
+          path: |
+            mobile-check.png
+            taisen-check.pdf
+            youkou-check.pdf
+          if-no-files-found: ignore
