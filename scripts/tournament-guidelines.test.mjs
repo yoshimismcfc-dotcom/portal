@@ -95,6 +95,8 @@ assert.ok(source.includes(".req-info th{width:24%")&&source.includes(".req-info 
 
 assert.equal(defaults.meta.find(item=>item.standardKey==="reception").content,"8:00より受付","受付案内と参加費の集金案内を重複させない");
 assert.ok(!defaults.sections.some(item=>/追加試合/.test(item.title+" "+item.content)),"要項テンプレートに追加試合の重複項目を置かない");
+assert.doesNotMatch(source,/追加試合を入れる|id="modal-manual-match"/,"対戦表の追加試合入力項目を表示しない");
+assert.ok(source.includes("manualMatches:preservedManualMatches"),"既存保存データの試合情報は保持する");
 assert.doesNotMatch(source,/↑ 上へ|↓ 下へ/,"項目ごとの上下ボタンを表示しない");
 assert.match(source,/data-guideline-action="order"/,"表示順の選択で並べ替えられる");
 assert.doesNotMatch(source,/bindGuidelineLongPress\s*\(/,"並べ替え方法をドラッグ操作に重ねない");
