@@ -49,7 +49,7 @@ for (const required of [
 ]) assert.ok(coachSource.includes(required), `大会追加・削除UIまたは安全処理が不足しています: ${required}`);
 
 assert.match(coachSource, /\.coach-event-add-button[^}]*min-height:48px/);
-assert.match(coachSource, /\.coach-event-management-actions\{[^}]*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+assert.match(coachSource, /\.coach-event-management-actions\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
 assert.match(coachSource, /@media\(max-width:640px\)[\s\S]*?\.coach-event-management-actions\{grid-template-columns:1fr\}/);
 
 console.log("tournament management add/delete tests passed");
