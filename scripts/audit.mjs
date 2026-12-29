@@ -451,7 +451,7 @@ if (!tournamentSource.includes("#doc-youkou .guideline-content-input[type=date],
 if (!tournamentSource.includes("手書きにも使える得点記入枠") || !tournamentSource.includes(".tai-sheet.pdf-capture.pdf-one-court .st td") || !tournamentSource.includes("border:1.5px solid #c78313!important")) {
   fail("tournament.html", "対戦表の印刷版が得点記入枠付きの読みやすいレイアウトになっていません");
 }
-for (const feature of ["guideline-card-list","deleteGuidelineItem","undoGuidelineDelete","bindGuidelineLongPress","restoreStandard","guidelineMeta","guidelineSections","safePageBreaks"]) {
+for (const feature of ["guideline-card-list","deleteGuidelineItem","undoGuidelineDelete","guideline-order-control","data-guideline-action=\"order\"","restoreStandard","guidelineMeta","guidelineSections","safePageBreaks"]) {
   if (!tournamentSource.includes(feature)) fail("tournament.html", `大会要項の自由編集機能が不足しています: ${feature}`);
 }
 if (!tournamentSource.includes("guideline-quick-input") || !tournamentSource.includes("項目設定") || !tournamentSource.includes("表示されている入力欄へそのまま入力")) {
