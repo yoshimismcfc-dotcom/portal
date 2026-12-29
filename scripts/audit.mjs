@@ -418,8 +418,8 @@ if (!tournamentSource.includes("要項をA4縦PDFで作成") || !tournamentSourc
 if (!tournamentSource.includes(".tai-sheet.pdf-capture .score-input") || !tournamentSource.includes(".tai-sheet.pdf-capture .rct") || !tournamentSource.includes("SMCTournamentScheduler.standingDisplay(stat)") || !tournamentSource.includes("pdf-footnote")) {
   fail("tournament.html", "対戦表PDFの配布用デザイン、得点欄、未実施順位の表示が整っていません");
 }
-if (!tournamentSource.includes("selectedScheduleOrientation") || !tournamentSource.includes("pdf-one-court") || !tournamentSource.includes("smc-taisen-one-page") || !tournamentSource.includes("_対戦表・順位表_A4縦1枚.pdf") || !tournamentSource.includes("if(!isSchedule&&!scheduleLandscape&&heightAtReadableWidth>maxHeight*splitThreshold)")) {
-  fail("tournament.html", "対戦表PDFがコート数にかかわらずA4縦1枚へ収まる設定になっていません");
+if (!tournamentSource.includes("selectedScheduleOrientation") || !tournamentSource.includes("_対戦表・順位表_A4縦.pdf") || !tournamentSource.includes("if(heightAtReadableWidth>maxHeight)")) {
+  fail("tournament.html", "対戦表PDFのA4縦・複数ページ出力が不足しています");
 }
 if (!tournamentSource.includes("#doc-youkou .guideline-content-input[type=date],#doc-taisen #t-date") || !tournamentSource.includes(".guideline-content-input[type=date]::-webkit-date-and-time-value") || !tournamentSource.includes("min-inline-size:0!important")) {
   fail("tournament.html", "iPhoneで大会要綱の期日入力欄が横にはみ出す対策がありません");
@@ -433,8 +433,8 @@ for (const feature of ["guideline-card-list","deleteGuidelineItem","undoGuidelin
 if (!tournamentSource.includes("guideline-quick-input") || !tournamentSource.includes("項目設定") || !tournamentSource.includes("表示されている入力欄へそのまま入力")) {
   fail("tournament.html", "大会要項が前の画面のように直接入力できる分かりやすい構成になっていません");
 }
-for (const feature of ["fitGuidelineCaptureToA4","pdf-guideline-compact","pdf-guideline-tight","pdf-guideline-fill","min-height:1143px","splitThreshold=isSchedule?1.08:1.24"]) {
-  if (!tournamentSource.includes(feature)) fail("tournament.html", `大会要項のA4縦1枚への自動調整が不足しています: ${feature}`);
+for (const feature of ["safePageBreaks","heightAtReadableWidth>maxHeight","req-sheet.pdf-capture .req-li{font-size:10.7pt!important}"]) {
+  if (!tournamentSource.includes(feature)) fail("tournament.html", `大会要項の読みやすい複数ページ出力が不足しています: ${feature}`);
 }
 for (const feature of ["DEFAULT_META","DEFAULT_SECTIONS","migrateLegacy","activeItems","missingStandards","restoreStandard"]) {
   if (!tournamentGuidelinesSource.includes(feature)) fail("tournament-guidelines.js", `大会要項データモデルが不足しています: ${feature}`);
@@ -610,3 +610,4 @@ if (failures.length) {
 }
 
 console.log(`OK: ${htmlFiles.length} HTMLページ、共通JavaScript、PWA設定を検査しました。`);
+
