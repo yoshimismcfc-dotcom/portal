@@ -236,12 +236,13 @@
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr.tr-biko{display:block!important;width:100%!important}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr.tr-biko > td{display:none!important}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr.tr-biko > td:first-child,body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr.tr-biko > td.ga-date-column.ga-date-active{display:block!important;width:100%!important}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-team-card{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-team-card{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-team-head{display:flex;align-items:center;gap:6px;min-height:38px;min-width:0}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-team-name{flex:1;min-width:0;font-size:.92rem!important;line-height:1.25;overflow-wrap:anywhere}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-status{display:inline-flex;flex:0 0 auto;align-items:center}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-status .status-btn{width:auto!important;min-width:54px!important;min-height:44px!important;padding:6px 10px!important;margin:0!important;font-size:.82rem!important;line-height:1.2!important}
-          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner{display:block;min-width:0;margin:0}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-status{display:grid;grid-template-columns:48px minmax(0,1fr);gap:6px;align-items:center;min-width:0}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-status .status-btn{width:100%!important;min-width:0!important;min-height:44px!important;padding:6px 10px!important;margin:0!important;font-size:.82rem!important;line-height:1.2!important}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner{display:grid;grid-template-columns:48px minmax(0,1fr);gap:6px;align-items:center;min-width:0;margin:0}
+          body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-field-label{font-size:.75rem!important;line-height:1.2;font-weight:900;color:var(--ink-3);text-align:left}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table .ga-focused-owner .tantou-input{width:100%!important;min-width:0!important;min-height:44px!important;padding:5px 8px!important;border:1px solid var(--line-2)!important;border-radius:8px!important;background:rgba(255,255,255,.05)!important;font-size:16px!important;text-align:left!important}
           body.game-adjust-enhanced .adj-table .date-related-links,body.game-adjust-enhanced .adj-table .date-edit-hint{display:none!important}
           body.game-adjust-enhanced.game-adjust-focus-date .adj-table tbody tr:not(.tr-count):not(.tr-nokori):not(.tr-biko)>td{padding-top:4px!important;padding-bottom:4px!important}
@@ -310,16 +311,24 @@
             teamName.className = "ga-focused-team-name";
             const statusWrap = document.createElement("span");
             statusWrap.className = "ga-focused-status";
-            const ownerWrap = document.createElement("span");
+            const ownerWrap = document.createElement("div");
             ownerWrap.className = "ga-focused-owner";
+            const ownerLabel = document.createElement("span");
+            ownerLabel.className = "ga-focused-field-label";
+            ownerLabel.textContent = "担当";
+            ownerWrap.appendChild(ownerLabel);
+            const statusLabel = document.createElement("span");
+            statusLabel.className = "ga-focused-field-label";
+            statusLabel.textContent = "状況";
+            statusWrap.appendChild(statusLabel);
             const deleteButton = teamCell.querySelector(".del-team-btn");
             Array.from(teamCell.childNodes).forEach((node) => {
               if (node === deleteButton) return;
               teamName.appendChild(node);
             });
-            head.append(teamName, statusWrap);
+            head.appendChild(teamName);
             if (deleteButton) head.appendChild(deleteButton);
-            card.append(head, ownerWrap);
+            card.append(head, ownerWrap, statusWrap);
             teamCell.appendChild(card);
           }
           const ownerWrap = card.querySelector(".ga-focused-owner");
