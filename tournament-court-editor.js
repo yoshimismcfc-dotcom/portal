@@ -257,7 +257,7 @@ function currentMapMetadata(){
     }),
   };
 }
-function courtScheduleHtml(rows,config,eventId){
+function courtScheduleHtml(rows,config,eventId,lunch){
   var columns=SMCTournamentCourts.eligibleCourtIndexes(config,eventId);
   var byTime=new Map();
   rows.forEach(function(row){
@@ -269,7 +269,15 @@ function courtScheduleHtml(rows,config,eventId){
     html+='<th scope="col">'+escapeHtml(config.names[index])+(config.allocation[index]?'<small>'+escapeHtml(courtCategory(config.allocation[index]))+'</small>':'')+'</th>';
   });
   html+='</tr></thead><tbody>';
-  byTime.forEach(function(games,time){
+  var lunchTime=lunch?SMCTournamentCourts.minute(lunch.start):null;
+  var lunchInserted=false;
+  function appendLunch(){
+    html+='<tr class="court-break-row"><td colspan="'+(columns.length+1)+'">'+ceremonyBanner("lunch",lunch.label,lunch.start,lunch.minutes,false)+'</td></tr>';
+    lunchInserted=true;
+  }
+  Array.from(byTime.keys()).sort(function(a,b){return a-b;}).forEach(function(time){
+    var games=byTime.get(time);
+    if(lunch&&!lunchInserted&&lunchTime<=time)appendLunch();
     var start=SMCTournamentCourts.clock(time);
     html+='<tr><th scope="row">'+start+'</th>';
     columns.forEach(function(index){
@@ -293,6 +301,7 @@ function courtScheduleHtml(rows,config,eventId){
     });
     html+='</tr>';
   });
+  if(lunch&&!lunchInserted)appendLunch();
   return html+'</tbody></table></div>';
 }
 
