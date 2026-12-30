@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261231-1">
+  <meta name="app-version" content="20261231-2">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -647,6 +647,14 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
         <button class="btn btn-outline btn-sm" type="button" onclick="resetGuidelineTemplate()">↺ 標準テンプレートに戻す</button>
         <span>現在の要項を初期状態へ戻します。実行前に確認画面が表示されます。</span>
       </div>
+      <section class="venue-map-panel" aria-labelledby="award-form-heading">
+        <div class="venue-map-choice-heading" id="award-form-heading">🏅 優秀選手賞連絡票</div>
+        <p class="venue-map-help">必要な大会だけ、記入用紙を要項PDFの最後に追加します。</p>
+        <label class="venue-map-option" id="award-form-option" for="include-award-form">
+          <input id="include-award-form" type="checkbox" onchange="updateAwardFormOption()" aria-describedby="award-form-choice-state">
+          <span><strong class="venue-map-option-title">要項PDFに連絡票を追加</strong><span class="venue-map-choice-state" id="award-form-choice-state">現在：追加しない</span></span>
+        </label>
+      </section>
       <section class="venue-map-panel" aria-labelledby="venue-map-heading">
         <div class="venue-map-choice-heading" id="venue-map-heading">🗺️ 会場案内図</div>
         <p class="venue-map-help">必要な場合だけ選択してください。追加した案内図は要項PDFの最後に入ります。</p>
@@ -1925,12 +1933,52 @@ function updateVenueMapOption(){
   updateGuidelineMapPreview(selection,enabled);
   if(option)option.classList.toggle("selected",enabled);
   if(state)state.textContent=enabled?"選択中："+selection.title:"現在：大会要項のみ";
-  if(button)button.textContent=enabled?"📄 要項＋会場配置図をPDFで作成":"📄 要項をA4縦PDFで作成";
+  updateGuidelinePdfButton();
+}
+function updateAwardFormOption(){
+  var checkbox=document.getElementById("include-award-form");
+  var enabled=!!(checkbox&&checkbox.checked);
+  document.getElementById("award-form-option").classList.toggle("selected",enabled);
+  document.getElementById("award-form-choice-state").textContent=enabled?"選択中：連絡票をA4で追加":"現在：追加しない";
+  updateGuidelinePdfButton();
+}
+function updateGuidelinePdfButton(){
+  var venue=!!document.getElementById("include-venue-map").checked;
+  var award=!!document.getElementById("include-award-form").checked;
+  document.getElementById("you-print-btn").textContent=venue&&award?"📄 要項＋連絡票＋会場図をPDFで作成":award?"📄 要項＋連絡票をPDFで作成":venue?"📄 要項＋会場配置図をPDFで作成":"📄 要項をA4縦PDFで作成";
 }
 async function addVenueMapPage(pdf,selection=guidelineVenueMapSelection()){
   if(!selection.src)throw new Error("大会要項の欄で会場配置図を選んでください。");
   pdf.addPage("a4","landscape");
   await drawCourtMapPdfPage(pdf,selection.src,selection.metadata);
+}
+async function addAwardFormPage(pdf){
+  var page=document.createElement("div");
+  page.setAttribute("aria-hidden","true");
+  page.style.cssText="position:fixed;left:-10000px;top:0;width:794px;height:1123px;box-sizing:border-box;padding:58px 62px;background:#fff;color:#243b5a;font-family:Arial,'Noto Sans JP',sans-serif;line-height:1.5;";
+  // textContentで大会名・日付を挿入し、保存済みの文字もHTMLとして解釈しない。
+  var title=document.createElement("h1");title.textContent="優秀選手賞 連絡票";
+  title.style.cssText="margin:0 0 12px;padding:0 0 14px;border-bottom:3px solid #ee7029;color:#243f68;font-size:30px;text-align:center;";
+  var tournament=document.createElement("div");tournament.textContent=gv("y-title")||"大会名";
+  tournament.style.cssText="font-size:19px;font-weight:700;text-align:center;overflow-wrap:anywhere;";
+  var date=document.createElement("div");date.textContent=fmtDate(guidelineStandardContent("meta","date"))||"";
+  date.style.cssText="margin:3px 0 26px;color:#475569;font-size:16px;text-align:center;";
+  var note=document.createElement("p");note.textContent="各チームから1名を選び、最終試合後に本部へご提出ください。";
+  note.style.cssText="margin:0 0 30px;padding:15px 18px;border-radius:8px;background:#eef5fb;font-size:17px;";
+  page.append(title,tournament,date,note);
+  [["チーム名",70],["フリガナ",70],["選手氏名",70],["選出理由・これから期待すること（任意）",245]].forEach(function(field){
+    var group=document.createElement("div");group.style.cssText="margin-bottom:22px;";
+    var label=document.createElement("div");label.textContent=field[0];label.style.cssText="margin-bottom:7px;color:#243f68;font-size:17px;font-weight:700;";
+    var blank=document.createElement("div");blank.style.cssText="height:"+field[1]+"px;border:1.5px solid #9baec4;border-radius:6px;background:#fff;";
+    group.append(label,blank);page.appendChild(group);
+  });
+  document.body.appendChild(page);
+  try{
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    var canvas=await window.html2canvas(page,{scale:2,backgroundColor:"#fff",logging:false,windowWidth:794,windowHeight:1123});
+    pdf.addPage("a4","portrait");
+    pdf.addImage(canvas.toDataURL("image/jpeg",.95),"JPEG",0,0,210,297,undefined,"FAST");
+  }finally{page.remove();}
 }
 function showPdfReadyModal(blob,filename,pageLabel){
   if(_pdfReadyUrl)URL.revokeObjectURL(_pdfReadyUrl);
@@ -1981,6 +2029,7 @@ async function shareGeneratedPdf(){
 async function exportA4Pdf(kind){
   var isSchedule=kind==="taisen";
   var includeVenueMap=!isSchedule&&!!(document.getElementById("include-venue-map")||{}).checked;
+  var includeAwardForm=!isSchedule&&!!(document.getElementById("include-award-form")||{}).checked;
   var venueMap=includeVenueMap?guidelineVenueMapSelection():null;
   var scheduleOrientation=isSchedule?selectedScheduleOrientation():"portrait";
   var scheduleLandscape=false;
@@ -2124,8 +2173,10 @@ async function exportA4Pdf(kind){
       if(qrBounds)drawCoachQr(x+qrBounds.left*ratio,margin+qrBounds.top*ratio,qrBounds.width*ratio,qrBounds.height*ratio);
       if(coachLinkBounds)pdf.link(x+coachLinkBounds.left*ratio,margin+coachLinkBounds.top*ratio,coachLinkBounds.width*ratio,coachLinkBounds.height*ratio,{url:coachLinkBounds.url});
     }
+    if(includeAwardForm)await addAwardFormPage(pdf);
     if(includeVenueMap)await addVenueMapPage(pdf,venueMap);
-    var filename=safePdfFilename(isSchedule?gv("t-title"):gv("y-title"))+(isSchedule?"_対戦表・順位表_A4縦.pdf":(includeVenueMap?"_大会要項・会場案内_A4.pdf":"_大会要項_A4縦.pdf"));
+    var guidelineSuffix=includeAwardForm&&includeVenueMap?"_大会要項・添付資料_A4.pdf":includeAwardForm?"_大会要項・優秀選手賞連絡票_A4.pdf":includeVenueMap?"_大会要項・会場案内_A4.pdf":"_大会要項_A4縦.pdf";
+    var filename=safePdfFilename(isSchedule?gv("t-title"):gv("y-title"))+(isSchedule?"_対戦表・順位表_A4縦.pdf":guidelineSuffix);
     var finalPageLabel="A4・全"+pdf.getNumberOfPages()+"ページ";
     showPdfReadyModal(pdf.output("blob"),filename,finalPageLabel);
   }catch(error){
@@ -2146,6 +2197,7 @@ async function exportA4Pdf(kind){
   renderGuidelineEditors();
   buildYoukou(true);
   updateVenueMapOption();
+  updateAwardFormOption();
   updateTeamInputs();
   updatePdfOrientationLabel();
 })();
@@ -2320,7 +2372,7 @@ dbListen("tournament_match_results",function(val){
 },RESULTS_KEY,{});
 
 // 要綱フィールドを収集
-var YOUKOU_FIELDS = ["y-title","include-venue-map","guideline-venue-map","guideline-venue-image"];
+var YOUKOU_FIELDS = ["y-title","include-award-form","include-venue-map","guideline-venue-map","guideline-venue-image"];
 
 // 対戦表フィールドを収集
 var TAISEN_FIELDS = ["t-title","t-date","t-place","t-min","t-courts","t-start",
@@ -2347,6 +2399,7 @@ function applyFields(data){
   toggleCeremonies(true);
   updatePdfOrientationLabel();
   updateVenueMapOption();
+  updateAwardFormOption();
 }
 
 function captureTeamValues(){
@@ -2870,7 +2923,7 @@ function applySaveEntry(item){
   var entryData=item.data||{};
   if(item.type==="youkou"){
     var map=restoreGuidelineVenueMap(entryData,String(item.gameAdjustDateId||""));
-    entryData=Object.assign({"include-venue-map":false},entryData,{"guideline-venue-map":map.choice,"guideline-venue-image":map.image});
+    entryData=Object.assign({"include-award-form":false,"include-venue-map":false},entryData,{"guideline-venue-map":map.choice,"guideline-venue-image":map.image});
   }
   applyFields(entryData);
   if(item.gameAdjustDateId){
