@@ -107,7 +107,8 @@
   }
   function dayGuide(reception,meeting,rows,closing){
     var result=[];
-    if(text(reception).trim())result.push({label:"受付",value:text(reception).trim()});
+    var receptionValue=text(reception).trim().replace(/^(\d{1,2}:\d{2})\s*(?:より|から)?受付$/,"$1");
+    if(receptionValue)result.push({label:"受付",value:receptionValue});
     if(text(meeting).trim())result.push({label:"代表者打合せ",value:text(meeting).trim()});
     var first=(Array.isArray(rows)?rows:[]).filter(function(row){return Number.isFinite(row.start);}).sort(function(a,b){return a.start-b.start;})[0];
     if(first)result.push({label:"第1試合",value:String(Math.floor(first.start/60)).padStart(2,"0")+":"+String(first.start%60).padStart(2,"0")});

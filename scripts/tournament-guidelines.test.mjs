@@ -17,7 +17,7 @@ assert.equal(defaults.sections.length,13,"本文の標準13項目がある");
 assert.equal(new Set([...defaults.meta,...defaults.sections].map(item=>item.id)).size,18,"標準IDが重複しない");
 assert.equal(defaults.meta.find(item=>item.standardKey==="meeting").content,"","未設定の打合せ時刻はPDFへ出さない");
 assert.deepEqual(G.dayGuide("8:00より受付","8:20 本部前",[{start:555,end:595},{start:540,end:580}],"13:00").map(item=>item.label+":"+item.value),
-  ["受付:8:00より受付","代表者打合せ:8:20 本部前","第1試合:09:00","表彰・閉会式:13:00"],"対戦表の最初の試合を流れに反映する");
+  ["受付:8:00","代表者打合せ:8:20 本部前","第1試合:09:00","表彰・閉会式:13:00"],"対戦表の最初の試合を流れに反映する");
 assert.equal(G.dayGuide("8:00より受付","",[],"").length,1,"対戦表と任意時刻が未設定なら架空の時刻を作らない");
 
 const edited=G.clone(defaults);
