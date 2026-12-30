@@ -41,16 +41,19 @@ for (const [file, source] of tournamentPages) {
     `${file} に大会管理へ戻るボタンがありません`);
 }
 
-assert.match(currentCss, /\.modal-top-return\{[\s\S]*?min-height:44px/,
-  "モーダル上部の戻るボタンは44px以上必要です");
+const tournamentHtml = tournamentPages.find(([file]) => file === "tournament.html")[1];
+assert.match(tournamentHtml, /\.modal-close\{[\s\S]*?width:42px/,
+  "大会モーダルの閉じるボタンはタップしやすい大きさにしてください");
 const modalReturnCounts = {
   "coach.html": (coach.match(/class="modal-top-return"/g) || []).length,
   "game_adjust.html": (tournamentPages.find(([file]) => file === "game_adjust.html")[1].match(/class="modal-top-return"/g) || []).length,
   "duty_match.html": (tournamentPages.find(([file]) => file === "duty_match.html")[1].match(/class="modal-top-return"/g) || []).length,
-  "tournament.html": (tournamentPages.find(([file]) => file === "tournament.html")[1].match(/class="modal-top-return"/g) || []).length
+  "tournament.html": (tournamentHtml.match(/class="modal-top-return"/g) || []).length
 };
-assert.deepEqual(modalReturnCounts, {"coach.html":4,"game_adjust.html":3,"duty_match.html":2,"tournament.html":5},
-  "試合・大会内の全モーダル上部に戻るボタンを配置してください");
+assert.deepEqual(modalReturnCounts, {"coach.html":4,"game_adjust.html":3,"duty_match.html":2,"tournament.html":0},
+  "大会画面から旧ページ遷移型ボタンを取り除いてください");
+assert.equal((tournamentHtml.match(/class="modal-close"/g)||[]).length,5,
+  "大会画面の各モーダルに閉じるボタンを1つ配置してください");
 
 assert.ok(common.indexOf("internalReferrer()") < common.indexOf("storedPreviousUrl()", common.indexOf("function performBackNavigation")),
   "戻る処理はアプリ内履歴を端末保存履歴より優先してください");
