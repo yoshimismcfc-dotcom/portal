@@ -30,6 +30,8 @@ for(const modalId of ["modal-save","modal-load","modal-line","modal-guideline-ad
   assert.ok(!html.includes('document.getElementById("'+modalId+'").classList.add("open")'),"ダイアログを個別に開いて重複表示しないでください: "+modalId);
 }
 assert.ok(html.includes("function closeTournamentModals()"),"戻る操作で表示中のダイアログをすべて閉じてください");
+assert.ok(html.includes("window.scrollTo(0,returnScrollY)"),"ダイアログを閉じたら元の画面位置へ戻してください");
+
 const managerStart=html.indexOf("function closeTournamentModals()");
 const managerEnd=html.indexOf("function openGuidelineAddModal(",managerStart);
 const modalManagerSource=html.slice(managerStart,managerEnd);
@@ -39,8 +41,10 @@ const modalContext={document:{
   querySelectorAll:()=>Object.entries(modalState).filter(([,open])=>open).map(([id])=>({
     classList:{remove:()=>{modalState[id]=false;}}
   })),
+  querySelector:()=>Object.values(modalState).some(Boolean)?{}:null,
+  activeElement:{isConnected:true,focus:()=>{}},
   getElementById:id=>({classList:{add:()=>{modalState[id]=true;}}})
-}};
+},window:{scrollY:321,scrollTo:(x,y)=>{modalContext.restoredScroll=y;}}};
 vm.runInNewContext(modalManagerSource+"\nthis.openTournamentModal=openTournamentModal;",modalContext);
 assert.equal(modalContext.openTournamentModal("modal-save"),true);
 assert.deepEqual({...modalState},{"modal-save":true});
@@ -48,6 +52,7 @@ assert.equal(modalContext.openTournamentModal("modal-line"),true);
 assert.deepEqual({...modalState},{"modal-save":false,"modal-line":true},"LINE案内を開くと保存モーダルを閉じる");
 modalContext.closeTournamentModals();
 assert.deepEqual({...modalState},{"modal-save":false,"modal-line":false},"戻ると重複表示中のモーダルをすべて閉じる");
+assert.equal(modalContext.restoredScroll,321,"戻るとモーダルを開いた位置へ戻る");
 
 console.log("tournament simple actions: OK");
 
