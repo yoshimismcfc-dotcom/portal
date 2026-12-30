@@ -208,15 +208,15 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
   }
 
   #doc-youkou .guideline-card-summary {
-    grid-template-columns:34px minmax(0,1fr);
+    grid-template-columns:minmax(0,1fr) auto;
     gap:8px;
   }
   #doc-youkou .guideline-edit-toggle {
-    grid-column:2;
-    width:100%;
-    min-width:0;
+    grid-column:auto;
+    width:auto;
+    min-width:86px;
     max-width:100%;
-    white-space:normal;
+    white-space:nowrap;
   }
   #doc-youkou .guideline-card-badges {
     flex-wrap:wrap;
