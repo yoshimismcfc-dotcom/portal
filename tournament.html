@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261230-20">
+  <meta name="app-version" content="20261230-21">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -246,6 +246,11 @@
     .req-section{break-inside:avoid;page-break-inside:avoid}
     .req-contact{background:#f0f4ff;border:1px solid #c0cce8;border-radius:6px;padding:7px 11px;margin-top:10px;font-size:9pt}
     .req-contact b{color:#003087}
+    .req-coach-contact-link{display:grid;grid-template-columns:minmax(0,1fr) 76px;align-items:center;gap:10px;margin-top:7px;padding:7px 9px;border:1px solid #91afce;border-radius:7px;background:#eef6ff;color:#003087;text-decoration:none;overflow-wrap:anywhere}
+    .req-coach-contact-link strong{display:block;font-size:9pt}
+    .req-coach-contact-link span{display:block;font-size:7.6pt;line-height:1.4}
+    .req-coach-contact-link img{display:block;width:76px;height:76px;max-width:none;background:#fff}
+    @media(max-width:560px){.req-coach-contact-link{grid-template-columns:minmax(0,1fr)}.req-coach-contact-link img{width:76px;height:76px}}
 
     /* ====== 対戦表プレビュー ====== */
     .tai-sheet{
@@ -1094,13 +1099,22 @@ function buildYoukou(silent){
   var title=displayTournamentName(gv("y-title"),_activeDateMeta&&_activeDateMeta.category),meta=SMCGuidelines.activeItems(_guidelineState.meta),sections=SMCGuidelines.activeItems(_guidelineState.sections),h='<div class="youkou-preview-toolbar no-print"><button class="btn btn-outline btn-sm" type="button" onclick="returnToYoukouEditor()">← 編集画面に戻る</button><span>内容を直すときは編集画面に戻ってください。</span></div><div class="req-sheet">';
   var summaryMeta=["date","place","reception"],summarySections=["category","fee","rain","contact"];
   var summary=meta.filter(function(item){return summaryMeta.includes(item.standardKey);}).concat(sections.filter(function(item){return summarySections.includes(item.standardKey);}));
+  var coachContactUrl=SMCGuidelines.COACH_CONTACT_URL;
+  var showCoachContact=sections.some(function(item){return item.standardKey==="contact"&&item.content.indexOf(coachContactUrl)>=0;});
   var remaining=meta.filter(function(item){return !summaryMeta.includes(item.standardKey);}).concat(sections.filter(function(item){return !summarySections.includes(item.standardKey);}));
   h+='<div class="req-title">'+escapeHtml(title?title+'　大会要項':'大会要項')+'</div>';
   if(summary.length){
     h+='<div class="req-summary-title">大会の要点</div><table class="req-info"><tbody>';
     for(var mi=0;mi<summary.length;mi++){
       var item=summary[mi],value=item.inputType==="date"?fmtDate(item.content):item.content;
-      h+='<tr><th>'+escapeHtml(item.title)+'</th><td>'+escapeHtml(value)+'</td></tr>';
+      if(item.standardKey==="contact"&&showCoachContact){
+        value=guidelineLines(value).filter(function(line){return line.indexOf(coachContactUrl)<0;}).join("\n");
+      }
+      h+='<tr><th>'+escapeHtml(item.title)+'</th><td>'+escapeHtml(value);
+      if(item.standardKey==="contact"&&showCoachContact){
+        h+='<a class="req-coach-contact-link" href="'+escapeHtml(coachContactUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="各コーチの連絡先ページを開く"><span><strong>各コーチの連絡先</strong>'+escapeHtml(coachContactUrl)+'</span><img src="assets/coach-contact-qr.svg" width="76" height="76" alt="各コーチの連絡先ページのQRコード"></a>';
+      }
+      h+='</td></tr>';
     }
     h+='</tbody></table>';
   }
@@ -1943,7 +1957,12 @@ async function exportA4Pdf(kind){
 
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
     await new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve);});});
-    var canvas,safePageBreaks=[];
+    var qrImage=sheet.querySelector(".req-coach-contact-link img");
+    if(qrImage){
+      if(!qrImage.complete)await new Promise(function(resolve,reject){qrImage.addEventListener("load",resolve,{once:true});qrImage.addEventListener("error",function(){reject(new Error("連絡先QRコードを読み込めませんでした。再読み込みしてお試しください。"));},{once:true});});
+      if(!qrImage.naturalWidth)throw new Error("連絡先QRコードを読み込めませんでした。再読み込みしてお試しください。");
+    }
+    var canvas,safePageBreaks=[],coachLinkBounds=null;
     try{
       canvas=await window.html2canvas(sheet,{
         scale:2,
@@ -1968,6 +1987,11 @@ async function exportA4Pdf(kind){
       // 行や項目の途中で切れない位置を優先する。複数列では両列の内容を考慮する。
       var sheetTop=sheet.getBoundingClientRect().top;
       var captureScale=canvas.height/Math.max(1,sheet.scrollHeight);
+      var coachLink=sheet.querySelector(".req-coach-contact-link");
+      if(coachLink){
+        var linkRect=coachLink.getBoundingClientRect(),sheetRect=sheet.getBoundingClientRect();
+        coachLinkBounds={left:(linkRect.left-sheetRect.left)*captureScale,top:(linkRect.top-sheetRect.top)*captureScale,width:linkRect.width*captureScale,height:linkRect.height*captureScale,url:coachLink.href};
+      }
       var repeatedCourtHeader=null;
       if(isSchedule){
         var courtTable=sheet.querySelector(".court-grid");
@@ -2020,6 +2044,10 @@ async function exportA4Pdf(kind){
         if(repeatCourtHeader)context.drawImage(canvas,0,repeatedCourtHeader.top,canvas.width,repeatedHeaderHeight,0,0,canvas.width,repeatedHeaderHeight);
         if(pageIndex>0)pdf.addPage("a4","portrait");
         pdf.addImage(slice.toDataURL("image/jpeg",.94),"JPEG",margin,margin,maxWidth,currentHeight*widthRatio,undefined,"FAST");
+        if(coachLinkBounds){
+          var linkStart=Math.max(coachLinkBounds.top,offset),linkEnd=Math.min(coachLinkBounds.top+coachLinkBounds.height,offset+currentHeight);
+          if(linkEnd>linkStart)pdf.link(margin+coachLinkBounds.left*widthRatio,margin+(linkStart-offset)*widthRatio,coachLinkBounds.width*widthRatio,(linkEnd-linkStart)*widthRatio,{url:coachLinkBounds.url});
+        }
         offset+=currentHeight;pageIndex++;
       }
     }else{
@@ -2028,6 +2056,7 @@ async function exportA4Pdf(kind){
       var drawHeight=canvas.height*ratio;
       var x=(pageWidth-drawWidth)/2;
       pdf.addImage(canvas.toDataURL("image/jpeg",.94),"JPEG",x,margin,drawWidth,drawHeight,undefined,"FAST");
+      if(coachLinkBounds)pdf.link(x+coachLinkBounds.left*ratio,margin+coachLinkBounds.top*ratio,coachLinkBounds.width*ratio,coachLinkBounds.height*ratio,{url:coachLinkBounds.url});
     }
     if(includeVenueMap)await addVenueMapPage(pdf,venueMap);
     var filename=safePdfFilename(isSchedule?gv("t-title"):gv("y-title"))+(isSchedule?"_対戦表・順位表_A4縦.pdf":(includeVenueMap?"_大会要項・会場案内_A4.pdf":"_大会要項_A4縦.pdf"));

@@ -6,6 +6,7 @@
   "use strict";
 
   var SCHEMA_VERSION=2;
+  var COACH_CONTACT_URL="https://yoshimismcfc-dotcom.github.io/portal/coach-contact.html";
   var DEFAULT_META=[
     {id:"meta-date",standardKey:"date",title:"期日",content:"",inputType:"date",visible:true,type:"standard"},
     {id:"meta-place",standardKey:"place",title:"場所",content:"吉見ふれあい広場 天然芝グラウンド",inputType:"text",visible:true,type:"standard"},
@@ -25,7 +26,7 @@
     {id:"section-award",standardKey:"award",title:"表彰",content:"1〜3位にトロフィー\n優秀選手賞：各チーム1名",visible:true,type:"standard"},
     {id:"section-notes",standardKey:"notes",title:"注意事項",content:"代表者会議を受付後に行いますので、本部へお集まりください。\n熱中症・感染症には十分に注意してください。\n飲水は各チームで十分に準備し、選手の体調管理をお願いします。\n会場周辺は路上駐車禁止です。乗り合わせにご協力ください。\nゴミは各チームで持ち帰りをお願いします。",visible:true,type:"standard"},
     {id:"section-rain",standardKey:"rain",title:"雨天時",content:"当日AM6:00頃に実施可否を判断し、各チームへ連絡します。",visible:true,type:"standard"},
-    {id:"section-contact",standardKey:"contact",title:"問い合わせ",content:"吉見SMC代表　片山孝俊\n090-3595-1970 / yoshimi.smc.fc@gmail.com",visible:true,type:"standard"}
+    {id:"section-contact",standardKey:"contact",title:"問い合わせ",content:"吉見SMC代表　片山孝俊\n090-3595-1970 / yoshimi.smc.fc@gmail.com\n各コーチの連絡先：https://yoshimismcfc-dotcom.github.io/portal/coach-contact.html",visible:true,type:"standard"}
   ];
 
   function clone(value){return JSON.parse(JSON.stringify(value));}
@@ -108,6 +109,7 @@
   }
   return {
     SCHEMA_VERSION:SCHEMA_VERSION,
+    COACH_CONTACT_URL:COACH_CONTACT_URL,
     DEFAULT_META:clone(DEFAULT_META),
     DEFAULT_SECTIONS:clone(DEFAULT_SECTIONS),
     clone:clone,

@@ -8,6 +8,10 @@ const G=require("../tournament-guidelines.js");
 const source=fs.readFileSync(new URL("../tournament.html",import.meta.url),"utf8");
 
 const defaults=G.defaults();
+const coachUrl="https://yoshimismcfc-dotcom.github.io/portal/coach-contact.html";
+assert.equal(G.COACH_CONTACT_URL,coachUrl);
+assert.ok(defaults.sections.find(item=>item.standardKey==="contact").content.includes(coachUrl),"新規要項の問い合わせにコーチ連絡先URLを入れる");
+
 assert.equal(defaults.meta.length,4,"基本情報の標準4項目がある");
 assert.equal(defaults.sections.length,13,"本文の標準13項目がある");
 assert.equal(new Set([...defaults.meta,...defaults.sections].map(item=>item.id)).size,17,"標準IDが重複しない");
@@ -91,6 +95,17 @@ assert.ok(output.indexOf("持ち物&lt;script&gt;")<output.indexOf("目的"),"�
 assert.ok(output.includes('class="req-sections"'),"本文を縦並び領域にまとめる");
 assert.equal((output.match(/<table class="req-info"><tbody>([\s\S]*?)<\/tbody>/)?.[1]?.match(/<tr>/g)||[]).length,6,"大会の要点を項目ごとに上から1行ずつ表示");
 assert.ok(source.includes(".req-info th{width:24%")&&source.includes(".req-info td{width:76%"),"概要の見出しと内容を縦一列で読みやすく配置");
+const contactFixture=G.clone(defaults);
+contactFixture.meta.forEach(item=>{if(item.inputType==="date")item.content="2027-04-01"});
+ctx._guidelineState=contactFixture;
+vm.runInNewContext(`(${build})`,ctx)(true);
+assert.equal((preview.innerHTML.match(/class="req-coach-contact-link"/g)||[]).length,1,"連絡先のURLとQRコードは問い合わせに1組だけ表示する");
+assert.ok(preview.innerHTML.includes('href="'+coachUrl+'"')&&preview.innerHTML.includes('assets/coach-contact-qr.svg'),"QRコードとハイパーリンクは同じ連絡先へ向ける");
+const oldContact=G.clone(contactFixture);oldContact.sections.find(item=>item.standardKey==="contact").content="以前から保存していた連絡先";
+ctx._guidelineState=oldContact;
+vm.runInNewContext(`(${build})`,ctx)(true);
+assert.ok(!preview.innerHTML.includes("req-coach-contact-link"),"以前の保存データは勝手に書き換えない");
+
 
 
 assert.equal(defaults.meta.find(item=>item.standardKey==="reception").content,"8:00より受付","受付案内と参加費の集金案内を重複させない");
