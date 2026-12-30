@@ -29,10 +29,10 @@ assert.ok(html.includes('function openTournamentModal(modalId)'),"大会画面�
 for(const modalId of ["modal-save","modal-load","modal-line","modal-guideline-add","modal-pdf-ready"]){
   assert.ok(!html.includes('document.getElementById("'+modalId+'").classList.add("open")'),"ダイアログを個別に開いて重複表示しないでください: "+modalId);
 }
-assert.ok(html.includes("function closeTournamentModals()"),"戻る操作で表示中のダイアログをすべて閉じてください");
+assert.ok(html.includes("function closeTournamentModals("),"戻る操作で表示中のダイアログをすべて閉じてください");
 assert.ok(html.includes("window.scrollTo(0,returnScrollY)"),"ダイアログを閉じたら元の画面位置へ戻してください");
 
-const managerStart=html.indexOf("function closeTournamentModals()");
+const managerStart=html.indexOf("function closeTournamentModals(");
 const managerEnd=html.indexOf("function openGuidelineAddModal(",managerStart);
 const modalManagerSource=html.slice(managerStart,managerEnd);
 assert.ok(managerStart>=0&&managerEnd>managerStart,"共通ダイアログ制御を定義してください");
