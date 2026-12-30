@@ -102,9 +102,15 @@ vm.runInNewContext(`(${build})`,ctx)(true);
 assert.equal((preview.innerHTML.match(/class="req-coach-contact-link"/g)||[]).length,1,"連絡先のURLとQRコードは問い合わせに1組だけ表示する");
 assert.ok(preview.innerHTML.includes('href="'+coachUrl+'"')&&preview.innerHTML.includes('assets/coach-contact-qr.svg'),"QRコードとハイパーリンクは同じ連絡先へ向ける");
 const oldContact=G.clone(contactFixture);oldContact.sections.find(item=>item.standardKey==="contact").content="以前から保存していた連絡先";
-ctx._guidelineState=oldContact;
+const migratedContact=G.createState(oldContact);
+assert.ok(migratedContact.sections.find(item=>item.standardKey==="contact").content.includes("以前から保存していた連絡先"),"既存の問い合わせ文は維持する");
+assert.equal(migratedContact.sections.find(item=>item.standardKey==="contact").content.split(coachUrl).length-1,1,"保存済み要項にも連絡先URLを一度だけ補う");
+assert.equal(G.createState(migratedContact).sections.find(item=>item.standardKey==="contact").content.split(coachUrl).length-1,1,"再読込してもURLを重複追加しない");
+ctx._guidelineState=migratedContact;
 vm.runInNewContext(`(${build})`,ctx)(true);
-assert.ok(!preview.innerHTML.includes("req-coach-contact-link"),"以前の保存データは勝手に書き換えない");
+assert.ok(preview.innerHTML.includes("以前から保存していた連絡先")&&preview.innerHTML.includes('href="'+coachUrl+'"'),"保存済み要項のPDFにもリンクとQRを表示する");
+const legacyContact=G.createState(null,{"y-rep":"以前の代表者","y-contact":"以前の電話番号"});
+assert.ok(legacyContact.sections.find(item=>item.standardKey==="contact").content.includes(coachUrl),"旧形式の要項にもURLを補う");
 
 
 
