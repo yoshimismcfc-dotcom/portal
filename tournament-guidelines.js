@@ -79,11 +79,20 @@
     Object.keys(oldLabels).forEach(function(key){if(data[oldLabels[key]])byKey[key].title=text(data[oldLabels[key]]);});
     return {schemaVersion:SCHEMA_VERSION,meta:normalizeList(meta,"meta"),sections:normalizeList(sections,"section")};
   }
+  function withCoachContact(sections){
+    return sections.map(function(item){
+      if(item.standardKey!=="contact"||item.content.indexOf(COACH_CONTACT_URL)>=0)return item;
+      item.content=lineJoin(item.content,"各コーチの連絡先："+COACH_CONTACT_URL);
+      return item;
+    });
+  }
   function createState(saved,legacyData){
     if(saved&&Array.isArray(saved.meta)&&Array.isArray(saved.sections)){
-      return {schemaVersion:SCHEMA_VERSION,meta:normalizeList(saved.meta,"meta"),sections:normalizeList(saved.sections,"section")};
+      return {schemaVersion:SCHEMA_VERSION,meta:normalizeList(saved.meta,"meta"),sections:withCoachContact(normalizeList(saved.sections,"section"))};
     }
-    return migrateLegacy(legacyData||{});
+    var migrated=migrateLegacy(legacyData||{});
+    migrated.sections=withCoachContact(migrated.sections);
+    return migrated;
   }
   function defaults(){return createState({meta:clone(DEFAULT_META),sections:clone(DEFAULT_SECTIONS)});}
   function activeItems(list){
