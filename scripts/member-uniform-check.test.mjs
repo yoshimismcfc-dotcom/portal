@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 import {
   applyMemberUniformCheck, confirmationStatus, holdingSignature, memberHoldings,
-  planMemberUniformCheck
+  planMemberUniformCheck, availableForPlan
 } from "../member-uniform-check.mjs";
 
 const a = {id:"a", name:"団員 A", grade:"3年"};
@@ -13,6 +13,15 @@ const fixtures = () => [
   {id:"white", num:"9", size:"150", cname:"白", lentTo:b.name, memberId:b.id, plannedMemberId:a.id},
   {id:"blue", num:"8", cname:"青", player:"", plannedMemberId:b.id}
 ];
+test("貸出予定の候補は一意な倉庫在庫に限定する", () => {
+  const items = fixtures().concat([
+    {id:"free", num:"11", cname:"白", player:""},
+    {id:"held", player:"別の団員"},
+    {id:"unclear", whereaboutsUnconfirmed:true},
+    {id:"dup", player:""}, {id:"dup", player:""}
+  ]);
+  assert.deepEqual(availableForPlan(items).map(item => item.id), ["free"]);
+});
 const update = (items, member, selected, returned = [], date = "2026-11-29T03:00:00.000Z") =>
   applyMemberUniformCheck(items, member, roster, planMemberUniformCheck(items, member, roster, selected, returned), date);
 

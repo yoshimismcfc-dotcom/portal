@@ -1,7 +1,7 @@
 import {
   applyMemberUniformCheck, confirmationStatus, holdingSignature, inventoryLabel,
-  memberHoldings, planMemberUniformCheck, uniformHolder
-} from "./member-uniform-check.mjs?v=20261129-1";
+  memberHoldings, planMemberUniformCheck, uniformHolder, availableForPlan
+} from "./member-uniform-check.mjs?v=20261231-4";
 
 const $ = id => document.getElementById(id);
 const dialog = $("uniform-check-dialog");
@@ -16,6 +16,11 @@ const missing = $("uniform-check-missing");
 const memberId = new URLSearchParams(location.search).get("member");
 const focusPanel = $("uniform-member-focus");
 const changeButton = $("uniform-member-change");
+const planButton = $("uniform-member-plan");
+const planPicker = $("uniform-member-plan-picker");
+const planSearch = $("uniform-member-plan-search");
+const planList = $("uniform-member-plan-list");
+const planStatus = $("uniform-member-plan-status");
 const selected = new Set();
 const returned = new Set();
 let member, inventory, roster, previousCheck, proposal, saving = false, uniformOnline = false;
@@ -103,6 +108,8 @@ function renderMemberFocus() {
   const ready = _uniformCloudReady && _uniformMemberRosterReady;
   const list = $("uniform-member-items");
   changeButton.disabled = !ready || !record;
+  planButton.disabled = !ready || !record;
+  $("uniform-member-back").href = "members.html?member=" + encodeURIComponent(memberId);
   $("uniform-member-title").textContent = record ? record.name + "さんのユニフォーム" : "団員のユニフォーム";
   list.replaceChildren();
   const message = $("uniform-member-status");
@@ -131,6 +138,43 @@ function renderMemberFocus() {
     list.append(row);
   }
   if (!list.children.length) list.append(element("li", "貸出中・貸出予定の登録はありません。"));
+  if (!planPicker.hidden) renderPlanCatalog();
+}
+
+function renderPlanCatalog() {
+  const terms = norm(planSearch.value).split(/\s+/).filter(Boolean);
+  const available = availableForPlan(_uniformPersistedSnapshot)
+    .filter(item => terms.every(term => norm(inventoryLabel(item)).includes(term)));
+  planList.replaceChildren();
+  for (const item of available) {
+    const row = element("li");
+    const button = element("button", inventoryLabel(item) + " ・ 倉庫保管");
+    button.type = "button";
+    button.className = "btn btn-outline";
+    button.onclick = async () => {
+      const record = memberById(memberId);
+      if (!record || !_uniformCloudReady || !uniformOnline) {
+        planStatus.textContent = "クラウドに接続してからもう一度お試しください。"; return;
+      }
+      if (!confirm(inventoryLabel(item) + "を" + record.name + "さんの貸出予定にしますか？\n現物は倉庫保管のままです。")) return;
+      planButton.disabled = true;
+      planStatus.textContent = "クラウドに保存中…";
+      try {
+        const result = await atomicUniformOperations([{
+          type:"plan", id:item.id, memberId:memberId, memberName:record.name,
+          date:new Date().toISOString(), source:"member_roster", expectedPlannedMemberId:"", requireWarehouse:true
+        }], "uniform_plan");
+        if (result?.ok) {
+          planPicker.hidden = true;
+          planButton.setAttribute("aria-expanded", "false");
+          renderMemberFocus();
+          $("uniform-member-feedback").textContent = "貸出予定を保存しました。";
+        } else planStatus.textContent = "保存できませんでした。最新の状況を確認してください。";
+      } finally { planButton.disabled = false; }
+    };
+    row.append(button);planList.append(row);
+  }
+  if (!planList.children.length) planList.append(element("li", "選べる倉庫保管のユニフォームがありません。"));
 }
 
 function open() {
@@ -266,6 +310,13 @@ async function save() {
 }
 
 changeButton.onclick = open;
+planButton.onclick = () => {
+  if (planButton.disabled) return;
+  planPicker.hidden = !planPicker.hidden;
+  planButton.setAttribute("aria-expanded", String(!planPicker.hidden));
+  if (!planPicker.hidden) { planSearch.value = ""; planStatus.textContent = ""; $("uniform-member-feedback").textContent = ""; renderPlanCatalog(); planSearch.focus(); }
+};
+planSearch.addEventListener("input", renderPlanCatalog);
 dialog.addEventListener("cancel", event => { if (saving) event.preventDefault(); });
 dialog.addEventListener("close", () => changeButton.focus());
 $("uniform-check-close").onclick = () => dialog.close();

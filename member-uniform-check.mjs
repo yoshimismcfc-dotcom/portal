@@ -33,6 +33,13 @@ export function inventoryLabel(item) {
   return [color, item.num == null || item.num === "" ? "" : "#" + item.num, item.size ? "サイズ " + item.size : ""].filter(Boolean).join("　");
 }
 
+export function availableForPlan(items) {
+  const counts = new Map();
+  for (const item of items) if (item?.id != null) counts.set(String(item.id), (counts.get(String(item.id)) || 0) + 1);
+  return items.filter(item => item?.id != null && String(item.id) && counts.get(String(item.id)) === 1 &&
+    !uniformHolder(item) && !item.plannedMemberId && !item.whereaboutsUnconfirmed);
+}
+
 export function inventoryEntrySignature(item) {
   return JSON.stringify([
     item.id, item.num, item.size, item.cname, item.mainColorName, item.subColorName,
