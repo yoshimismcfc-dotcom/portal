@@ -42,7 +42,7 @@ for (const [file, source] of tournamentPages) {
 }
 
 const tournamentHtml = tournamentPages.find(([file]) => file === "tournament.html")[1];
-assert.match(tournamentHtml, /\.modal-close\{[\s\S]*?width:42px/,
+assert.match(tournamentHtml, /\.modal-close\{[\s\S]*?min-width:62px;min-height:42px/,
   "大会モーダルの閉じるボタンはタップしやすい大きさにしてください");
 const modalReturnCounts = {
   "coach.html": (coach.match(/class="modal-top-return"/g) || []).length,
