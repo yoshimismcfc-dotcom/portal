@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261230-24">
+  <meta name="app-version" content="20261230-25">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -250,6 +250,9 @@
     .req-coach-contact-link strong{display:block;font-size:9pt;line-height:1.45}
     .req-coach-contact-link span{display:block;font-size:8pt;line-height:1.5}
     .req-coach-contact-link img{display:block;width:112px;height:112px;max-width:none;background:#fff}
+    .req-sheet.pdf-capture .req-coach-contact-link{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important}
+    .req-sheet.pdf-capture .req-coach-contact-link span{flex:1 1 auto;min-width:0}
+    .req-sheet.pdf-capture .req-coach-contact-link img{flex:0 0 112px!important;width:112px!important;height:112px!important}
     @media(max-width:560px){.req-coach-contact-link{grid-template-columns:minmax(0,1fr);gap:8px}.req-coach-contact-link img{width:112px;height:112px}}
 
     /* ====== 対戦表プレビュー ====== */
@@ -1957,10 +1960,15 @@ async function exportA4Pdf(kind){
 
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
     await new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve);});});
-    var qrImage=sheet.querySelector(".req-coach-contact-link img");
+    var qrImage=sheet.querySelector(".req-coach-contact-link img"),qrPng=null,qrBounds=null;
     if(qrImage){
       if(!qrImage.complete)await new Promise(function(resolve,reject){qrImage.addEventListener("load",resolve,{once:true});qrImage.addEventListener("error",function(){reject(new Error("連絡先QRコードを読み込めませんでした。再読み込みしてお試しください。"));},{once:true});});
       if(!qrImage.naturalWidth)throw new Error("連絡先QRコードを読み込めませんでした。再読み込みしてお試しください。");
+      // SVGの小さな固有寸法に左右されず、PDFでは高解像度のQRを指定サイズで重ねる。
+      var qrCanvas=document.createElement("canvas");qrCanvas.width=448;qrCanvas.height=448;
+      var qrContext=qrCanvas.getContext("2d");qrContext.fillStyle="#fff";qrContext.fillRect(0,0,448,448);
+      qrContext.drawImage(qrImage,0,0,448,448);
+      qrPng=qrCanvas.toDataURL("image/png");
     }
     var canvas,safePageBreaks=[],coachLinkBounds=null;
     try{
@@ -1991,6 +1999,7 @@ async function exportA4Pdf(kind){
       if(coachLink){
         var linkRect=coachLink.getBoundingClientRect(),sheetRect=sheet.getBoundingClientRect();
         coachLinkBounds={left:(linkRect.left-sheetRect.left)*captureScale,top:(linkRect.top-sheetRect.top)*captureScale,width:linkRect.width*captureScale,height:linkRect.height*captureScale,url:coachLink.href};
+        if(qrImage){var qrRect=qrImage.getBoundingClientRect();qrBounds={left:(qrRect.left-sheetRect.left)*captureScale,top:(qrRect.top-sheetRect.top)*captureScale,width:qrRect.width*captureScale,height:qrRect.height*captureScale};}
       }
       var repeatedCourtHeader=null;
       if(isSchedule){
@@ -2022,6 +2031,12 @@ async function exportA4Pdf(kind){
     var maxWidth=pageWidth-margin*2;
     var maxHeight=pageHeight-margin*2;
     var widthRatio=maxWidth/canvas.width;
+    function drawCoachQr(x,y,width,height){
+      if(!qrPng)return;
+      pdf.setFillColor(255,255,255);
+      pdf.rect(x,y,width,height,"F");
+      pdf.addImage(qrPng,"PNG",x,y,width,height);
+    }
     var heightAtReadableWidth=canvas.height*widthRatio;
     if(heightAtReadableWidth>maxHeight){
       var sliceHeight=Math.max(1,Math.floor(maxHeight/widthRatio));
@@ -2044,6 +2059,9 @@ async function exportA4Pdf(kind){
         if(repeatCourtHeader)context.drawImage(canvas,0,repeatedCourtHeader.top,canvas.width,repeatedHeaderHeight,0,0,canvas.width,repeatedHeaderHeight);
         if(pageIndex>0)pdf.addPage("a4","portrait");
         pdf.addImage(slice.toDataURL("image/jpeg",.94),"JPEG",margin,margin,maxWidth,currentHeight*widthRatio,undefined,"FAST");
+        if(qrBounds&&qrBounds.top>=offset&&qrBounds.top+qrBounds.height<=offset+currentHeight){
+          drawCoachQr(margin+qrBounds.left*widthRatio,margin+(qrBounds.top-offset)*widthRatio,qrBounds.width*widthRatio,qrBounds.height*widthRatio);
+        }
         if(coachLinkBounds){
           var linkStart=Math.max(coachLinkBounds.top,offset),linkEnd=Math.min(coachLinkBounds.top+coachLinkBounds.height,offset+currentHeight);
           if(linkEnd>linkStart)pdf.link(margin+coachLinkBounds.left*widthRatio,margin+(linkStart-offset)*widthRatio,coachLinkBounds.width*widthRatio,(linkEnd-linkStart)*widthRatio,{url:coachLinkBounds.url});
@@ -2056,6 +2074,7 @@ async function exportA4Pdf(kind){
       var drawHeight=canvas.height*ratio;
       var x=(pageWidth-drawWidth)/2;
       pdf.addImage(canvas.toDataURL("image/jpeg",.94),"JPEG",x,margin,drawWidth,drawHeight,undefined,"FAST");
+      if(qrBounds)drawCoachQr(x+qrBounds.left*ratio,margin+qrBounds.top*ratio,qrBounds.width*ratio,qrBounds.height*ratio);
       if(coachLinkBounds)pdf.link(x+coachLinkBounds.left*ratio,margin+coachLinkBounds.top*ratio,coachLinkBounds.width*ratio,coachLinkBounds.height*ratio,{url:coachLinkBounds.url});
     }
     if(includeVenueMap)await addVenueMapPage(pdf,venueMap);
