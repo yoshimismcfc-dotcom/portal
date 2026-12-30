@@ -1056,11 +1056,13 @@ function renderGuidelineRestore(kind){
   wrap.classList.add("show");wrap.innerHTML='<select class="form-control" aria-label="削除した標準項目"><option value="">削除した標準項目を選択</option>'+missing.map(function(item){return '<option value="'+esc3(item.standardKey)+'">'+esc3(item.title)+'</option>';}).join("")+'</select><button class="btn btn-outline btn-sm" type="button">標準項目を追加</button>';
   wrap.querySelector("button").addEventListener("click",function(){var key=wrap.querySelector("select").value;if(!key)return;var restored=SMCGuidelines.restoreStandard(guidelineList(kind),kind,key);setGuidelineList(kind,restored);var item=restored[restored.length-1];renderGuidelineEditors(item&&item.id);buildYoukou(true);});
 }
+function closeTournamentModals(){document.querySelectorAll(".save-modal-bg.open").forEach(function(modal){modal.classList.remove("open");});}
+function openTournamentModal(modalId){closeTournamentModals();var modal=document.getElementById(modalId);if(!modal)return false;modal.classList.add("open");return true;}
 function openGuidelineAddModal(kind){
   _guidelineAddKind=kind;var list=guidelineList(kind);document.getElementById("guideline-add-title").textContent=kind==="meta"?"＋ 基本情報を追加":"＋ 要項に項目を追加";document.getElementById("guideline-add-name").value="";document.getElementById("guideline-add-content").value="";
-  document.getElementById("guideline-add-position").innerHTML='<option value="0">先頭に追加</option>'+list.map(function(item,index){return '<option value="'+(index+1)+'">「'+esc3(item.title||"項目")+'」の後</option>';}).join("");document.getElementById("guideline-add-position").value=String(list.length);document.getElementById("modal-guideline-add").classList.add("open");window.setTimeout(function(){document.getElementById("guideline-add-name").focus();},100);
+  document.getElementById("guideline-add-position").innerHTML='<option value="0">先頭に追加</option>'+list.map(function(item,index){return '<option value="'+(index+1)+'">「'+esc3(item.title||"項目")+'」の後</option>';}).join("");document.getElementById("guideline-add-position").value=String(list.length);openTournamentModal("modal-guideline-add");window.setTimeout(function(){document.getElementById("guideline-add-name").focus();},100);
 }
-function closeGuidelineAddModal(){document.getElementById("modal-guideline-add").classList.remove("open");}
+function closeGuidelineAddModal(){closeTournamentModals();}
 function confirmGuidelineAdd(){
   var title=document.getElementById("guideline-add-name").value.trim(),content=document.getElementById("guideline-add-content").value.trim();if(!title){alert("項目名を入力してください");return;}
   var list=guidelineList(_guidelineAddKind),position=Math.max(0,Math.min(list.length,Number(document.getElementById("guideline-add-position").value)||0));var item={id:SMCGuidelines.makeId(_guidelineAddKind),standardKey:"",title:title,content:content,inputType:"text",visible:true,type:"custom",updatedAt:new Date().toISOString()};list.splice(position,0,item);setGuidelineList(_guidelineAddKind,list);closeGuidelineAddModal();renderGuidelineEditors(item.id);buildYoukou(true);window.setTimeout(function(){var safeId=window.CSS&&CSS.escape?CSS.escape(item.id):item.id.replace(/[^a-zA-Z0-9_-]/g,"\\$&");var card=document.querySelector('[data-guideline-id="'+safeId+'"]');if(card)card.scrollIntoView({behavior:"smooth",block:"center"});},120);
@@ -1678,11 +1680,11 @@ function openLineInvite(){
   var list=document.getElementById("line-team-options");
   list.innerHTML=candidates.map(function(team){return '<option value="'+esc3(team)+'"></option>';}).join("");
   if(!lineValue("line-team")&&candidates.length)document.getElementById("line-team").value=candidates[0];
-  document.getElementById("modal-line").classList.add("open");
+  openTournamentModal("modal-line");
   generateLineInvite();
   window.setTimeout(function(){document.getElementById("line-team").focus();},100);
 }
-function closeLineInvite(){document.getElementById("modal-line").classList.remove("open");}
+function closeLineInvite(){closeTournamentModals();}
 document.getElementById("line-team").addEventListener("input",generateLineInvite);
 function copyLineInvite(){
   var text=lineValue("line-preview");
@@ -1883,10 +1885,10 @@ function showPdfReadyModal(blob,filename,pageLabel){
   }
   shareButton.style.display=canShare&&!isLineBrowser?"inline-flex":"none";
   
-  document.getElementById("modal-pdf-ready").classList.add("open");
+  openTournamentModal("modal-pdf-ready");
 }
 function closePdfReadyModal(){
-  document.getElementById("modal-pdf-ready").classList.remove("open");
+  closeTournamentModals();
   if(_pdfReadyUrl){URL.revokeObjectURL(_pdfReadyUrl);_pdfReadyUrl="";}
   _pdfReadyFile=null;
 }
@@ -2568,10 +2570,10 @@ function openSaveModal(type){
   document.getElementById("save-name-input").value = (titleField ? titleField.value : "") || "";
   document.getElementById("cloud-save-modal-status").textContent="";
   var saveButton=document.getElementById("cloud-save-confirm");if(saveButton){saveButton.disabled=false;saveButton.textContent="☁️ 保存する";}
-  document.getElementById("modal-save").classList.add("open");
+  openTournamentModal("modal-save");
   setTimeout(function(){ document.getElementById("save-name-input").focus(); }, 100);
 }
-function closeSaveModal(){ document.getElementById("modal-save").classList.remove("open"); }
+function closeSaveModal(){closeTournamentModals();}
 
 // 保存実行
 function tournamentSaveTarget(type){
@@ -2668,9 +2670,9 @@ function openLoadModal(type){
   _saveType = type;
   document.getElementById("load-modal-title").textContent = type==="youkou"?"📂 保存済み要綱":"📂 保存済み対戦表";
   renderSavedList(type);
-  document.getElementById("modal-load").classList.add("open");
+  openTournamentModal("modal-load");
 }
-function closeLoadModal(){ document.getElementById("modal-load").classList.remove("open"); }
+function closeLoadModal(){closeTournamentModals();}
 
 function renderSavedList(type){
   var items = Object.entries(_allSaves)
