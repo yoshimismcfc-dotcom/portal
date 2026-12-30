@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261231-2">
+  <meta name="app-version" content="20261231-3">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -586,12 +586,12 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
   <div class="hero-band">
     <div class="hero-emoji">📋</div>
     <div><div class="hero-title">大会要綱・対戦表</div>
-      <div class="hero-sub">大会要項・対戦表・試合結果を1つの画面で作成・共有できます。</div></div>
+      <div class="hero-sub">大会要項・対戦表・試合結果をまとめて管理</div></div>
   </div>
 
   <div class="tournament-purpose no-print">
     <span class="tournament-purpose-icon" aria-hidden="true">🧭</span>
-    <div><div class="tournament-purpose-title">この画面ですること</div><div class="tournament-purpose-text">大会要綱と試合順を作り、当日は対戦表へ得点を入力します。入力結果は順位表へ自動反映され、そのままPDFにできます。</div><span class="tournament-context-line" id="tournament-context-line">大会情報を確認しています…</span></div>
+    <div><div class="tournament-purpose-title">この画面でできること</div><div class="tournament-purpose-text">要項を編集・保存してPDFに。対戦表で試合順と得点を管理し、順位を確認できます。</div><span class="tournament-context-line" id="tournament-context-line">大会情報を確認しています…</span></div>
   </div>
 
   <div class="cloud-save-summary no-print" id="cloud-save-summary" data-state="loading" role="status" aria-live="polite">
@@ -647,17 +647,9 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
         <button class="btn btn-outline btn-sm" type="button" onclick="resetGuidelineTemplate()">↺ 標準テンプレートに戻す</button>
         <span>現在の要項を初期状態へ戻します。実行前に確認画面が表示されます。</span>
       </div>
-      <section class="venue-map-panel" aria-labelledby="award-form-heading">
-        <div class="venue-map-choice-heading" id="award-form-heading">🏅 優秀選手賞連絡票</div>
-        <p class="venue-map-help">必要な大会だけ、記入用紙を要項PDFの最後に追加します。</p>
-        <label class="venue-map-option" id="award-form-option" for="include-award-form">
-          <input id="include-award-form" type="checkbox" onchange="updateAwardFormOption()" aria-describedby="award-form-choice-state">
-          <span><strong class="venue-map-option-title">要項PDFに連絡票を追加</strong><span class="venue-map-choice-state" id="award-form-choice-state">現在：追加しない</span></span>
-        </label>
-      </section>
       <section class="venue-map-panel" aria-labelledby="venue-map-heading">
         <div class="venue-map-choice-heading" id="venue-map-heading">🗺️ 会場案内図</div>
-        <p class="venue-map-help">必要な場合だけ選択してください。追加した案内図は要項PDFの最後に入ります。</p>
+        <p class="venue-map-help">必要な場合だけ選択してください。案内図を要項PDFに追加します。</p>
         <label class="guideline-venue-select" for="guideline-venue-map">会場を選択
           <select class="form-control" id="guideline-venue-map" onchange="chooseGuidelineVenueMap()">
             <option value="standard">吉見ふれあい広場（2面｜A・B）</option>
@@ -684,6 +676,14 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
           </div>
           <p id="guideline-venue-upload-status" role="status"></p>
         </details>
+      </section>
+      <section class="venue-map-panel" aria-labelledby="award-form-heading">
+        <div class="venue-map-choice-heading" id="award-form-heading">🏅 優秀選手賞連絡票</div>
+        <p class="venue-map-help">必要な大会だけ、記入用紙を要項PDFに追加します。</p>
+        <label class="venue-map-option" id="award-form-option" for="include-award-form">
+          <input id="include-award-form" type="checkbox" onchange="updateAwardFormOption()" aria-describedby="award-form-choice-state">
+          <span><strong class="venue-map-option-title">要項PDFに連絡票を追加</strong><span class="venue-map-choice-state" id="award-form-choice-state">現在：追加しない</span></span>
+        </label>
       </section>
       <div class="guideline-actions">
         <div id="guideline-review-issues" class="guideline-review-issues" role="status" hidden></div>
@@ -1945,7 +1945,7 @@ function updateAwardFormOption(){
 function updateGuidelinePdfButton(){
   var venue=!!document.getElementById("include-venue-map").checked;
   var award=!!document.getElementById("include-award-form").checked;
-  document.getElementById("you-print-btn").textContent=venue&&award?"📄 要項＋連絡票＋会場図をPDFで作成":award?"📄 要項＋連絡票をPDFで作成":venue?"📄 要項＋会場配置図をPDFで作成":"📄 要項をA4縦PDFで作成";
+  document.getElementById("you-print-btn").textContent=venue&&award?"📄 要項＋会場図＋連絡票をPDFで作成":award?"📄 要項＋連絡票をPDFで作成":venue?"📄 要項＋会場配置図をPDFで作成":"📄 要項をA4縦PDFで作成";
 }
 async function addVenueMapPage(pdf,selection=guidelineVenueMapSelection()){
   if(!selection.src)throw new Error("大会要項の欄で会場配置図を選んでください。");
@@ -2173,8 +2173,8 @@ async function exportA4Pdf(kind){
       if(qrBounds)drawCoachQr(x+qrBounds.left*ratio,margin+qrBounds.top*ratio,qrBounds.width*ratio,qrBounds.height*ratio);
       if(coachLinkBounds)pdf.link(x+coachLinkBounds.left*ratio,margin+coachLinkBounds.top*ratio,coachLinkBounds.width*ratio,coachLinkBounds.height*ratio,{url:coachLinkBounds.url});
     }
-    if(includeAwardForm)await addAwardFormPage(pdf);
     if(includeVenueMap)await addVenueMapPage(pdf,venueMap);
+    if(includeAwardForm)await addAwardFormPage(pdf);
     var guidelineSuffix=includeAwardForm&&includeVenueMap?"_大会要項・添付資料_A4.pdf":includeAwardForm?"_大会要項・優秀選手賞連絡票_A4.pdf":includeVenueMap?"_大会要項・会場案内_A4.pdf":"_大会要項_A4縦.pdf";
     var filename=safePdfFilename(isSchedule?gv("t-title"):gv("y-title"))+(isSchedule?"_対戦表・順位表_A4縦.pdf":guidelineSuffix);
     var finalPageLabel="A4・全"+pdf.getNumberOfPages()+"ページ";
@@ -2292,7 +2292,7 @@ function displayTournamentName(raw,category){
 }
 function updateTournamentContextLine(){
   var line=document.getElementById("tournament-context-line");if(!line)return;
-  if(!_activeGameAdjustDateId){line.textContent="大会未選択：上の「大会を選ぶ・切り替える」から選べます。";return;}
+  if(!_activeGameAdjustDateId){line.textContent="大会未選択：下の「大会を選ぶ・切り替える」から選べます。";return;}
   var parts=[displayTournamentName(_activeDateMeta.name||gv("t-title")||gv("y-title"),_activeDateMeta.category),_activeDateMeta.dateIso||gv("t-date"),_activeDateMeta.category].filter(Boolean);
   line.textContent="選択中："+parts.join(" ｜ ");
 }

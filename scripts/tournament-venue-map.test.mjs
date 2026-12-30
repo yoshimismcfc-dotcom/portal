@@ -48,7 +48,12 @@ assert.match(html, /pdf\.addPage\("a4","landscape"\)/);
 assert.match(html, /if\(includeVenueMap\)await addVenueMapPage\(pdf,venueMap\)/);
 assert.match(html, /大会要項・会場案内_A4\.pdf/);
 assert.match(html, /id="include-award-form"[^>]*type="checkbox"/);
-assert.match(html, /if\(includeAwardForm\)await addAwardFormPage\(pdf\);\s*if\(includeVenueMap\)await addVenueMapPage/);
+assert.match(html, /if\(includeVenueMap\)await addVenueMapPage\(pdf,venueMap\);\s*if\(includeAwardForm\)await addAwardFormPage\(pdf\)/);
+assert.ok(html.indexOf('id="venue-map-heading"')<html.indexOf('id="award-form-heading"'),"会場図を連絡票より先に表示する");
+assert.match(html, /この画面でできること/);
+assert.match(html, /要項を編集・保存してPDFに。対戦表で試合順と得点を管理し、順位を確認できます。/);
+assert.match(html, /大会未選択：下の「大会を選ぶ・切り替える」から選べます。/);
+assert.doesNotMatch(html, /大会未選択：上の「大会を選ぶ・切り替える」/);
 assert.match(html, /"include-award-form":false,"include-venue-map":false/);
 assert.match(html, /function updateAwardFormOption\(\)/);
 
