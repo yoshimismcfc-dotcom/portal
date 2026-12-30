@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261230-25">
+  <meta name="app-version" content="20261231-1">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -237,6 +237,11 @@
     .req-info th,.req-info td{min-width:0;border:1px solid #999;padding:5px 9px;font-size:9.5pt;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
     .req-info th{width:24%;background:#003087;color:#fff;font-weight:bold;text-align:center;padding:5px 8px}
     .req-info td{width:76%}
+    .req-day-guide{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+    .req-day-guide-step{display:inline-flex;align-items:baseline;gap:5px;line-height:1.45}
+    .req-day-guide-step:not(:last-child)::after{content:"→";margin-left:5px;color:#bc5b24;font-weight:bold}
+    .req-day-guide-step strong{color:#173b66;white-space:nowrap}
+    .guideline-review-issues{margin:8px 0;padding:9px 12px;border:1px solid #c06b35;border-radius:8px;background:#fff4e8;color:#74340e;font-size:.84rem;line-height:1.55;white-space:pre-wrap}
     .req-summary-title,.req-section-heading{font-size:11pt;font-weight:bold;color:#173b66;border-left:4px solid #e66a22;padding:3px 8px;margin:10px 0 6px}
     .req-sections{display:grid;grid-template-columns:minmax(0,1fr);row-gap:7px;align-items:start}
     .req-num{font-size:10pt;font-weight:bold;color:#003087;margin:7px 0 2px;display:flex;align-items:center;gap:6px}
@@ -673,6 +678,7 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
         </details>
       </section>
       <div class="guideline-actions">
+        <div id="guideline-review-issues" class="guideline-review-issues" role="status" hidden></div>
         <div class="guideline-primary-actions">
           <button class="btn btn-primary" type="button" onclick="buildYoukou()">👁 プレビュー</button>
           <button class="btn btn-primary" type="button" onclick="openSaveModal('youkou')">☁️ 要項を保存・共有</button>
@@ -936,9 +942,10 @@ function fmtDate(val){
 }
 
 /* ===== 大会要項：動的カード編集 ===== */
-var _guidelineState=window.SMCGuidelines?SMCGuidelines.defaults():{schemaVersion:2,meta:[],sections:[]};
+var _guidelineState=window.SMCGuidelines?SMCGuidelines.defaults():{schemaVersion:3,meta:[],sections:[]};
 var _guidelineOpen={};
 var _guidelinePreviewTimer=null;
+var _guidelineScheduleStart="";
 var _guidelineUndoState=null;
 var _guidelineUndoTimer=null;
 var _guidelineAddKind="section";
@@ -974,7 +981,7 @@ function renderGuidelineCard(kind,item,index,total){
   if(item.inputType==="date"&&kind==="meta"){
     input='<input class="form-control guideline-content-input" aria-label="'+esc3(item.title)+'の内容" type="date" data-guideline-field="content" value="'+esc3(item.content)+'">';
   }else if(kind==="meta"){
-    input='<textarea class="form-control guideline-content-input guideline-meta-textarea" aria-label="'+esc3(item.title)+'の内容" data-guideline-field="content" rows="1">'+esc3(item.content)+'</textarea>';
+    input='<textarea class="form-control guideline-content-input guideline-meta-textarea" aria-label="'+esc3(item.title)+'の内容" data-guideline-field="content" rows="1"'+(item.standardKey==="meeting"?' placeholder="例：8:15 本部前（不要なら空欄）"':'')+'>'+esc3(item.content)+'</textarea>';
   }else{
     input='<textarea class="form-control guideline-content-input" aria-label="'+esc3(item.title)+'の内容" data-guideline-field="content" rows="3">'+esc3(item.content)+'</textarea>';
   }
@@ -1098,16 +1105,49 @@ function resetGuidelineTemplate(){
   if(!confirm("現在の大会要項を標準テンプレートに戻しますか？\n編集・追加・削除した内容はすべて初期状態へ戻ります。"))return;
   var currentDate=(guidelineItem("meta","meta-date")||{}).content||"";_guidelineState=SMCGuidelines.defaults();var dateItem=guidelineItem("meta","meta-date");if(dateItem)dateItem.content=currentDate;_guidelineOpen={};renderGuidelineEditors();buildYoukou(true);
 }
+function guidelineScheduleForPreview(){
+  if(typeof tournamentTimeline==="undefined"||!Array.isArray(tournamentTimeline)||!tournamentTimeline.length||!document.querySelector||!document.querySelector("#taisen-preview .tai-sheet"))return {rows:[],closing:"",issues:[]};
+  var issues=[];
+  if(displayTournamentName(gv("y-title"),_activeDateMeta&&_activeDateMeta.category)!==displayTournamentName(gv("t-title"),_activeDateMeta&&_activeDateMeta.category))issues.push("大会名が要項と対戦表で異なります。両画面の大会名を確認してください。");
+  var guidelineDate=guidelineStandardContent("meta","date"),scheduleDate=gv("t-date");
+  if(guidelineDate&&scheduleDate&&guidelineDate!==scheduleDate)issues.push("開催日が要項と対戦表で異なります。期日を確認してください。");
+  var guidelineCategory=guidelineStandardContent("section","category").match(/U\s*[-－]?\s*(\d{1,2})/i);
+  var scheduleCategory=(gv("t-title")+" "+(_activeDateMeta&&_activeDateMeta.category||"")).match(/U\s*[-－]?\s*(\d{1,2})/i);
+  if(guidelineCategory&&scheduleCategory&&guidelineCategory[1]!==scheduleCategory[1])issues.push("カテゴリーが要項と対戦表で異なります。対象学年を確認してください。");
+  if(_guidelineScheduleStart&&gv("t-start")!==_guidelineScheduleStart)issues.push("対戦表の開始時刻を変更しました。対戦表を更新してからPDFを確認してください。");
+  if(typeof _lastTournamentSchedule!=="undefined"&&_lastTournamentSchedule&&typeof captureTeamValues==="function"){
+    var currentTeams=captureTeamValues().map(function(teams){return {teams:teams.map(function(team){return team.trim();}).filter(Boolean)};});
+    if(_lastTournamentSchedule.signature!==scheduleSignature(tournamentTeamBlockCount,currentTeams))issues.push("対戦表のチームを変更しました。対戦表を作成し直してからPDFを確認してください。");
+  }
+  if(typeof tournamentCourtIssues!=="undefined"&&tournamentCourtIssues.length)issues.push("対戦表に試合・コートの重複があります。対戦表の警告を確認してください。");
+  if(issues.length)return {rows:[],closing:"",issues:issues};
+  var closing="";
+  if((document.getElementById("closing-enable")||{}).checked){
+    var end=Math.max.apply(null,tournamentTimeline.map(function(row){return Number(row.end)||0;}));
+    closing=gv("closing-start")||(end>0?SMCTournamentCourts.clock(end):"");
+  }
+  return {rows:tournamentTimeline,closing:closing,issues:[]};
+}
 function buildYoukou(silent){
   var title=displayTournamentName(gv("y-title"),_activeDateMeta&&_activeDateMeta.category),meta=SMCGuidelines.activeItems(_guidelineState.meta),sections=SMCGuidelines.activeItems(_guidelineState.sections),h='<div class="youkou-preview-toolbar no-print"><button class="btn btn-outline btn-sm" type="button" onclick="returnToYoukouEditor()">← 編集画面に戻る</button><span>内容を直すときは編集画面に戻ってください。</span></div><div class="req-sheet">';
-  var summaryMeta=["date","place","reception"],summarySections=["category","fee","rain","contact"];
+  var schedule=typeof guidelineScheduleForPreview==="function"?guidelineScheduleForPreview():{rows:[],closing:"",issues:[]};
+  var review=document.getElementById("guideline-review-issues");
+  if(review){review.hidden=!schedule.issues.length;review.textContent=schedule.issues.join("\n");}
+  var dayGuide=SMCGuidelines.dayGuide(guidelineStandardContent("meta","reception"),guidelineStandardContent("meta","meeting"),schedule.rows,schedule.closing);
+  var summaryMeta=["date","place"],summarySections=["category","fee","rain","contact"];
   var summary=meta.filter(function(item){return summaryMeta.includes(item.standardKey);}).concat(sections.filter(function(item){return summarySections.includes(item.standardKey);}));
   var coachContactUrl=SMCGuidelines.COACH_CONTACT_URL;
   var showCoachContact=sections.some(function(item){return item.standardKey==="contact"&&item.content.indexOf(coachContactUrl)>=0;});
-  var remaining=meta.filter(function(item){return !summaryMeta.includes(item.standardKey);}).concat(sections.filter(function(item){return !summarySections.includes(item.standardKey);}));
+  var remaining=meta.filter(function(item){return !summaryMeta.includes(item.standardKey)&&item.standardKey!=="reception"&&item.standardKey!=="meeting";}).concat(sections.filter(function(item){return !summarySections.includes(item.standardKey);}));
   h+='<div class="req-title">'+escapeHtml(title?title+'　大会要項':'大会要項')+'</div>';
-  if(summary.length){
+  if(summary.length||dayGuide.length){
     h+='<div class="req-summary-title">大会の要点</div><table class="req-info"><tbody>';
+    var dayGuideAdded=false;
+    function addDayGuide(){
+      if(dayGuideAdded||!dayGuide.length)return;
+      dayGuideAdded=true;
+      h+='<tr><th>当日の流れ</th><td><div class="req-day-guide">'+dayGuide.map(function(step){return '<span class="req-day-guide-step"><strong>'+escapeHtml(step.label)+'</strong><span>'+escapeHtml(step.value)+'</span></span>';}).join("")+'</div></td></tr>';
+    }
     for(var mi=0;mi<summary.length;mi++){
       var item=summary[mi],value=item.inputType==="date"?fmtDate(item.content):item.content;
       if(item.standardKey==="contact"&&showCoachContact){
@@ -1118,7 +1158,9 @@ function buildYoukou(silent){
         h+='<a class="req-coach-contact-link" href="'+escapeHtml(coachContactUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="各コーチの連絡先ページを開く"><span><strong>各コーチの連絡先</strong>'+escapeHtml(coachContactUrl)+'</span><img src="assets/coach-contact-qr.svg" width="112" height="112" alt="各コーチの連絡先ページのQRコード"></a>';
       }
       h+='</td></tr>';
+      if(item.standardKey==="place")addDayGuide();
     }
+    addDayGuide();
     h+='</tbody></table>';
   }
   if(remaining.length)h+='<div class="req-section-heading">開催要項</div><div class="req-sections">';
@@ -1614,6 +1656,7 @@ function buildTaisen(forceNew,stayHere){
 
   var pv=document.getElementById("taisen-preview");
   pv.innerHTML=h;
+  _guidelineScheduleStart=gv("t-start");
   document.getElementById("schedule-undo").disabled=!_scheduleUndo;
   pv.querySelectorAll(".game-fixed-input").forEach(function(input){
     input.addEventListener("change",function(){
@@ -1946,6 +1989,10 @@ async function exportA4Pdf(kind){
   var originalLabels=buttons.map(function(button){return button.textContent;});
   try{
     buttons.forEach(function(button){button.disabled=true;button.setAttribute("aria-busy","true");button.textContent="PDFを作成中…";});
+    if(!isSchedule&&typeof guidelineScheduleForPreview==="function"){
+      var reviewIssues=guidelineScheduleForPreview().issues;
+      if(reviewIssues.length)throw new Error(reviewIssues.join("\n"));
+    }
     if(typeof window.html2canvas!=="function"||!window.jspdf||!window.jspdf.jsPDF){
       throw new Error("PDF作成機能を読み込めませんでした。通信状態を確認して、もう一度お試しください。");
     }
@@ -2477,7 +2524,7 @@ function savedGuidelineState(entry){
     return SMCGuidelines.createState(entry.guidelineState);
   }
   if(Array.isArray(entry.guidelineMeta)&&Array.isArray(entry.guidelineSections)){
-    return SMCGuidelines.createState({meta:entry.guidelineMeta,sections:entry.guidelineSections});
+    return SMCGuidelines.createState({schemaVersion:entry.guidelineSchemaVersion,meta:entry.guidelineMeta,sections:entry.guidelineSections});
   }
   return null;
 }

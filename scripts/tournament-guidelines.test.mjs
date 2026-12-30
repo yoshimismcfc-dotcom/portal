@@ -12,9 +12,13 @@ const coachUrl="https://yoshimismcfc-dotcom.github.io/portal/coach-contact.html"
 assert.equal(G.COACH_CONTACT_URL,coachUrl);
 assert.ok(defaults.sections.find(item=>item.standardKey==="contact").content.includes(coachUrl),"新規要項の問い合わせにコーチ連絡先URLを入れる");
 
-assert.equal(defaults.meta.length,4,"基本情報の標準4項目がある");
+assert.equal(defaults.meta.length,5,"基本情報の標準5項目がある");
 assert.equal(defaults.sections.length,13,"本文の標準13項目がある");
-assert.equal(new Set([...defaults.meta,...defaults.sections].map(item=>item.id)).size,17,"標準IDが重複しない");
+assert.equal(new Set([...defaults.meta,...defaults.sections].map(item=>item.id)).size,18,"標準IDが重複しない");
+assert.equal(defaults.meta.find(item=>item.standardKey==="meeting").content,"","未設定の打合せ時刻はPDFへ出さない");
+assert.deepEqual(G.dayGuide("8:00より受付","8:20 本部前",[{start:555,end:595},{start:540,end:580}],"13:00").map(item=>item.label+":"+item.value),
+  ["受付:8:00より受付","代表者打合せ:8:20 本部前","第1試合:09:00","表彰・閉会式:13:00"],"対戦表の最初の試合を流れに反映する");
+assert.equal(G.dayGuide("8:00より受付","",[],"").length,1,"対戦表と任意時刻が未設定なら架空の時刻を作らない");
 
 const edited=G.clone(defaults);
 edited.sections[0].title="大会のねらい";
@@ -40,6 +44,9 @@ assert.equal(restored.at(-1).standardKey,"ceremony","標準項目を復元でき
 
 const persisted=G.createState({meta:defaults.meta,sections:withoutCeremony});
 assert.equal(persisted.sections.some(item=>item.standardKey==="ceremony"),false,"新形式で削除した標準項目を勝手に復活させない");
+const oldMeeting=G.createState({schemaVersion:2,meta:defaults.meta.filter(item=>item.standardKey!=="meeting"),sections:defaults.sections});
+assert.equal(oldMeeting.meta.filter(item=>item.standardKey==="meeting").length,1,"旧要項には任意の打合せ欄を一度だけ補う");
+assert.equal(G.createState({schemaVersion:3,meta:defaults.meta.filter(item=>item.standardKey!=="meeting"),sections:defaults.sections}).meta.some(item=>item.standardKey==="meeting"),false,"削除した任意欄は復活しない");
 
 const legacy=G.createState(null,{
   "y-date":"2026-10-04",
@@ -85,6 +92,7 @@ assert.ok(build,"要項プレビューの生成処理が必要です");
 const ctx={SMCGuidelines:G,_guidelineState:fixture,_activeDateMeta:{},gv:()=>"架空大会",displayTournamentName:s=>s,
  fmtDate:s=>s,guidelineLines:s=>String(s).split("\n").filter(Boolean),escapeHtml:s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;"),
  document:{getElementById:id=>id==="youkou-preview"?preview:guide}};
+ctx.guidelineStandardContent=(kind,key)=>{const item=ctx._guidelineState[kind==="meta"?"meta":"sections"].find(x=>x.standardKey===key);return item?.visible?item.content:"";};
 vm.runInNewContext(`(${build})`,ctx)(true);
 const output=preview.innerHTML;
 assert.match(output,/大会の要点/);
@@ -93,7 +101,13 @@ assert.ok(!output.includes("雨天時"),"非表示項目を出さない");
 assert.ok(output.includes("持ち物&lt;script&gt;")&&output.includes("飲み物&lt;script&gt;"),"追加項目のHTMLをエスケープする");
 assert.ok(output.indexOf("持ち物&lt;script&gt;")<output.indexOf("目的"),"本文の並べ替えを維持する");
 assert.ok(output.includes('class="req-sections"'),"本文を縦並び領域にまとめる");
-assert.equal((output.match(/<table class="req-info"><tbody>([\s\S]*?)<\/tbody>/)?.[1]?.match(/<tr>/g)||[]).length,6,"大会の要点を項目ごとに上から1行ずつ表示");
+assert.equal((output.match(/<table class="req-info"><tbody>([\s\S]*?)<\/tbody>/)?.[1]?.match(/<tr>/g)||[]).length,6,"大会の要点と当日の流れを上から表示");
+ctx.guidelineScheduleForPreview=()=>({rows:[{start:570,end:610}],closing:"13:20",issues:[]});
+ctx._guidelineState.meta.find(item=>item.standardKey==="meeting").content="8:30 本部前";
+vm.runInNewContext(`(${build})`,ctx)(true);
+assert.ok(preview.innerHTML.includes("当日の流れ")&&preview.innerHTML.includes("第1試合")&&preview.innerHTML.includes("09:30")&&preview.innerHTML.includes("8:30 本部前")&&preview.innerHTML.includes("13:20"),"要項冒頭へ対戦表の時刻と任意の打合せ時刻を反映する");
+assert.equal((preview.innerHTML.match(/代表者打合せ/g)||[]).length,1,"打合せ案内を一度だけ表示する");
+delete ctx.guidelineScheduleForPreview;
 assert.ok(source.includes(".req-info th{width:24%")&&source.includes(".req-info td{width:76%"),"概要の見出しと内容を縦一列で読みやすく配置");
 const contactFixture=G.clone(defaults);
 contactFixture.meta.forEach(item=>{if(item.inputType==="date")item.content="2027-04-01"});
@@ -154,5 +168,28 @@ assert.ok(linePreview.value.includes("カテゴリー：U12"),"LINE案内文へ�
 assert.ok(linePreview.value.includes("参加費：1チーム5,000円"),"LINE案内文へ費用を反映する");
 assert.ok(!linePreview.value.includes("試合方法")&&!linePreview.value.includes("注意事項"),"依頼に不要な要項内容を短い案内文から除外する");
 assert.ok(linePreview.value.includes("雨天時：当日6:00に判断します"),"LINE案内文へ要項の雨天案内を反映する");
+
+const reviewSource=source.match(/function guidelineScheduleForPreview\(\)\{[\s\S]*?\n\}/)?.[0];
+assert.ok(reviewSource,"対戦表と要項の照合処理が必要です");
+const reviewCtx={
+  tournamentTimeline:[{start:540,end:580,home:"架空A",away:"架空B"}],
+  tournamentCourtIssues:[],
+  _guidelineScheduleStart:"08:30",
+  _lastTournamentSchedule:{signature:JSON.stringify({courts:1,teams:[["架空A","架空B"]]})},
+  tournamentTeamBlockCount:1,
+  _activeDateMeta:{},
+  document:{querySelector:()=>({}),getElementById:()=>({checked:true})},
+  gv:id=>({"y-title":"架空大会","t-title":"架空大会","t-date":"2027-01-10","t-start":"08:30","closing-start":""})[id]||"",
+  displayTournamentName:name=>name,
+  guidelineStandardContent:(kind,key)=>key==="date"?"2027-01-10":"",
+  captureTeamValues:()=>[["架空A","架空B"]],
+  scheduleSignature:(count,blocks)=>JSON.stringify({courts:count,teams:blocks.map(block=>block.teams)}),
+  SMCTournamentCourts:{clock:minutes=>`${String(Math.floor(minutes/60)).padStart(2,"0")}:${String(minutes%60).padStart(2,"0")}`}
+};
+vm.runInNewContext(reviewSource,reviewCtx);
+assert.equal(reviewCtx.guidelineScheduleForPreview().closing,"09:40","対戦表の終了時刻から閉会式を導く");
+reviewCtx.gv=id=>id==="y-title"?"別大会":id==="t-title"?"架空大会":id==="t-date"?"2027-01-10":id==="t-start"?"08:30":"";
+assert.equal(reviewCtx.guidelineScheduleForPreview().rows.length,0,"大会名が異なる対戦表の時刻を要項へ混ぜない");
+assert.ok(reviewCtx.guidelineScheduleForPreview().issues[0].includes("大会名"),"修正先が分かる警告を出す");
 
 console.log("tournament-guidelines tests passed");
