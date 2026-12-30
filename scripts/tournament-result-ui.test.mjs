@@ -43,8 +43,6 @@ for(const required of [
   "#taisen-preview>.tai-sheet:not(.pdf-capture)",
   "pdf-screen-text",
   "pdf-compact-text",
-  "ranking-pdf-actions",
-  "PDFを作成して保存先を選ぶ",
   "match-editor",
   "⚽ 試合一覧",
   "ここに試合結果を入力してください",
@@ -58,6 +56,9 @@ for(const required of [
   "順位はリーグ戦の結果で計算します。"
 ]) assert.ok(html.includes(required),"PDFまたは試合追加・削除UIが不足しています: "+required);
 assert.doesNotMatch(html,/追加試合を入れる|id="modal-manual-match"/,"追加試合の新規入力項目は表示しない");
+assert.ok(!html.includes("大会要綱・対戦表へ戻る"),"モーダルにページ遷移する戻るボタンを表示しない");
+assert.equal((html.match(/class="modal-close"/g)||[]).length,5,"モーダルには閉じる操作を1つずつ表示する");
+assert.ok(!html.includes("ranking-pdf-actions")&&!html.includes("PDFを作成して保存先を選ぶ"),"対戦表PDFボタンは上部の1つに統一する");
 assert.ok(html.includes("manualMatches:preservedManualMatches")&&html.includes("function deleteManualMatch(id)"),"既存の保存データを保持し、不要な試合は削除可能にする");
 const resultsForBlockSource=html.match(/function resultsForBlock\(blockIndex,block\)\{[\s\S]*?\n\}/)?.[0]||"";
 assert.ok(resultsForBlockSource.includes("block.matches.forEach")&&!resultsForBlockSource.includes("manualMatches()"),

@@ -309,7 +309,7 @@
     .save-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:300;backdrop-filter:blur(6px);padding:14px}
     .save-modal-bg.open{display:grid}
     .save-modal{background:var(--surface-lt);border:1px solid var(--line-2);border-radius:var(--r16);padding:20px;width:min(480px,100%);max-height:92vh;overflow-y:auto}
-.modal-top-return{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin:0 0 12px;padding:10px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface-lt);color:var(--cyan);font:inherit;font-size:.82rem;font-weight:900;cursor:pointer;touch-action:manipulation}.modal-top-return:focus-visible{outline:3px solid rgba(0,212,255,.45);outline-offset:2px}
+.modal-close{display:flex;align-items:center;justify-content:center;width:42px;height:42px;min-width:42px;margin:0 0 8px auto;padding:0;border:1px solid var(--line-2);border-radius:50%;background:var(--surface);color:var(--ink);font:inherit;font-size:1.35rem;line-height:1;font-weight:800;cursor:pointer;touch-action:manipulation}.modal-close:focus-visible{outline:3px solid rgba(0,212,255,.45);outline-offset:2px}
     .pdf-ready-card{text-align:center;width:min(430px,100%)}
     .pdf-ready-icon{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:rgba(0,212,136,.16);border:2px solid rgba(0,212,136,.55);font-size:2rem}
     .pdf-ready-title{margin:0 0 5px;color:#fff;font-size:1.15rem}
@@ -443,11 +443,6 @@
     .match-editor-delete{min-width:72px;min-height:44px;padding:8px 9px;border:1px solid rgba(255,88,112,.62);border-radius:8px;background:rgba(190,28,55,.15);color:#ff9bad;font:inherit;font-size:.7rem;font-weight:1000;cursor:pointer}
     .match-editor-empty{padding:10px;color:var(--ink-3);font-size:.7rem;text-align:center}
     .match-editor-feedback{min-height:1.4em;margin-top:7px;color:#8ff0b9;font-size:.7rem;font-weight:900}
-    .ranking-pdf-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin:10px 0;padding:11px;border:2px solid #c86500;border-radius:10px;background:#fff7ed;color:#17263c}
-    .ranking-pdf-title{display:block;color:#7a3500;font-size:.84rem;font-weight:1000}
-    .ranking-pdf-copy{display:block;margin-top:3px;color:#42546b;font-size:.68rem;font-weight:700;line-height:1.5}
-    .ranking-pdf-button{min-height:48px;padding:10px 13px;border:0;border-radius:8px;background:#c86500;color:#fff;font:inherit;font-size:.73rem;font-weight:1000;cursor:pointer}
-    .ranking-pdf-button:focus-visible{outline:3px solid rgba(200,101,0,.32);outline-offset:2px}
     .manual-match-heading{margin-top:9px;background:#7a3500!important}
     .ceremony-settings{display:grid;gap:8px}
     .ceremony-row{border:1px solid rgba(0,212,255,.28);border-radius:11px;padding:10px;background:rgba(0,120,180,.06)}
@@ -503,7 +498,7 @@
       .line-type-tabs{grid-template-columns:1fr}
       .line-modal{padding:16px}
       .tai-sheet{padding:10px 8px}.score-input{width:50px;min-height:48px;font-size:1.05rem}.result-entry-actions{width:100%;justify-content:flex-start}.rank-jump-button{flex:1}.result-save-status{min-height:32px}
-      .match-editor-head{display:block}.match-editor-head-actions{display:grid;grid-template-columns:minmax(0,1fr);margin-top:9px}.match-editor-add,.match-editor-save{width:100%}.match-editor-item{grid-template-columns:minmax(0,1fr)}.match-editor-delete{width:100%}.ranking-pdf-actions{grid-template-columns:minmax(0,1fr)}.ranking-pdf-button{width:100%}
+      .match-editor-head{display:block}.match-editor-head-actions{display:grid;grid-template-columns:minmax(0,1fr);margin-top:9px}.match-editor-add,.match-editor-save{width:100%}.match-editor-item{grid-template-columns:minmax(0,1fr)}.match-editor-delete{width:100%}
       .match-day-buttons{grid-template-columns:1fr}.score-share-row{grid-template-columns:1fr}.score-share-copy{width:100%}
     }
     @media(max-width:600px){
@@ -814,7 +809,7 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
 <!-- 保存モーダル -->
 <div class="save-modal-bg" id="modal-save" onclick="if(event.target.id==='modal-save')closeSaveModal()">
   <div class="save-modal" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
-    <button class="modal-top-return" type="button" onclick="closeSaveModal()">← 大会要綱・対戦表へ戻る</button>
+    <button class="modal-close" type="button" aria-label="閉じる" onclick="closeSaveModal()">×</button>
     <h3 id="save-modal-title">☁️ クラウドに保存</h3>
     
     <div class="form-group">
@@ -832,7 +827,7 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
 <!-- 読込モーダル -->
 <div class="save-modal-bg" id="modal-load" onclick="if(event.target.id==='modal-load')closeLoadModal()">
   <div class="save-modal" role="dialog" aria-modal="true" aria-labelledby="load-modal-title">
-    <button class="modal-top-return" type="button" onclick="closeLoadModal()">← 大会要綱・対戦表へ戻る</button>
+    <button class="modal-close" type="button" aria-label="閉じる" onclick="closeLoadModal()">×</button>
     <h3 id="load-modal-title">📂 保存済みデータを読み込む</h3>
     <div id="saved-list">
       <p style="color:var(--ink-3);text-align:center;padding:20px;font-size:.84rem">保存されたデータがありません。</p>
@@ -844,7 +839,7 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
 <!-- 対戦チーム向けLINE案内文 -->
 <div class="save-modal-bg" id="modal-line" onclick="if(event.target.id==='modal-line')closeLineInvite()">
   <div class="save-modal line-modal" role="dialog" aria-modal="true" aria-labelledby="line-modal-title">
-    <button class="modal-top-return" type="button" onclick="closeLineInvite()">← 大会要綱・対戦表へ戻る</button>
+    <button class="modal-close" type="button" aria-label="閉じる" onclick="closeLineInvite()">×</button>
     <h3 id="line-modal-title">💬 対戦チームへのLINE案内</h3>
     <p class="line-helper">要項に入力した日程・カテゴリー・会場・受付・参加費・雨天時の情報を自動でまとめます。文章は送信前に編集できます。</p>
     <div class="form-group"><label class="form-label" for="line-team">相手チーム名（任意）</label><input class="form-control" id="line-team" list="line-team-options" placeholder="例：〇〇FC"><datalist id="line-team-options"></datalist></div>
@@ -861,7 +856,7 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
 <!-- 要項項目追加モーダル -->
 <div class="save-modal-bg" id="modal-guideline-add" onclick="if(event.target.id==='modal-guideline-add')closeGuidelineAddModal()">
   <div class="save-modal" role="dialog" aria-modal="true" aria-labelledby="guideline-add-title">
-    <button class="modal-top-return" type="button" onclick="closeGuidelineAddModal()">← 大会要綱・対戦表へ戻る</button>
+    <button class="modal-close" type="button" aria-label="閉じる" onclick="closeGuidelineAddModal()">×</button>
     <h3 id="guideline-add-title">＋ 要項に項目を追加</h3>
     <div class="form-group"><label class="form-label" for="guideline-add-name">項目名</label><input class="form-control" id="guideline-add-name" placeholder="例：かき氷の案内"></div>
     <div class="form-group"><label class="form-label" for="guideline-add-content">内容</label><textarea class="form-control" id="guideline-add-content" rows="5" placeholder="1行ごとに箇条書きとして表示されます"></textarea></div>
@@ -878,7 +873,7 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
 <!-- PDF完成モーダル：iPhoneのポップアップ制限を避け、完成後の操作を明確にする -->
 <div class="save-modal-bg" id="modal-pdf-ready" onclick="if(event.target.id==='modal-pdf-ready')closePdfReadyModal()">
   <div class="save-modal pdf-ready-card" role="dialog" aria-modal="true" aria-labelledby="pdf-ready-title">
-    <button class="modal-top-return" type="button" onclick="closePdfReadyModal()">← 大会要綱・対戦表へ戻る</button>
+    <button class="modal-close" type="button" aria-label="閉じる" onclick="closePdfReadyModal()">×</button>
     <div class="pdf-ready-icon" aria-hidden="true">✓</div>
     <h3 class="pdf-ready-title" id="pdf-ready-title">PDFができました</h3>
     <div class="pdf-ready-warning" id="pdf-ready-warning" role="status">PDFはまだ端末へ自動保存されていません。下のボタンを押して保存先を選んでください。</div>
@@ -1056,8 +1051,25 @@ function renderGuidelineRestore(kind){
   wrap.classList.add("show");wrap.innerHTML='<select class="form-control" aria-label="削除した標準項目"><option value="">削除した標準項目を選択</option>'+missing.map(function(item){return '<option value="'+esc3(item.standardKey)+'">'+esc3(item.title)+'</option>';}).join("")+'</select><button class="btn btn-outline btn-sm" type="button">標準項目を追加</button>';
   wrap.querySelector("button").addEventListener("click",function(){var key=wrap.querySelector("select").value;if(!key)return;var restored=SMCGuidelines.restoreStandard(guidelineList(kind),kind,key);setGuidelineList(kind,restored);var item=restored[restored.length-1];renderGuidelineEditors(item&&item.id);buildYoukou(true);});
 }
-function closeTournamentModals(){document.querySelectorAll(".save-modal-bg.open").forEach(function(modal){modal.classList.remove("open");});}
-function openTournamentModal(modalId){closeTournamentModals();var modal=document.getElementById(modalId);if(!modal)return false;modal.classList.add("open");return true;}
+var _tournamentModalReturnScrollY=null;
+var _tournamentModalReturnFocus=null;
+function closeTournamentModals(restoreScroll){
+  var openModals=document.querySelectorAll(".save-modal-bg.open");
+  openModals.forEach(function(modal){modal.classList.remove("open");});
+  if(openModals.length&&restoreScroll!==false){
+    var returnScrollY=_tournamentModalReturnScrollY;
+    var returnFocus=_tournamentModalReturnFocus;
+    _tournamentModalReturnScrollY=null;_tournamentModalReturnFocus=null;
+    if(returnFocus&&returnFocus.isConnected){try{returnFocus.focus({preventScroll:true});}catch(error){returnFocus.focus();}}
+    if(returnScrollY!==null&&Number.isFinite(returnScrollY))window.scrollTo(0,returnScrollY);
+  }
+}
+function openTournamentModal(modalId){
+  var modal=document.getElementById(modalId);if(!modal)return false;
+  if(!document.querySelector(".save-modal-bg.open")){_tournamentModalReturnScrollY=window.scrollY;_tournamentModalReturnFocus=document.activeElement;}
+  closeTournamentModals(false);
+  modal.classList.add("open");return true;
+}
 function openGuidelineAddModal(kind){
   _guidelineAddKind=kind;var list=guidelineList(kind);document.getElementById("guideline-add-title").textContent=kind==="meta"?"＋ 基本情報を追加":"＋ 要項に項目を追加";document.getElementById("guideline-add-name").value="";document.getElementById("guideline-add-content").value="";
   document.getElementById("guideline-add-position").innerHTML='<option value="0">先頭に追加</option>'+list.map(function(item,index){return '<option value="'+(index+1)+'">「'+esc3(item.title||"項目")+'」の後</option>';}).join("");document.getElementById("guideline-add-position").value=String(list.length);openTournamentModal("modal-guideline-add");window.setTimeout(function(){document.getElementById("guideline-add-name").focus();},100);
@@ -1213,9 +1225,6 @@ function renderMatchEditor(){
     return '<div class="match-editor-item"><div><div class="match-editor-name">'+escapeHtml(item.home+" 対 "+item.away)+'</div><div class="match-editor-meta">'+escapeHtml(meta)+'</div></div><div>'+move+
       '<button class="match-editor-delete" type="button" data-match-delete="'+type+'"'+attrs+'>削除</button></div></div>';
   }).join("");
-}
-function rankingPdfActionsHtml(){
-  return '<div class="ranking-pdf-actions no-print" id="ranking-pdf-actions"><div><strong class="ranking-pdf-title">📄 この順位表を含むPDFを作る</strong><span class="ranking-pdf-copy">試合日程・得点・順位表・総当たり表をA4縦にまとめ、作成後に保存先やLINEを選べます。</span></div><button class="ranking-pdf-button" type="button" onclick="exportA4Pdf(\'taisen\')">PDFを作成して保存先を選ぶ</button></div>';
 }
 document.getElementById("match-editor-list").addEventListener("click",function(event){
   var move=event.target.closest("[data-match-move]");
@@ -2141,7 +2150,7 @@ function focusRequestedTournamentView(){
     return true;
   }
   window.setTimeout(function(){
-    var target=TOURNAMENT_CONTEXT.view==="rankings"?(document.getElementById("ranking-pdf-actions")||document.querySelector("#taisen-preview .ranking-heading")):document.getElementById("score-entry");
+    var target=TOURNAMENT_CONTEXT.view==="rankings"?document.querySelector("#taisen-preview .ranking-heading"):document.getElementById("score-entry");
     if(target){target.setAttribute("tabindex","-1");target.scrollIntoView({behavior:"smooth",block:"start"});target.focus({preventScroll:true});}
   },220);
   return true;
