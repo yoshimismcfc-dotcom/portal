@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261230-18">
+  <meta name="app-version" content="20261230-19">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -235,7 +235,7 @@
     .req-title{text-align:center;font-size:15pt;font-weight:bold;margin-bottom:12px;letter-spacing:.06em;padding-bottom:8px;border-bottom:2px solid #003087;color:#003087}
     .req-info{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;margin-bottom:10px}
     .req-info th,.req-info td{min-width:0;border:1px solid #999;padding:5px 9px;font-size:9.5pt;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
-    .req-info th{width:24%;background:#003087;color:#fff;font-weight:bold;text-align:center;padding:5px 8px
+    .req-info th{width:24%;background:#003087;color:#fff;font-weight:bold;text-align:center;padding:5px 8px}
     .req-info td{width:76%}
     .req-summary-title,.req-section-heading{font-size:11pt;font-weight:bold;color:#173b66;border-left:4px solid #e66a22;padding:3px 8px;margin:10px 0 6px}
     .req-sections{display:grid;grid-template-columns:minmax(0,1fr);row-gap:7px;align-items:start}
@@ -306,10 +306,11 @@
     @media(max-width:600px){.rct{width:100%;table-layout:fixed}.rct th,.rct td{min-width:0;padding:3px 2px;font-size:6.8pt}.rt th,.rt td{padding:3px 2px;font-size:7pt}}
 
     /* ===== 保存・読み込みモーダル ===== */
+    .save-modal-bg[hidden]{display:none!important}
     .save-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:300;backdrop-filter:blur(6px);padding:14px}
     .save-modal-bg.open{display:grid}
     .save-modal{background:var(--surface-lt);border:1px solid var(--line-2);border-radius:var(--r16);padding:20px;width:min(480px,100%);max-height:92vh;overflow-y:auto}
-.modal-close{display:flex;align-items:center;justify-content:center;width:42px;height:42px;min-width:42px;margin:0 0 8px auto;padding:0;border:1px solid var(--line-2);border-radius:50%;background:var(--surface);color:var(--ink);font:inherit;font-size:1.35rem;line-height:1;font-weight:800;cursor:pointer;touch-action:manipulation}.modal-close:focus-visible{outline:3px solid rgba(0,212,255,.45);outline-offset:2px}
+.modal-close{display:flex;align-items:center;justify-content:center;min-width:62px;min-height:42px;margin:0 0 8px auto;padding:6px 12px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-size:.78rem;line-height:1.2;font-weight:800;cursor:pointer;touch-action:manipulation}.modal-close:focus-visible{outline:3px solid rgba(0,212,255,.45);outline-offset:2px}
     .pdf-ready-card{text-align:center;width:min(430px,100%)}
     .pdf-ready-icon{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:rgba(0,212,136,.16);border:2px solid rgba(0,212,136,.55);font-size:2rem}
     .pdf-ready-title{margin:0 0 5px;color:#fff;font-size:1.15rem}
@@ -456,7 +457,13 @@
     .game-fixed{display:inline-flex;align-items:center;gap:3px;font-size:.62rem;white-space:nowrap}
     .game-fixed input{width:15px;height:15px}
     .line-modal{width:min(620px,100%)}
-    .line-preview{width:100%;min-height:220px;resize:vertical;line-height:1.7}\n    .line-helper{margin:0 0 12px;color:var(--ink-3);font-size:.76rem;line-height:1.6}\n    .guideline-order-control{display:grid;grid-template-columns:auto minmax(90px,1fr);align-items:center;gap:8px;min-width:min(100%,210px);color:var(--ink);font-size:.72rem;font-weight:800}\n    .guideline-order-control select{min-height:38px;padding:6px 9px}\n    .guideline-more-actions{flex:1 0 100%;margin-top:2px}\n    .guideline-more-actions summary{display:inline-flex;align-items:center;min-height:38px;padding:7px 9px;border:1px solid var(--line-2);border-radius:8px;color:var(--ink-3);font-size:.72rem;font-weight:800;cursor:pointer}\n    .guideline-more-actions>div{display:flex;gap:6px;margin-top:7px}
+    .line-preview{width:100%;min-height:220px;resize:vertical;line-height:1.7}
+    .line-helper{margin:0 0 12px;color:var(--ink-3);font-size:.76rem;line-height:1.6}
+    .guideline-order-control{display:grid;grid-template-columns:auto minmax(90px,1fr);align-items:center;gap:8px;min-width:min(100%,210px);color:var(--ink);font-size:.72rem;font-weight:800}
+    .guideline-order-control select{min-height:38px;padding:6px 9px}
+    .guideline-more-actions{flex:1 0 100%;margin-top:2px}
+    .guideline-more-actions summary{display:inline-flex;align-items:center;min-height:38px;padding:7px 9px;border:1px solid var(--line-2);border-radius:8px;color:var(--ink-3);font-size:.72rem;font-weight:800;cursor:pointer}
+    .guideline-more-actions>div{display:flex;gap:6px;margin-top:7px}
     .missing-fields{display:none;margin:8px 0;padding:9px 11px;border-radius:8px;background:rgba(255,190,0,.1);border:1px solid rgba(255,190,0,.35);color:#ffe09a;font-size:.72rem;line-height:1.6}
     .missing-fields.show{display:block}
     body[data-theme="light"] .schedule-assist{background:#eefaff}
@@ -807,9 +814,9 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
 </main>
 
 <!-- 保存モーダル -->
-<div class="save-modal-bg" id="modal-save" onclick="if(event.target.id==='modal-save')closeSaveModal()">
+<div class="save-modal-bg" id="modal-save" hidden onclick="if(event.target.id==='modal-save')closeSaveModal()">
   <div class="save-modal" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
-    <button class="modal-close" type="button" aria-label="閉じる" onclick="closeSaveModal()">×</button>
+    <button class="modal-close" type="button" aria-label="閉じる" onclick="closeSaveModal()">閉じる</button>
     <h3 id="save-modal-title">☁️ クラウドに保存</h3>
     
     <div class="form-group">
@@ -825,9 +832,9 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
 </div>
 
 <!-- 読込モーダル -->
-<div class="save-modal-bg" id="modal-load" onclick="if(event.target.id==='modal-load')closeLoadModal()">
+<div class="save-modal-bg" id="modal-load" hidden onclick="if(event.target.id==='modal-load')closeLoadModal()">
   <div class="save-modal" role="dialog" aria-modal="true" aria-labelledby="load-modal-title">
-    <button class="modal-close" type="button" aria-label="閉じる" onclick="closeLoadModal()">×</button>
+    <button class="modal-close" type="button" aria-label="閉じる" onclick="closeLoadModal()">閉じる</button>
     <h3 id="load-modal-title">📂 保存済みデータを読み込む</h3>
     <div id="saved-list">
       <p style="color:var(--ink-3);text-align:center;padding:20px;font-size:.84rem">保存されたデータがありません。</p>
@@ -837,9 +844,9 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
 </div>
 
 <!-- 対戦チーム向けLINE案内文 -->
-<div class="save-modal-bg" id="modal-line" onclick="if(event.target.id==='modal-line')closeLineInvite()">
+<div class="save-modal-bg" id="modal-line" hidden onclick="if(event.target.id==='modal-line')closeLineInvite()">
   <div class="save-modal line-modal" role="dialog" aria-modal="true" aria-labelledby="line-modal-title">
-    <button class="modal-close" type="button" aria-label="閉じる" onclick="closeLineInvite()">×</button>
+    <button class="modal-close" type="button" aria-label="閉じる" onclick="closeLineInvite()">閉じる</button>
     <h3 id="line-modal-title">💬 対戦チームへのLINE案内</h3>
     <p class="line-helper">要項に入力した日程・カテゴリー・会場・受付・参加費・雨天時の情報を自動でまとめます。文章は送信前に編集できます。</p>
     <div class="form-group"><label class="form-label" for="line-team">相手チーム名（任意）</label><input class="form-control" id="line-team" list="line-team-options" placeholder="例：〇〇FC"><datalist id="line-team-options"></datalist></div>
@@ -854,9 +861,9 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
 </div>
 
 <!-- 要項項目追加モーダル -->
-<div class="save-modal-bg" id="modal-guideline-add" onclick="if(event.target.id==='modal-guideline-add')closeGuidelineAddModal()">
+<div class="save-modal-bg" id="modal-guideline-add" hidden onclick="if(event.target.id==='modal-guideline-add')closeGuidelineAddModal()">
   <div class="save-modal" role="dialog" aria-modal="true" aria-labelledby="guideline-add-title">
-    <button class="modal-close" type="button" aria-label="閉じる" onclick="closeGuidelineAddModal()">×</button>
+    <button class="modal-close" type="button" aria-label="閉じる" onclick="closeGuidelineAddModal()">閉じる</button>
     <h3 id="guideline-add-title">＋ 要項に項目を追加</h3>
     <div class="form-group"><label class="form-label" for="guideline-add-name">項目名</label><input class="form-control" id="guideline-add-name" placeholder="例：かき氷の案内"></div>
     <div class="form-group"><label class="form-label" for="guideline-add-content">内容</label><textarea class="form-control" id="guideline-add-content" rows="5" placeholder="1行ごとに箇条書きとして表示されます"></textarea></div>
@@ -871,9 +878,9 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
 <div class="guideline-undo" id="guideline-undo" role="status" aria-live="polite"><span id="guideline-undo-text">項目を削除しました</span><button class="btn btn-cyan btn-sm" type="button" onclick="undoGuidelineDelete()">元に戻す</button></div>
 
 <!-- PDF完成モーダル：iPhoneのポップアップ制限を避け、完成後の操作を明確にする -->
-<div class="save-modal-bg" id="modal-pdf-ready" onclick="if(event.target.id==='modal-pdf-ready')closePdfReadyModal()">
+<div class="save-modal-bg" id="modal-pdf-ready" hidden onclick="if(event.target.id==='modal-pdf-ready')closePdfReadyModal()">
   <div class="save-modal pdf-ready-card" role="dialog" aria-modal="true" aria-labelledby="pdf-ready-title">
-    <button class="modal-close" type="button" aria-label="閉じる" onclick="closePdfReadyModal()">×</button>
+    <button class="modal-close" type="button" aria-label="閉じる" onclick="closePdfReadyModal()">閉じる</button>
     <div class="pdf-ready-icon" aria-hidden="true">✓</div>
     <h3 class="pdf-ready-title" id="pdf-ready-title">PDFができました</h3>
     <div class="pdf-ready-warning" id="pdf-ready-warning" role="status">PDFはまだ端末へ自動保存されていません。下のボタンを押して保存先を選んでください。</div>
@@ -889,8 +896,8 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
     </div>
     <div class="pdf-ready-actions">
       <button class="btn btn-cyan" type="button" id="pdf-share-btn" onclick="shareGeneratedPdf()">LINEなどで共有・保存する</button>
-      <a class="btn btn-primary" id="pdf-open-link" href="#" target="_blank" rel="noopener">PDFを画面で確認する</a>
-      <a class="btn btn-outline btn-sm" id="pdf-download-link" href="#" download>PDFを端末へダウンロード</a>
+      <a class="btn btn-primary" id="pdf-open-link" target="_blank" rel="noopener">PDFを画面で確認する</a>
+      <a class="btn btn-outline btn-sm" id="pdf-download-link" download>PDFを端末へダウンロード</a>
       
     </div>
     
@@ -1055,7 +1062,7 @@ var _tournamentModalReturnScrollY=null;
 var _tournamentModalReturnFocus=null;
 function closeTournamentModals(restoreScroll){
   var openModals=document.querySelectorAll(".save-modal-bg.open");
-  openModals.forEach(function(modal){modal.classList.remove("open");});
+  openModals.forEach(function(modal){modal.classList.remove("open");modal.hidden=true;});
   if(openModals.length&&restoreScroll!==false){
     var returnScrollY=_tournamentModalReturnScrollY;
     var returnFocus=_tournamentModalReturnFocus;
@@ -1068,7 +1075,7 @@ function openTournamentModal(modalId){
   var modal=document.getElementById(modalId);if(!modal)return false;
   if(!document.querySelector(".save-modal-bg.open")){_tournamentModalReturnScrollY=window.scrollY;_tournamentModalReturnFocus=document.activeElement;}
   closeTournamentModals(false);
-  modal.classList.add("open");return true;
+  modal.hidden=false;modal.classList.add("open");return true;
 }
 function openGuidelineAddModal(kind){
   _guidelineAddKind=kind;var list=guidelineList(kind);document.getElementById("guideline-add-title").textContent=kind==="meta"?"＋ 基本情報を追加":"＋ 要項に項目を追加";document.getElementById("guideline-add-name").value="";document.getElementById("guideline-add-content").value="";
