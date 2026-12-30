@@ -42,11 +42,33 @@ assert.match(html, /要項PDFに会場案内図を追加/);
 assert.match(html, /id="venue-map-choice-state"/);
 assert.match(html, /選択中："\+selection\.title/);
 assert.match(html, /classList\.toggle\("selected",enabled\)/);
-assert.match(html, /YOUKOU_FIELDS\s*=\s*\["y-title","include-venue-map","guideline-venue-map","guideline-venue-image"\]/);
+assert.match(html, /YOUKOU_FIELDS\s*=\s*\["y-title","include-award-form","include-venue-map","guideline-venue-map","guideline-venue-image"\]/);
 assert.match(html, /async function addVenueMapPage\(pdf,selection=guidelineVenueMapSelection\(\)\)/);
 assert.match(html, /pdf\.addPage\("a4","landscape"\)/);
 assert.match(html, /if\(includeVenueMap\)await addVenueMapPage\(pdf,venueMap\)/);
 assert.match(html, /大会要項・会場案内_A4\.pdf/);
+assert.match(html, /id="include-award-form"[^>]*type="checkbox"/);
+assert.match(html, /if\(includeAwardForm\)await addAwardFormPage\(pdf\);\s*if\(includeVenueMap\)await addVenueMapPage/);
+assert.match(html, /"include-award-form":false,"include-venue-map":false/);
+assert.match(html, /function updateAwardFormOption\(\)/);
+
+const formSource=html.match(/async function addAwardFormPage\(pdf\)\{[\s\S]*?\n\}/)[0];
+{
+  const pages=[], images=[], fields=[];
+  function element(){return {style:{},children:[],setAttribute(){},append(...nodes){this.children.push(...nodes)},appendChild(node){this.children.push(node)},remove(){this.removed=true},set textContent(value){this.text=value;fields.push(value)}};}
+  const body=element();
+  const form=runInNewContext(formSource+"\naddAwardFormPage",{
+    document:{createElement:element,body,fonts:{ready:Promise.resolve()}},
+    window:{html2canvas:async page=>{assert.equal(page.children.length,8);return {toDataURL:()=>"image"};}},
+    gv:()=>"吉見SMC U9大会",fmtDate:()=>"2027年1月9日",guidelineStandardContent:()=>"2027-01-09"
+  });
+  await form({addPage:(...args)=>pages.push(args),addImage:(...args)=>images.push(args)});
+  assert.deepEqual(pages,[["a4","portrait"]]);
+  assert.equal(images.length,1);
+  assert.equal(body.children[0].removed,true);
+  for(const label of ["優秀選手賞 連絡票","吉見SMC U9大会","チーム名","フリガナ","選手氏名","選出理由・これから期待すること（任意）"])
+    assert.ok(fields.includes(label),label);
+}
 
 const selectSource = html.match(/function guidelineVenueMapSelection\(\)\{[\s\S]*?\n\}/)[0];
 const selectVenue = choice => runInNewContext(selectSource+"\nguidelineVenueMapSelection()", {
