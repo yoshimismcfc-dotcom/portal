@@ -308,6 +308,21 @@ function render(){
     renderList();
   }
   renderMobileCards();
+  focusReturnedMember();
+}
+
+var returnedMemberId=null,returnedMemberFocused=false;
+function focusReturnedMember(){
+  if(returnedMemberId===null){
+    if(typeof location==="undefined")return;
+    returnedMemberId=new URLSearchParams(location.search).get("member")||"";
+  }
+  if(!returnedMemberId||returnedMemberFocused||!memberRecords[returnedMemberId])return;
+  var links=Array.from(document.querySelectorAll("[data-uniform-member]"));
+  var target=links.find(function(link){return link.dataset.uniformMember===returnedMemberId&&link.getClientRects().length;});
+  if(!target)return;
+  returnedMemberFocused=true;
+  requestAnimationFrame(function(){target.scrollIntoView({block:"center"});});
 }
 
 function memberAwardBadge(member){
@@ -558,7 +573,7 @@ function uniformAssignmentsForMember(member){
   var normalizedName=String(member&&member.name||"").replace(/[\s　]+/g,"");
   return uniformInventory.reduce(function(result,item){
     if(!item||typeof item!=="object")return result;
-    var choice=uniformChoiceFromItem(item)||{name:String(item.cname||"色未設定")},base={id:item.id,color:choice.name,num:String(item.num||"")};
+    var choice=uniformChoiceFromItem(item)||{name:String(item.cname||"色未設定")},base={id:item.id,color:choice.name,num:String(item.num||""),size:String(item.size||"")};
     var holderMatch=item.memberId===id||(!item.memberId&&!!uniformHolderNameForMember(item)&&String(uniformHolderNameForMember(item)).replace(/[\s　]+/g,"")===normalizedName&&uniqueMemberName(normalizedName));
     if(holderMatch)result.push(Object.assign({state:item.whereaboutsUnconfirmed?"review":"lent"},base));
     if(item.plannedMemberId===id)result.push(Object.assign({state:"planned"},base));
@@ -577,7 +592,7 @@ function memberUniformStyle(colorName){
 function memberUniformText(item){
   var color=String(item&&item.color||"").trim()||"色未設定";
   var number=String(item&&item.num||"").trim();
-  return color+(number?" #"+number:"");
+  return color+(number?" #"+number:"")+(item.size?" サイズ"+item.size:"");
 }
 function uniformConfirmationOf(member){
   if(!uniformInventoryReady)return "unconfirmed";
@@ -592,7 +607,7 @@ function renderMemberUniformBadges(member){
   }).join("")+"</span>":"";
   if(!member.id)return badges;
   var check=uniformConfirmationOf(member),label={unconfirmed:"未確認",confirmed:"確認済み",review:"要確認"}[check];
-  return '<a class="member-uniform-trigger" data-uniform-member="'+escapeHtml(member.id)+'" href="uniform.html?member='+encodeURIComponent(member.id)+'" aria-label="'+escapeHtml(member.name+'さんのユニフォーム貸出管理を開く（'+label+'）')+'">'+badges+'<span class="member-uniform-check-label" data-state="'+check+'">ユニフォーム貸出を確認・変更 ・ '+label+'</span></a>';
+  return '<a class="member-uniform-trigger" data-uniform-member="'+escapeHtml(member.id)+'" href="uniform.html?member='+encodeURIComponent(member.id)+'" aria-label="'+escapeHtml(member.name+'さんのユニフォーム貸出を確認・変更（'+label+'）')+'">'+badges+'<span class="member-uniform-check-label" data-state="'+check+'">貸出を確認・変更 ・ '+label+'</span></a>';
 }
 function saveEdit(){
   var name = document.getElementById("edit-name").value.trim();
@@ -758,7 +773,7 @@ window.addEventListener("DOMContentLoaded", function(){
   render();
   startMemberSync();
   startMemberUniformColorSync();
-  import("./member-uniform-check.mjs?v=20261129-1").then(function(model){
+  import("./member-uniform-check.mjs?v=20261231-4").then(function(model){
     window.memberUniformConfirmation = function(member,holdings){
       return model.confirmationStatus(holdings,memberRecords[member.id]?.uniformCheck);
     };
