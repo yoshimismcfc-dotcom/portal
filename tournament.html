@@ -68,19 +68,15 @@
     .pdf-guide{background:linear-gradient(135deg,rgba(0,180,120,.13),rgba(0,100,180,.1));border:2px solid rgba(0,255,136,.42);border-radius:12px;padding:13px;font-size:.78rem;color:#d5f7e6;line-height:1.55;margin:12px 0;display:block}
     .pdf-guide-title{color:#7fffc0;display:block;margin-bottom:3px;font-size:.9rem;font-weight:900}
     .pdf-guide-note{color:var(--ink-3);font-size:.7rem;margin-bottom:9px}
-    .pdf-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-    .pdf-step{display:flex;align-items:flex-start;gap:7px;padding:8px;border-radius:9px;background:rgba(0,0,0,.18);min-width:0}
-    .pdf-step-no{display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border-radius:50%;background:#00d488;color:#052b20;font-size:.72rem;font-weight:1000}
     .pdf-device-help{margin-top:9px;padding-top:8px;border-top:1px solid rgba(127,255,192,.24);font-size:.71rem;line-height:1.65}
     .pdf-primary{flex:1 1 100%!important;min-height:48px;font-size:.9rem!important;font-weight:1000!important}
     .schedule-create-note{margin:6px 2px 0;color:var(--ink-3);font-size:.68rem;line-height:1.45}
     .taisen-output-actions{display:grid;gap:9px;margin-top:16px}
     .taisen-output-actions .btn{width:100%;min-height:50px;justify-content:center}
     .taisen-pdf-cta{min-height:56px!important;background:linear-gradient(135deg,#f57c00,#d92c58)!important;border:1px solid rgba(255,188,105,.75)!important;color:#fff!important;box-shadow:0 8px 22px rgba(217,44,88,.22);font-size:.92rem!important;font-weight:1000!important}
-    .pdf-action-note{margin:0;padding:0 4px;color:var(--ink-3);font-size:.7rem;line-height:1.5;text-align:center}
     .secondary-actions{margin-top:10px;border:1px solid var(--line-2);border-radius:11px;background:rgba(255,255,255,.035)}
     .secondary-actions>summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:10px 13px;color:var(--ink);font-size:.78rem;font-weight:900;cursor:pointer;list-style:none}.secondary-actions>summary::-webkit-details-marker{display:none}.secondary-actions>summary::after{content:"＋";font-size:1.1rem;color:var(--cyan)}.secondary-actions[open]>summary::after{content:"－"}
-    .secondary-actions-body{display:grid;gap:8px;padding:0 10px 10px}.secondary-actions-body .btn{width:100%;justify-content:center}
+    .secondary-actions-body{display:grid;gap:8px;padding:0 10px 10px}.secondary-actions-body .btn,.secondary-actions-body .btn-line-copy{width:100%;justify-content:center}
     .compact-pdf-guide>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;color:#7fffc0;font-size:.8rem;font-weight:900;cursor:pointer;list-style:none}.compact-pdf-guide>summary::-webkit-details-marker{display:none}.compact-pdf-guide>summary::after{content:"＋"}.compact-pdf-guide[open]>summary::after{content:"－"}
     .venue-map-panel{margin-top:14px;padding:12px;border:1px solid var(--line-2);border-radius:12px;background:rgba(6,28,49,.45)}
     .venue-map-choice-heading{margin:0 0 4px;color:var(--ink);font-size:.88rem;font-weight:1000}
@@ -111,8 +107,7 @@
     .guideline-actions{display:grid;gap:7px;margin-top:10px}
     .guideline-primary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
     .guideline-primary-actions .btn{min-height:46px;justify-content:center;padding:8px 7px;font-size:.82rem}
-    .guideline-secondary-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-    .guideline-secondary-actions .btn{min-width:0;min-height:40px;justify-content:center;padding:7px 5px;text-align:center;font-size:.68rem;line-height:1.25;white-space:normal}
+    .guideline-pdf-action{width:100%;min-height:46px;justify-content:center}
     .youkou-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 auto 8px;max-width:794px}
     .youkou-preview-toolbar .btn{min-height:40px}
     .youkou-preview-toolbar span{color:var(--ink-3);font-size:.72rem;line-height:1.35;text-align:right}
@@ -121,8 +116,6 @@
       .venue-map-preview.show{grid-template-columns:48px minmax(0,1fr) auto;gap:6px}
       .venue-map-preview img{width:48px}
       .venue-map-preview .btn{padding:7px 8px;font-size:.66rem}
-      .guideline-secondary-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .guideline-secondary-actions #you-print-btn{grid-column:1/-1}
       .youkou-preview-toolbar{align-items:flex-start;flex-direction:column}
       .youkou-preview-toolbar span{text-align:left}
     }
@@ -507,7 +500,6 @@
       .panel{overflow-x:hidden}
       .schedule-actions{grid-template-columns:1fr}
       .ceremony-detail{grid-template-columns:1fr}
-      .pdf-steps{grid-template-columns:1fr}
       .line-type-tabs{grid-template-columns:1fr}
       .line-modal{padding:16px}
       .tai-sheet{padding:10px 8px}.score-input{width:50px;min-height:48px;font-size:1.05rem}.result-entry-actions{width:100%;justify-content:flex-start}.rank-jump-button{flex:1}.result-save-status{min-height:32px}
@@ -613,11 +605,7 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
   <details class="pdf-guide compact-pdf-guide no-print" id="pdf-guide">
     <summary>📄 PDFの保存・共有方法</summary>
     <div class="pdf-guide-note">要項・対戦表のPDFは、各画面のPDF作成ボタンからA4縦で作成できます。</div>
-    <div class="pdf-steps">
-      <div class="pdf-step"><span class="pdf-step-no">1</span><span>大会要項または対戦表で「PDF作成」をタップ</span></div>
-      <div class="pdf-step"><span class="pdf-step-no">2</span><span>完成画面で「共有・保存」「画面で確認」「ダウンロード」から選択</span></div>
-    </div>
-    <div class="pdf-device-help">🍎 <strong>iPhone・iPad：</strong>「共有・保存」から「ファイルに保存」またはLINEを選択。<br>🤖 <strong>Android・パソコン：</strong>「画面で確認」または「ダウンロード」から保存・印刷できます。</div>
+    <div class="pdf-device-help">iPhone・iPad：「共有・保存」から「ファイルに保存」またはLINE。Android・PC：「画面で確認」または「ダウンロード」。</div>
   </details>
 
   <!-- ===== 大会要綱 ===== -->
@@ -679,11 +667,14 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
           <button class="btn btn-primary" type="button" onclick="buildYoukou()">👁 プレビュー</button>
           <button class="btn btn-primary" type="button" onclick="openSaveModal('youkou')">☁️ 要項を保存・共有</button>
         </div>
-        <div class="guideline-secondary-actions" aria-label="その他の操作">
-          <button class="btn btn-outline btn-sm" type="button" onclick="openLoadModal('youkou')">📂 過去の保存データ</button>
-          <button class="btn btn-cyan no-print pdf-primary" type="button" onclick="exportA4Pdf('youkou')" id="you-print-btn">📄 要項をA4縦PDFで作成</button>
-          <button class="btn-line-copy sm" type="button" onclick="copyYoukou()">💬 LINE案内文を作る</button>
-        </div>
+        <button class="btn btn-cyan no-print pdf-primary guideline-pdf-action" type="button" onclick="exportA4Pdf('youkou')" id="you-print-btn">📄 要項をA4縦PDFで作成</button>
+        <details class="secondary-actions no-print">
+          <summary>その他の操作</summary>
+          <div class="secondary-actions-body">
+            <button class="btn btn-outline btn-sm" type="button" onclick="openLoadModal('youkou')">📂 保存済みデータ</button>
+            <button class="btn-line-copy sm" type="button" onclick="copyYoukou()">💬 LINE案内を作成</button>
+          </div>
+        </details>
       </div>
     </div>
     <div id="youkou-preview" style="margin-top:12px;display:none"></div>
@@ -806,7 +797,6 @@ body > div[style*="visibility: hidden"] > img[src="data:image/gif;base64,R0lGODl
       <div class="taisen-output-actions">
         <button class="btn btn-cyan" onclick="openSaveModal('taisen')">☁️ 対戦表を保存</button>
         <button class="btn taisen-pdf-cta no-print" onclick="exportA4Pdf('taisen')" id="tai-print-btn" aria-label="対戦表と順位表をPDFで保存または共有する">📄 対戦表・順位表をPDFで保存／共有</button>
-        <p class="pdf-action-note">試合日程・得点・順位表をA4縦のPDFにします。作成後にLINE共有・端末保存・印刷を選べます。</p>
       </div>
       <details class="secondary-actions no-print">
         <summary>その他の操作</summary>
