@@ -1,5 +1,5 @@
 // Yoshimi SMC FC Portal Service Worker
-const APP_VERSION = "20261230-20";
+const APP_VERSION = "20261230-21";
 const CACHE_PREFIX = "smc-portal-";
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 
@@ -29,6 +29,7 @@ const PRECACHE_URLS = [
   "./icon-512.png",
   "./icon.svg",
   "./assets/yoshimi-smc-logo.jpeg",
+  "./assets/coach-contact-qr.svg",
   "./assets/yoshimi-fureai-venue-2-courts.svg",
   "./assets/yoshimi-fureai-venue-3-courts.svg",
   "./attendance.html",
