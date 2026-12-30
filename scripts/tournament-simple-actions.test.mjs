@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 
 const html=fs.readFileSync("tournament.html","utf8");
 const createButtons=html.match(/<button[^>]*>[^<]*対戦表を自動作成<\/button>/g)||[];
@@ -22,6 +23,27 @@ assert.ok(html.includes("⚽ 試合一覧"),"試合操作は一覧へ集約す�
 assert.ok(!html.includes("☁️ 変更を保存"),"試合編集欄の重複した保存ボタンを表示しない");
 assert.ok(!html.includes("☁️ 対戦表を保存・共有"),"対戦表保存ボタンに不要な『共有』を表示しないでください");
 assert.ok(!html.includes("☁️ 変更を保存・共有"),"変更保存ボタンに不要な『共有』を表示しないでください");
+
+
+assert.ok(html.includes('function openTournamentModal(modalId)'),"大会画面のダイアログは共通の排他制御を通してください");
+assert.ok(!/document\\.getElementById\\("modal-(?:save|load|line|guideline-add|pdf-ready)"\\)\\.classList\\.add\\("open"\\)/.test(html),"ダイアログを個別に開いて重複表示しないでください");
+assert.ok(html.includes("function closeTournamentModals()"),"戻る操作で表示中のダイアログをすべて閉じてください");
+const modalManagerSource=html.match(/function closeTournamentModals\\(\\)\\{[\\s\\S]*?\\n\\}\\nfunction openTournamentModal\\(modalId\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+assert.ok(modalManagerSource,"共通ダイアログ制御を定義してください");
+const modalState={};
+const modalContext={document:{
+  querySelectorAll:()=>Object.entries(modalState).filter(([,open])=>open).map(([id])=>({
+    classList:{remove:()=>{modalState[id]=false;}}
+  })),
+  getElementById:id=>({classList:{add:()=>{modalState[id]=true;}}})
+}};
+vm.runInNewContext(modalManagerSource+"\\nthis.openTournamentModal=openTournamentModal;",modalContext);
+assert.equal(modalContext.openTournamentModal("modal-save"),true);
+assert.deepEqual({...modalState},{"modal-save":true});
+assert.equal(modalContext.openTournamentModal("modal-line"),true);
+assert.deepEqual({...modalState},{"modal-save":false,"modal-line":true},"LINE案内を開くと保存モーダルを閉じる");
+modalContext.closeTournamentModals();
+assert.deepEqual({...modalState},{"modal-save":false,"modal-line":false},"戻ると重複表示中のモーダルをすべて閉じる");
 
 console.log("tournament simple actions: OK");
 
