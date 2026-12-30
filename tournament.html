@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="app-version" content="20261230-23">
+  <meta name="app-version" content="20261230-24">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>大会要綱・対戦表｜吉見SMC FC</title>
@@ -246,11 +246,11 @@
     .req-section{break-inside:avoid;page-break-inside:avoid}
     .req-contact{background:#f0f4ff;border:1px solid #c0cce8;border-radius:6px;padding:7px 11px;margin-top:10px;font-size:9pt}
     .req-contact b{color:#003087}
-    .req-coach-contact-link{display:grid;grid-template-columns:minmax(0,1fr) 76px;align-items:center;gap:12px;box-sizing:border-box;width:100%;max-width:450px;margin-top:7px;padding:9px 12px;border:1px solid #cbd8e6;border-radius:8px;background:#fff;color:#003087;text-decoration:none;overflow-wrap:anywhere}
+    .req-coach-contact-link{display:grid;grid-template-columns:minmax(0,1fr) 112px;align-items:center;gap:14px;box-sizing:border-box;width:100%;max-width:510px;margin-top:7px;padding:9px 12px;border:1px solid #cbd8e6;border-radius:8px;background:#fff;color:#003087;text-decoration:none;overflow-wrap:anywhere}
     .req-coach-contact-link strong{display:block;font-size:9pt;line-height:1.45}
     .req-coach-contact-link span{display:block;font-size:8pt;line-height:1.5}
-    .req-coach-contact-link img{display:block;width:76px;height:76px;max-width:none;background:#fff}
-    @media(max-width:560px){.req-coach-contact-link{grid-template-columns:minmax(0,1fr);gap:8px}.req-coach-contact-link img{width:76px;height:76px}}
+    .req-coach-contact-link img{display:block;width:112px;height:112px;max-width:none;background:#fff}
+    @media(max-width:560px){.req-coach-contact-link{grid-template-columns:minmax(0,1fr);gap:8px}.req-coach-contact-link img{width:112px;height:112px}}
 
     /* ====== 対戦表プレビュー ====== */
     .tai-sheet{
@@ -1112,7 +1112,7 @@ function buildYoukou(silent){
       }
       h+='<tr><th>'+escapeHtml(item.title)+'</th><td>'+escapeHtml(value);
       if(item.standardKey==="contact"&&showCoachContact){
-        h+='<a class="req-coach-contact-link" href="'+escapeHtml(coachContactUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="各コーチの連絡先ページを開く"><span><strong>各コーチの連絡先</strong>'+escapeHtml(coachContactUrl)+'</span><img src="assets/coach-contact-qr.svg" width="76" height="76" alt="各コーチの連絡先ページのQRコード"></a>';
+        h+='<a class="req-coach-contact-link" href="'+escapeHtml(coachContactUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="各コーチの連絡先ページを開く"><span><strong>各コーチの連絡先</strong>'+escapeHtml(coachContactUrl)+'</span><img src="assets/coach-contact-qr.svg" width="112" height="112" alt="各コーチの連絡先ページのQRコード"></a>';
       }
       h+='</td></tr>';
     }
