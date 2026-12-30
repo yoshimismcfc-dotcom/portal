@@ -121,7 +121,7 @@ if (tournamentVersion !== swVersion) {
 if (!tournamentSource.includes(".req-sections{display:grid;grid-template-columns:minmax(0,1fr);") || !tournamentSource.includes("for(var mi=0;mi<summary.length;mi++)") || !tournamentSource.includes("function returnToYoukouEditor()") || !tournamentSource.includes("← 編集画面に戻る")) {
   fail("tournament.html", "大会要項の概要・本文が縦並びではないか、編集画面へ戻るボタンがありません");
 }
-if (!tournamentSource.includes('class="venue-map-panel"') || !tournamentSource.includes('class="guideline-primary-actions"') || !tournamentSource.includes('class="guideline-secondary-actions"')) {
+if (!tournamentSource.includes('class="venue-map-panel"') || !tournamentSource.includes('class="guideline-primary-actions"') || !tournamentSource.includes('class="secondary-actions no-print"') || !tournamentSource.includes('id="you-print-btn"')) {
   fail("tournament.html", "会場案内図と要項の操作ボタンが整理されていません");
 }
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
