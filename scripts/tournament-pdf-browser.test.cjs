@@ -29,6 +29,15 @@ const fs=require('fs');
  const metrics=await page.evaluate(()=>{let el=document.querySelector('.court-grid-scroll');return {viewport:innerWidth,scroll:el.scrollWidth,width:el.clientWidth,document:document.documentElement.scrollWidth}});
  console.log('mobile',metrics);if(metrics.scroll<=metrics.width)throw Error('対戦表が横にスクロールできません');if(metrics.document>metrics.viewport)throw Error('画面全体が横にはみ出しています');await page.screenshot({path:'mobile-check.png'});
  for(const kind of ['taisen','youkou']){await page.evaluate(k=>exportA4Pdf(k),kind);await page.waitForFunction(()=>window.result||window.err,{timeout:30000});const out=await page.evaluate(()=>({result:window.result,headers:window.__repeatedCourtHeaders}));if(!out.result)throw Error(await page.evaluate(()=>window.err));fs.writeFileSync(kind+'-check.pdf',Buffer.from(out.result.bytes));console.log(kind,out.result.label,out.result.bytes.length);if(!/全[2-9]/.test(out.result.label))throw Error('長い資料が複数ページになっていません');if(kind==='taisen'&&out.headers<1)throw Error('2ページ目以降のコート見出しがPDFに反映されていません');await page.evaluate(()=>{window.result=null;window.err=null;window.__repeatedCourtHeaders=0});}
+ const commonCss=fs.readFileSync('common.css','utf8');
+ const guidelineFixture='<main id="doc-youkou"><div class="guideline-card-list">'+['競技規則・ユニフォーム','雨天時','問い合わせ'].map(title=>'<article class="guideline-card"><div class="guideline-card-summary"><div><div class="guideline-card-title">'+title+'</div></div><button class="guideline-edit-toggle">項目設定</button></div><div class="guideline-quick-input"><textarea class="form-control">例文をここに記入します。</textarea></div></article>').join('')+'</div></main>';
+ await page.setContent('<style>'+commonCss+'\n'+styles+'</style>'+guidelineFixture);
+ for(const width of [375,320]){
+   await page.setViewportSize({width,height:800});
+   const layout=await page.evaluate(()=>({viewport:innerWidth,page:document.documentElement.scrollWidth,cards:[...document.querySelectorAll('.guideline-card')].map(card=>({card:card.getBoundingClientRect().width,title:card.querySelector('.guideline-card-title').getBoundingClientRect().width,button:card.querySelector('.guideline-edit-toggle').getBoundingClientRect().width,textarea:card.querySelector('textarea').getBoundingClientRect().width}))}));
+   console.log('guideline mobile',width,layout);
+   if(layout.page>layout.viewport||layout.cards.some(c=>c.title<125||c.button<80||c.textarea<c.card-24))throw Error('大会要項の見出しが縦書きになるか画面外にはみ出しています: '+JSON.stringify(layout));
+ }
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
 
