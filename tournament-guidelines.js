@@ -5,12 +5,13 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
 
-  var SCHEMA_VERSION=2;
+  var SCHEMA_VERSION=3;
   var COACH_CONTACT_URL="https://yoshimismcfc-dotcom.github.io/portal/coach-contact.html";
   var DEFAULT_META=[
     {id:"meta-date",standardKey:"date",title:"期日",content:"",inputType:"date",visible:true,type:"standard"},
     {id:"meta-place",standardKey:"place",title:"場所",content:"吉見ふれあい広場 天然芝グラウンド",inputType:"text",visible:true,type:"standard"},
     {id:"meta-reception",standardKey:"reception",title:"受付",content:"8:00より受付",inputType:"text",visible:true,type:"standard"},
+    {id:"meta-meeting",standardKey:"meeting",title:"代表者打合せ（任意）",content:"",inputType:"text",visible:true,type:"standard"},
     {id:"meta-host",standardKey:"host",title:"主催",content:"吉見SMC",inputType:"text",visible:true,type:"standard"}
   ];
   var DEFAULT_SECTIONS=[
@@ -23,8 +24,8 @@
     {id:"section-referee",standardKey:"referee",title:"審判",content:"当該チームで相談（1審・2審・3審）\n審判服の着用をお願いします。\n笛・時計などは各自でご準備ください。",visible:true,type:"standard"},
     {id:"section-ceremony",standardKey:"ceremony",title:"開会式・閉会式",content:"開会式は行いません。試合開始までに各チーム集合してください。\n全試合終了後、表彰を含む閉会式を行います。",visible:true,type:"standard"},
     {id:"section-fee",standardKey:"fee",title:"参加費",content:"1チーム5,000円（受付にて集金）",visible:true,type:"standard"},
-    {id:"section-award",standardKey:"award",title:"表彰",content:"1〜3位にトロフィー\n優秀選手賞：各チーム1名",visible:true,type:"standard"},
-    {id:"section-notes",standardKey:"notes",title:"注意事項",content:"代表者会議を受付後に行いますので、本部へお集まりください。\n熱中症・感染症には十分に注意してください。\n飲水は各チームで十分に準備し、選手の体調管理をお願いします。\n会場周辺は路上駐車禁止です。乗り合わせにご協力ください。\nゴミは各チームで持ち帰りをお願いします。",visible:true,type:"standard"},
+    {id:"section-award",standardKey:"award",title:"表彰",content:"1〜3位にトロフィー\n優秀選手賞：各チーム1名。最終試合後に氏名・ふりがなを本部へお知らせください。",visible:true,type:"standard"},
+    {id:"section-notes",standardKey:"notes",title:"注意事項",content:"出場選手はスポーツ傷害保険等に加入してください。\n熱中症・感染症には十分に注意してください。\n飲水は各チームで十分に準備し、選手の体調管理をお願いします。\nけがが発生した場合は本部へお知らせください。受診・保護者への連絡は各チームでお願いします。\n会場周辺は路上駐車禁止です。乗り合わせにご協力ください。\nゴミは各チームで持ち帰りをお願いします。",visible:true,type:"standard"},
     {id:"section-rain",standardKey:"rain",title:"雨天時",content:"当日AM6:00頃に実施可否を判断し、各チームへ連絡します。",visible:true,type:"standard"},
     {id:"section-contact",standardKey:"contact",title:"問い合わせ",content:"吉見SMC代表　片山孝俊\n090-3595-1970 / yoshimi.smc.fc@gmail.com\n各コーチの連絡先：https://yoshimismcfc-dotcom.github.io/portal/coach-contact.html",visible:true,type:"standard"}
   ];
@@ -59,7 +60,7 @@
   function migrateLegacy(data){
     data=data&&typeof data==="object"?data:{};
     var meta=clone(DEFAULT_META),sections=clone(DEFAULT_SECTIONS);
-    var metaValues={date:"y-date",place:"y-place",reception:"y-uketsuke",host:"y-host"};
+    var metaValues={date:"y-date",place:"y-place",reception:"y-uketsuke",meeting:"y-meeting",host:"y-host"};
     meta.forEach(function(item){item.content=legacy(data,metaValues[item.standardKey],item.content);});
     var byKey={};sections.forEach(function(item){byKey[item.standardKey]=item;});
     byKey.purpose.content=legacy(data,"y-purpose",byKey.purpose.content);
@@ -88,7 +89,13 @@
   }
   function createState(saved,legacyData){
     if(saved&&Array.isArray(saved.meta)&&Array.isArray(saved.sections)){
-      return {schemaVersion:SCHEMA_VERSION,meta:normalizeList(saved.meta,"meta"),sections:withCoachContact(normalizeList(saved.sections,"section"))};
+      var meta=normalizeList(saved.meta,"meta");
+      // v2以前の保存済み要項には任意の打合せ欄だけを補う。v3で削除した欄は復活させない。
+      if(Number(saved.schemaVersion||2)<3&&!meta.some(function(item){return item.standardKey==="meeting";})){
+        meta.splice(Math.min(3,meta.length),0,normalizeItem(clone(DEFAULT_META[3]),meta.length,"meta"));
+        meta=normalizeList(meta,"meta");
+      }
+      return {schemaVersion:SCHEMA_VERSION,meta:meta,sections:withCoachContact(normalizeList(saved.sections,"section"))};
     }
     var migrated=migrateLegacy(legacyData||{});
     migrated.sections=withCoachContact(migrated.sections);
@@ -97,6 +104,16 @@
   function defaults(){return createState({meta:clone(DEFAULT_META),sections:clone(DEFAULT_SECTIONS)});}
   function activeItems(list){
     return normalizeList(list,"item").filter(function(item){return item.visible&&item.title.trim()&&item.content.trim();});
+  }
+  function dayGuide(reception,meeting,rows,closing){
+    var result=[];
+    var receptionValue=text(reception).trim().replace(/^(\d{1,2}:\d{2})\s*(?:より|から)?受付$/,"$1");
+    if(receptionValue)result.push({label:"受付",value:receptionValue});
+    if(text(meeting).trim())result.push({label:"代表者打合せ",value:text(meeting).trim()});
+    var first=(Array.isArray(rows)?rows:[]).filter(function(row){return Number.isFinite(row.start);}).sort(function(a,b){return a.start-b.start;})[0];
+    if(first)result.push({label:"第1試合",value:String(Math.floor(first.start/60)).padStart(2,"0")+":"+String(first.start%60).padStart(2,"0")});
+    if(closing&&/^\d{1,2}:\d{2}$/.test(text(closing)))result.push({label:"表彰・閉会式",value:text(closing)});
+    return result;
   }
   function move(list,from,to){
     var copy=clone(Array.isArray(list)?list:[]);
@@ -128,6 +145,7 @@
     createState:createState,
     defaults:defaults,
     activeItems:activeItems,
+    dayGuide:dayGuide,
     move:move,
     duplicate:duplicate,
     missingStandards:missingStandards,
