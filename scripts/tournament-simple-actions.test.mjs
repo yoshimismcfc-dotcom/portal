@@ -26,10 +26,14 @@ assert.ok(!html.includes("☁️ 変更を保存・共有"),"変更保存ボタ�
 
 
 assert.ok(html.includes('function openTournamentModal(modalId)'),"大会画面のダイアログは共通の排他制御を通してください");
-assert.ok(!/document\\.getElementById\\("modal-(?:save|load|line|guideline-add|pdf-ready)"\\)\\.classList\\.add\\("open"\\)/.test(html),"ダイアログを個別に開いて重複表示しないでください");
+for(const modalId of ["modal-save","modal-load","modal-line","modal-guideline-add","modal-pdf-ready"]){
+  assert.ok(!html.includes('document.getElementById("'+modalId+'").classList.add("open")'),"ダイアログを個別に開いて重複表示しないでください: "+modalId);
+}
 assert.ok(html.includes("function closeTournamentModals()"),"戻る操作で表示中のダイアログをすべて閉じてください");
-const modalManagerSource=html.match(/function closeTournamentModals\\(\\)\\{[\\s\\S]*?\\n\\}\\nfunction openTournamentModal\\(modalId\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
-assert.ok(modalManagerSource,"共通ダイアログ制御を定義してください");
+const managerStart=html.indexOf("function closeTournamentModals()");
+const managerEnd=html.indexOf("function openGuidelineAddModal(",managerStart);
+const modalManagerSource=html.slice(managerStart,managerEnd);
+assert.ok(managerStart>=0&&managerEnd>managerStart,"共通ダイアログ制御を定義してください");
 const modalState={};
 const modalContext={document:{
   querySelectorAll:()=>Object.entries(modalState).filter(([,open])=>open).map(([id])=>({
@@ -37,7 +41,7 @@ const modalContext={document:{
   })),
   getElementById:id=>({classList:{add:()=>{modalState[id]=true;}}})
 }};
-vm.runInNewContext(modalManagerSource+"\\nthis.openTournamentModal=openTournamentModal;",modalContext);
+vm.runInNewContext(modalManagerSource+"\nthis.openTournamentModal=openTournamentModal;",modalContext);
 assert.equal(modalContext.openTournamentModal("modal-save"),true);
 assert.deepEqual({...modalState},{"modal-save":true});
 assert.equal(modalContext.openTournamentModal("modal-line"),true);
