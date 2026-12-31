@@ -16,6 +16,7 @@ const missing = $("uniform-check-missing");
 const memberId = new URLSearchParams(location.search).get("member");
 const focusPanel = $("uniform-member-focus");
 const changeButton = $("uniform-member-change");
+const addButton = $("uniform-member-add");
 const actionsToggle = $("uniform-member-actions-toggle");
 const actions = $("uniform-member-actions");
 const planButton = $("uniform-member-plan");
@@ -110,9 +111,9 @@ function renderMemberFocus() {
   const ready = _uniformCloudReady && _uniformMemberRosterReady;
   const list = $("uniform-member-items");
   changeButton.disabled = !ready || !record;
+  addButton.disabled = !ready || !record;
   planButton.disabled = !ready || !record;
   actionsToggle.disabled = !ready || !record;
-  $("uniform-member-back").href = "members.html?member=" + encodeURIComponent(memberId);
   $("uniform-member-title").textContent = record ? record.name + "さんのユニフォーム" : "団員のユニフォーム";
   list.replaceChildren();
   const message = $("uniform-member-status");
@@ -122,9 +123,10 @@ function renderMemberFocus() {
   }
   const holdings = memberHoldings(_uniformPersistedSnapshot, record, _memberRecords);
   const planned = _uniformPersistedSnapshot.filter(item => String(item.plannedMemberId || "") === memberId);
+  const assigned = [...new Set([...holdings, ...planned])];
   const check = confirmationStatus(holdings, record.uniformCheck);
   message.textContent = "貸出の確認：" + {unconfirmed:"未確認", confirmed:"確認済み", review:"要確認"}[check];
-  for (const item of new Set([...holdings, ...planned])) {
+  for (const item of assigned) {
     const row = element("li");
     const labels = [];
     if (holdings.includes(item)) labels.push(item.whereaboutsUnconfirmed ? "所在要確認" : "貸出中");
@@ -133,16 +135,16 @@ function renderMemberFocus() {
     list.append(row);
   }
   if (!list.children.length) list.append(element("li", "貸出中・貸出予定の登録はありません。"));
-  const plannedActions = $("uniform-member-planned-actions");
-  plannedActions.replaceChildren();
-  $("uniform-member-planned-heading").hidden = !planned.length;
-  for (const item of planned) {
+  const editActions = $("uniform-member-edit-actions");
+  editActions.replaceChildren();
+  $("uniform-member-edit-heading").hidden = !assigned.length;
+  for (const item of assigned) {
     if (!item.id) continue;
-    const button = element("button", inventoryLabel(item) + "の予定を変更・解除");
+    const button = element("button", inventoryLabel(item) + "を編集");
     button.type = "button";
     button.className = "btn btn-outline";
-    button.onclick = () => openUniformStatus(item.id);
-    plannedActions.append(button);
+    button.onclick = () => openEditForMember(item.id);
+    editActions.append(button);
   }
   if (!planPicker.hidden) renderPlanCatalog();
 }
@@ -316,6 +318,10 @@ async function save() {
 }
 
 changeButton.onclick = open;
+addButton.onclick = () => {
+  if (addButton.disabled) return;
+  openAddForMember(memberId);
+};
 actionsToggle.onclick = () => {
   if (actionsToggle.disabled) return;
   actions.hidden = !actions.hidden;
@@ -359,6 +365,9 @@ $("uniform-check-unlisted-toggle").onchange = event => { unlisted.hidden = !even
 form.addEventListener("submit", event => event.preventDefault());
 
 if (memberId) {
+  document.body.classList.add("uniform-member-page");
+  $("uniform-page-back").href = "members.html?member=" + encodeURIComponent(memberId);
+  $("uniform-page-back").textContent = "← 団員名簿に戻る";
   window.renderUniformMemberFocus = renderMemberFocus;
   onFirebaseReady(db => {
     db.ref(".info/connected").on("value", snapshot => { uniformOnline = snapshot.val() === true; });

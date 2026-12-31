@@ -34,7 +34,7 @@
     .member-uniform-badge.planned .member-uniform-state{color:#ffd166}
     .member-uniform-trigger{display:block;width:100%;min-height:44px;text-align:left;color:var(--ink);font:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
     .member-uniform-trigger .member-uniform-badges{margin-top:3px}
-    .member-uniform-check-label{display:block;font-size:.75rem;font-weight:700;color:var(--ink-3);margin-top:4px}
+    .member-uniform-check-label{display:inline-flex;align-items:center;min-height:36px;box-sizing:border-box;padding:6px 10px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface-lt);font-size:.75rem;font-weight:800;color:var(--cyan);margin-top:5px}
     .member-uniform-check-label[data-state="review"]{color:var(--orange)}
     .legend-bar{display:flex;gap:12px;align-items:center;font-size:.78rem;color:var(--ink-3);padding:6px 0 8px;flex-wrap:wrap}
     .legend-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:3px}
@@ -104,7 +104,7 @@
 <body>
 <header class="site-header"></header>
 <main class="page-wrap">
-  <a class="back-btn" href="index.html">ホームに戻る</a>
+  <a class="back-btn" href="index.html">← ホームに戻る</a>
   <div class="hero-band">
     <div class="hero-emoji">📒</div>
     <div>
@@ -607,7 +607,7 @@ function renderMemberUniformBadges(member){
   }).join("")+"</span>":"";
   if(!member.id)return badges;
   var check=uniformConfirmationOf(member),label={unconfirmed:"未確認",confirmed:"確認済み",review:"要確認"}[check];
-  return '<a class="member-uniform-trigger" data-uniform-member="'+escapeHtml(member.id)+'" href="uniform.html?member='+encodeURIComponent(member.id)+'" aria-label="'+escapeHtml(member.name+'さんのユニフォーム貸出を確認・変更（'+label+'）')+'">'+badges+'<span class="member-uniform-check-label" data-state="'+check+'">貸出を確認・変更 ・ '+label+'</span></a>';
+  return '<a class="member-uniform-trigger" data-uniform-member="'+escapeHtml(member.id)+'" href="uniform.html?member='+encodeURIComponent(member.id)+'" aria-label="'+escapeHtml(member.name+'さんのユニフォーム管理（'+label+'）')+'">'+badges+'<span class="member-uniform-check-label" data-state="'+check+'">ユニフォーム管理 ・ '+label+'</span></a>';
 }
 function saveEdit(){
   var name = document.getElementById("edit-name").value.trim();

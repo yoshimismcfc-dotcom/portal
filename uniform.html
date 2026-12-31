@@ -11,7 +11,7 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <script src="common.js"></script>
-  <script type="module" src="member-uniform-check-ui.mjs?v=20261231-5"></script>
+  <script type="module" src="member-uniform-check-ui.mjs?v=20261231-6"></script>
   <style>
     #uniform-check-dialog{color:var(--ink);background:var(--surface-lt);border:1px solid var(--line-2);border-radius:16px;width:min(540px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:16px;box-sizing:border-box}
     #uniform-check-dialog::backdrop{background:rgba(0,0,0,.7)}
@@ -35,7 +35,14 @@
     .uniform-member-focus-actions{display:grid;gap:8px;margin-top:10px}
     .uniform-member-focus-actions .btn{width:100%;justify-content:center;white-space:normal;text-align:center}
     .uniform-member-focus-actions>h3{font-size:.85rem;margin:8px 0 0;color:var(--ink)}
-    .uniform-member-focus .member-back-link{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;color:var(--cyan);font-weight:800;text-decoration:underline}
+    .uniform-member-focus-actions #uniform-member-edit-actions{display:grid;gap:8px}
+    body.uniform-member-page .hero-band{display:none}
+    body.uniform-member-page #uniform-global{display:none}
+    #modal-add.member-mode .template-guide,#modal-add.member-mode .template-selection-note,#modal-add.member-mode #template-reorder-status,#modal-add.member-mode #template-color-add-open,#modal-add.member-mode #template-reorder-done,#modal-add.member-mode #uniform-number-guide,#modal-add.member-mode #u-next-plan-group,#modal-add.member-mode #u-del-btn{display:none!important}
+    #modal-add.member-mode #u-save-btn.ready{display:none}
+    #modal-add.member-mode #u-save-close-btn{display:inline-flex;min-height:44px}
+    #modal-add.member-mode .uniform-save-actions .btn{min-height:44px}
+    #modal-add.member-mode .uniform-entry-row{grid-template-columns:1fr}
     .uniform-member-focus [hidden]{display:none!important}
     .member-plan-picker{margin-top:12px;padding:12px;border:1px solid var(--line-2);border-radius:10px}
     .member-plan-picker input{width:100%;min-height:44px;box-sizing:border-box;font-size:16px}
@@ -410,7 +417,7 @@
 <body>
 <header class="site-header"></header>
 <main class="page-wrap">
-  <a class="back-btn" href="index.html">ホームに戻る</a>
+  <a class="back-btn" id="uniform-page-back" href="index.html">← ホームに戻る</a>
   <div class="hero-band">
     <div class="hero-emoji">👕</div>
     <div>
@@ -422,14 +429,14 @@
     <h2 id="uniform-member-title">団員のユニフォーム</h2>
     <p id="uniform-member-status" role="status">貸出状況を確認しています…</p>
     <ul id="uniform-member-items"></ul>
-    <button type="button" class="btn btn-primary" id="uniform-member-actions-toggle" disabled aria-expanded="false" aria-controls="uniform-member-actions">貸出を変更する</button>
+    <button type="button" class="btn btn-primary" id="uniform-member-actions-toggle" disabled aria-expanded="false" aria-controls="uniform-member-actions">ユニフォームを管理する</button>
     <div class="uniform-member-focus-actions" id="uniform-member-actions" hidden>
+      <button type="button" class="btn btn-outline" id="uniform-member-add" disabled>＋ 新しいユニフォームを登録</button>
       <button type="button" class="btn btn-outline" id="uniform-member-change" disabled>今持っている服を確認・変更</button>
       <button type="button" class="btn btn-outline" id="uniform-member-plan" disabled aria-expanded="false" aria-controls="uniform-member-plan-picker">これから貸す服を予約</button>
-      <h3 id="uniform-member-planned-heading" hidden>登録済みの貸出予定</h3>
-      <div id="uniform-member-planned-actions"></div>
+      <h3 id="uniform-member-edit-heading" hidden>登録済みのユニフォーム</h3>
+      <div id="uniform-member-edit-actions"></div>
     </div>
-    <a class="member-back-link" id="uniform-member-back" href="members.html">← 団員名簿に戻る</a>
     <p id="uniform-member-feedback" role="status"></p>
     <div class="member-plan-picker" id="uniform-member-plan-picker" hidden>
       <label for="uniform-member-plan-search">色・背番号・サイズで探す</label>
@@ -438,6 +445,7 @@
       <p id="uniform-member-plan-status" role="status"></p>
     </div>
   </section>
+  <div id="uniform-global">
   <div class="notice-bar">☁️ データはFirebase（クラウド）で保存・共有されます。</div>
   <div class="uniform-sync-status" id="uniform-sync-status" role="status" aria-live="polite">クラウドの最新在庫を確認しています…</div>
   <div class="backup-health" id="uniform-backup-health">変更前の自動バックアップが有効です</div>
@@ -550,6 +558,7 @@
       <div class="sock-add-actions"><button type="button" class="btn btn-primary btn-sm" onclick="openSockAdd()">＋ 靴下の色を追加</button></div>
     </div>
   </section>
+  </div>
 </main>
 
 <!-- 追加/編集モーダル -->
@@ -2422,6 +2431,7 @@ function colorCodeForName(name,fallback){
 
 function openAdd(){
   editId=null;
+  document.getElementById("modal-add").classList.remove("member-mode");
   document.querySelector("#modal-add .uniform-color-section").classList.remove("direct-color","edit-mode");
   document.querySelectorAll("#modal-add .uniform-color-field").forEach(function(field){field.classList.remove("custom-entry");});
   document.getElementById("add-title").textContent="ユニフォームを追加";
@@ -2448,6 +2458,7 @@ function openAdd(){
 function openEdit(id){
   var u=loadU().find(function(x){return x.id===id;});if(!u)return;
   editId=id;
+  document.getElementById("modal-add").classList.remove("member-mode");
   document.querySelector("#modal-add .uniform-color-section").classList.remove("direct-color");
   document.querySelector("#modal-add .uniform-color-section").classList.add("edit-mode");
   document.querySelectorAll("#modal-add .uniform-color-field").forEach(function(field){field.classList.remove("custom-entry");});
@@ -2482,6 +2493,27 @@ function openEdit(id){
   updateDuplicateNumberWarning();
   document.getElementById("modal-add").classList.add("open");
 }
+function openAddForMember(id){
+  var member=memberById(id);
+  if(!member||!_uniformCloudReady||!_uniformMemberRosterReady){alert("団員名簿と在庫を読み込んでから操作してください。");return;}
+  openAdd();
+  document.getElementById("modal-add").classList.add("member-mode");
+  document.getElementById("add-title").textContent=member.name+"さんのユニフォームを登録";
+  document.getElementById("u-loan-state").value="lent";
+  document.getElementById("u-loan-state").dataset.previous="lent";
+  document.getElementById("u-member-id").value=member.id;
+  document.getElementById("u-player").value=member.name;
+  document.getElementById("u-member-choice").textContent=member.name;
+  document.getElementById("u-member-warning").textContent="";
+  updateUniformLoanStateFields(false);
+  document.getElementById("u-save-close-btn").textContent="確認して保存";
+}
+function openEditForMember(id){
+  if(!_uniformCloudReady||!_uniformMemberRosterReady){alert("在庫を読み込んでから操作してください。");return;}
+  openEdit(id);
+  document.getElementById("modal-add").classList.add("member-mode");
+  document.getElementById("u-save-close-btn").textContent="確認して保存";
+}
 function saveUni(closeAfter){
   if(!ensureUniformCloudReady())return;
   var num=document.getElementById("u-num").value.trim();
@@ -2496,12 +2528,19 @@ function saveUni(closeAfter){
   var data=loadU(),id=editId||("u"+Date.now());
   var duplicateItems=findDuplicateUniforms(num,colorName,id);
   var exist=data.find(function(x){return x.id===id;});
-  var expectedEntry=exist?JSON.parse(JSON.stringify(exist)):null;
+  // The UI may normalize legacy loans; the conflict check must compare the unmodified cloud entry.
+  var cloudExisting=editId?_uniformPersistedSnapshot.find(function(x){return x&&x.id===id;}):null;
+  var expectedEntry=cloudExisting?JSON.parse(JSON.stringify(cloudExisting)):null;
+  if(editId&&!expectedEntry){alert("最新の在庫を確認できません。開き直してから編集してください。");return;}
   var previousHolder=uniformHolderName(exist),previousPlannedMemberId=exist&&exist.plannedMemberId||"";
   var loanState=document.getElementById("u-loan-state").value,selectedName=document.getElementById("u-player").value.trim(),selectedMemberId=document.getElementById("u-member-id").value;
   var holderName=loanState==="lent"?selectedName:"",plannedMemberId=loanState==="planned"?selectedMemberId:loanState==="lent"?document.getElementById("u-planned-member-id").value:"",plannedMemberName=loanState==="planned"?selectedName:loanState==="lent"?document.getElementById("u-planned-member-name").value.trim():"";
   if(loanState!=="warehouse"&&(!selectedMemberId||!selectedName)){alert(loanState==="planned"?"貸出予定の団員を選択してください。":"現在の貸出先を団員名簿から選択してください。");return;}
   if(loanState==="lent"&&plannedMemberId&&String(plannedMemberId)===String(selectedMemberId)){alert("現在の貸出先と次の貸出予定者には、別の団員を選択してください。");return;}
+  if(document.getElementById("modal-add").classList.contains("member-mode")){
+    var stateLabel={warehouse:"倉庫保管",planned:"貸出予定",lent:"貸出中"}[loanState];
+    if(!confirm((editing?"次の内容に変更しますか？":"次の内容で登録しますか？")+"\n"+colorName+"　#"+num+"　サイズ "+document.getElementById("u-size").value+"\n"+stateLabel+(selectedName&&loanState!=="warehouse"?"："+selectedName+"さん":"")+(duplicateItems.length?"\n同じ色と背番号の登録が既にあります。":"")))return;
+  }
   var entry=Object.assign({},exist||{},{
     id:id,num:num,
     player:holderName,
