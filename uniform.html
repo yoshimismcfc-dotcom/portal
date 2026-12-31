@@ -11,17 +11,18 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <script src="common.js"></script>
-  <script type="module" src="member-uniform-check-ui.mjs?v=20261231-9"></script>
+  <script type="module" src="member-uniform-check-ui.mjs?v=20261231-10"></script>
   <style>
     .uniform-member-focus{margin:12px 0;padding:14px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface-lt);color:var(--ink)}
     .uniform-member-focus h2{font-size:1.1rem}
     .uniform-member-focus ul{list-style:none;padding:0;margin:6px 0}
-    .uniform-member-focus li{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line-2)}
+    .uniform-member-focus li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line-2)}
+    .uniform-member-focus li span{min-width:0;overflow-wrap:anywhere;line-height:1.5}
     .uniform-member-focus .btn{min-height:44px}
     .uniform-member-focus-actions{display:grid;gap:8px;margin-top:12px}
     .uniform-member-focus-actions .btn{width:100%;justify-content:center;white-space:normal;text-align:center}
     .uniform-member-focus li .btn{width:auto;flex-shrink:0;padding:7px 14px}
-    .uniform-inventory-link{display:flex;align-items:center;min-height:44px;margin-top:10px;color:var(--cyan);font-size:.82rem;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+    .uniform-inventory-link{width:100%;min-height:44px;justify-content:center;white-space:normal;text-align:center}
     #uniform-inventory-context[hidden]{display:none!important}
     body.uniform-member-page .smc-page-nav .smc-smart-back,
     body.uniform-inventory-from-member .smc-page-nav .smc-smart-back{display:none}
@@ -32,6 +33,9 @@
     #modal-add.member-mode #u-save-close-btn.ready{display:inline-flex;min-height:44px}
     #modal-add.member-mode .uniform-save-actions .btn{min-height:44px}
     #modal-add.member-mode .uniform-entry-row{grid-template-columns:1fr}
+    #modal-add.member-edit-mode #uniform-entry-step-title,
+    #modal-add.member-edit-mode #u-loan-state-group,
+    #modal-add.member-edit-mode #u-current-member-group{display:none!important}
     .uniform-member-focus [hidden]{display:none!important}
     #uniform-action-dialog{color:var(--ink);background:var(--surface-lt);border:1px solid var(--line-2);border-radius:16px;width:min(540px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:16px;box-sizing:border-box}
     #uniform-action-dialog::backdrop{background:rgba(0,0,0,.7)}
@@ -427,8 +431,8 @@
     <div class="uniform-member-focus-actions" id="uniform-member-actions">
       <button type="button" class="btn btn-outline" id="uniform-member-change" disabled>ユニフォームを貸す・変更</button>
       <button type="button" class="btn btn-outline" id="uniform-member-return" disabled>ユニフォームを返却</button>
+      <a id="uniform-member-inventory-link" class="btn btn-outline uniform-inventory-link" href="uniform.html">色別のユニフォーム管理へ</a>
     </div>
-    <a id="uniform-member-inventory-link" class="uniform-inventory-link" href="uniform.html">新しい服の登録は、色別のユニフォーム管理へ →</a>
     <p id="uniform-member-feedback" role="status"></p>
   </section>
   <div id="uniform-global">
@@ -556,7 +560,7 @@
         <input class="form-control" id="u-num" type="number" placeholder="例：10" style="text-align:center" oninput="updateDuplicateNumberWarning()">
         <div class="duplicate-number-warning" id="u-duplicate-warning" role="status" aria-live="polite"></div>
       </div>
-      <div class="form-group"><label class="form-label">貸出状況（必須）</label>
+      <div class="form-group" id="u-loan-state-group"><label class="form-label">貸出状況（必須）</label>
         <select class="form-control" id="u-loan-state" onchange="updateUniformLoanStateFields(true)"><option value="warehouse">🏠 倉庫保管</option><option value="planned">🗓 貸出予定</option><option value="lent">👕 貸出中</option></select>
         <div class="uniform-loan-state-note">状況を選ぶと、必要な団員入力欄が表示されます。</div>
       </div>
@@ -2417,7 +2421,7 @@ function colorCodeForName(name,fallback){
 
 function openAdd(){
   editId=null;
-  document.getElementById("modal-add").classList.remove("member-mode");
+  document.getElementById("modal-add").classList.remove("member-mode","member-edit-mode");
   document.querySelector("#modal-add .uniform-color-section").classList.remove("direct-color","edit-mode");
   document.querySelectorAll("#modal-add .uniform-color-field").forEach(function(field){field.classList.remove("custom-entry");});
   document.getElementById("add-title").textContent="ユニフォームを追加";
@@ -2444,7 +2448,7 @@ function openAdd(){
 function openEdit(id){
   var u=loadU().find(function(x){return x.id===id;});if(!u)return;
   editId=id;
-  document.getElementById("modal-add").classList.remove("member-mode");
+  document.getElementById("modal-add").classList.remove("member-mode","member-edit-mode");
   document.querySelector("#modal-add .uniform-color-section").classList.remove("direct-color");
   document.querySelector("#modal-add .uniform-color-section").classList.add("edit-mode");
   document.querySelectorAll("#modal-add .uniform-color-field").forEach(function(field){field.classList.remove("custom-entry");});
@@ -2482,7 +2486,13 @@ function openEdit(id){
 function openEditForMember(id){
   if(!_uniformCloudReady||!_uniformMemberRosterReady){alert("在庫を読み込んでから操作してください。");return;}
   openEdit(id);
+  var item=loadU().find(function(entry){return entry.id===id;});
+  if(!item)return;
   document.getElementById("modal-add").classList.add("member-mode");
+  if(document.getElementById("u-loan-state").value==="warehouse"||document.getElementById("u-member-id").value){
+    document.getElementById("modal-add").classList.add("member-edit-mode");
+  }
+  document.getElementById("add-title").textContent=uniformColorLabel(item)+"　#"+item.num+" を編集";
   document.getElementById("u-save-close-btn").classList.add("ready");
   document.getElementById("u-save-close-btn").textContent="確認して保存";
 }

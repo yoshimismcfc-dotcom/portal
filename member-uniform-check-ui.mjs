@@ -42,7 +42,7 @@ function renderMemberFocus() {
   $("uniform-member-status").textContent = "貸出中 " + holdings.length + "着" + (planned.length ? " ・ 貸出予定 " + planned.length + "着" : "");
   for (const item of assigned) {
     const row = element("li");
-    const label = [inventoryLabel(item), holdings.includes(item) ? item.whereaboutsUnconfirmed ? "所在要確認" : "貸出中" : "", planned.includes(item) ? "貸出予定" : ""].filter(Boolean).join(" ・ ");
+    const label = [inventoryLabel(item), item.whereaboutsUnconfirmed ? "所在要確認" : "", planned.includes(item) ? "貸出予定" : ""].filter(Boolean).join(" ・ ");
     row.append(element("span", label));
     if (item.id) {
       const edit = element("button", "編集");
