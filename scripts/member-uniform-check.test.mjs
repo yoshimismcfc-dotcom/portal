@@ -20,7 +20,7 @@ test("団員画面では貸出変更と返却を直接表示し、新しい服�
   assert.match(html, /id="uniform-member-actions">/);
   assert.match(html, /id="uniform-member-change"[^>]*>ユニフォームを貸す・変更/);
   assert.match(html, /id="uniform-member-return"[^>]*>ユニフォームを返却/);
-  assert.match(html, /id="uniform-member-inventory-link"[^>]*>新しい服の登録は、色別のユニフォーム管理へ/);
+  assert.match(html, /id="uniform-member-inventory-link" class="btn btn-outline uniform-inventory-link"[^>]*>色別のユニフォーム管理へ/);
   assert.doesNotMatch(html, /id="uniform-member-add"|id="uniform-member-actions-toggle"|id="uniform-member-plan"/);
   assert.match(ui, /returnButton\.onclick = \(\) => openAction\("return"\)/);
   assert.match(ui, /inventory\.filter\(item => item && !belongsToMember\(item, member, roster\)\)/);
@@ -40,6 +40,12 @@ test("色別管理画面で団員を引き継ぎ、新規登録後は元の団�
   assert.match(html, /function openAddForColor\([\s\S]*?prefillOriginMemberForAdd\(\)/);
   assert.match(html, /if\(originMember\)location\.href="uniform\.html\?member="/);
   assert.match(html, /function openEditForMember\(id\)/);
+  assert.match(html, /#modal-add\.member-edit-mode #u-loan-state-group,\s*#modal-add\.member-edit-mode #u-current-member-group\{display:none!important\}/);
+  assert.match(html, /#modal-add\.member-edit-mode #uniform-entry-step-title/);
+  assert.match(html, /function openEditForMember\(id\)[\s\S]*?classList\.add\("member-edit-mode"\)/);
+  assert.match(html, /classList\.remove\("member-mode","member-edit-mode"\)/);
+  assert.match(html, /\.uniform-member-focus li\{display:grid;grid-template-columns:minmax\(0,1fr\) auto/);
+  assert.doesNotMatch(ui, /holdings\.includes\(item\) \? item\.whereaboutsUnconfirmed \? "所在要確認" : "貸出中"/);
   assert.match(html, /#modal-add\.member-mode #u-save-close-btn\.ready\{display:inline-flex/);
   assert.match(html, /function openEditForMember\(id\)[\s\S]*?getElementById\("u-save-close-btn"\)\.classList\.add\("ready"\)/);
   assert.match(html, /var cloudExisting=editId\?_uniformPersistedSnapshot\.find/);
