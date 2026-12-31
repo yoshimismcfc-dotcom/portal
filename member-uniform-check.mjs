@@ -69,6 +69,20 @@ export function planMemberUniformCheck(inventory, member, roster, selectedIds, r
   return {current, changes};
 }
 
+export function planMemberUniformAction(inventory, member, roster, id, action) {
+  const targetId = String(id ?? "");
+  const matches = inventory.filter(item => item && String(item.id ?? "") === targetId);
+  if (!targetId || matches.length !== 1) throw new Error("ユニフォームを特定できません。在庫を確認してください。");
+  const item = matches[0];
+  const owned = belongsToMember(item, member, roster);
+  if (action === "return" && !owned) throw new Error("この団員が持っているユニフォームではありません。");
+  if (action === "claim" && (owned || item.whereaboutsUnconfirmed)) {
+    throw new Error(owned ? "すでにこの団員に貸し出しています。" : "所在を確認してから貸し出してください。");
+  }
+  if (action !== "claim" && action !== "return") throw new Error("操作を選び直してください。");
+  return {current:memberHoldings(inventory, member, roster), changes:[{item, kind:action}]};
+}
+
 export function applyMemberUniformCheck(inventory, member, roster, plan, timestamp) {
   const current = memberHoldings(inventory, member, roster);
   const expected = plan.current.map(inventoryEntrySignature).sort();

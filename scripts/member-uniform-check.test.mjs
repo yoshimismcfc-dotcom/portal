@@ -3,7 +3,7 @@ import {test} from "node:test";
 import {readFileSync} from "node:fs";
 import {
   applyMemberUniformCheck, confirmationStatus, holdingSignature, memberHoldings,
-  planMemberUniformCheck, availableForPlan
+  planMemberUniformCheck, planMemberUniformAction, availableForPlan
 } from "../member-uniform-check.mjs";
 
 const a = {id:"a", name:"団員 A", grade:"3年"};
@@ -14,23 +14,24 @@ const fixtures = () => [
   {id:"white", num:"9", size:"150", cname:"白", lentTo:b.name, memberId:b.id, plannedMemberId:a.id},
   {id:"blue", num:"8", cname:"青", player:"", plannedMemberId:b.id}
 ];
-test("団員画面は最初の変更ボタンを一つにまとめ、用途は開いてから選ぶ", () => {
+test("団員画面に三つの操作を直接表示し、重複した入口と貸出予約を置かない", () => {
   const html = readFileSync(new URL("../uniform.html", import.meta.url), "utf8");
   const ui = readFileSync(new URL("../member-uniform-check-ui.mjs", import.meta.url), "utf8");
-  assert.match(html, /id="uniform-member-actions-toggle"[^>]*aria-expanded="false"/);
-  assert.match(html, /id="uniform-member-actions" hidden/);
-  assert.match(html, /今持っている服を確認・変更/);
-  assert.match(html, /これから貸す服を予約/);
-  assert.doesNotMatch(ui, /element\("button", "貸出状況を変更"\)/);
-  assert.match(ui, /actions\.hidden = !actions\.hidden/);
+  assert.match(html, /id="uniform-member-actions">/);
+  assert.match(html, /id="uniform-member-change"[^>]*>ユニフォームを貸す・変更/);
+  assert.match(html, /id="uniform-member-return"[^>]*>ユニフォームを返却/);
+  assert.doesNotMatch(html, /id="uniform-member-actions-toggle"|id="uniform-member-plan"/);
+  assert.match(ui, /returnButton\.onclick = \(\) => openAction\("return"\)/);
+  assert.match(ui, /inventory\.filter\(item => item && !belongsToMember\(item, member, roster\)\)/);
+  assert.match(html, /body\.uniform-member-page \.smc-page-nav \.smc-smart-back\{display:none\}/);
 });
 test("名簿から新規登録・個別編集・貸出変更ができ、戻る形式を統一する", () => {
   const html = readFileSync(new URL("../uniform.html", import.meta.url), "utf8");
   const members = readFileSync(new URL("../members.html", import.meta.url), "utf8");
   const ui = readFileSync(new URL("../member-uniform-check-ui.mjs", import.meta.url), "utf8");
-  assert.match(members, /ユニフォーム管理 ・ /);
+  assert.match(members, /ユニフォーム管理<\/span>/);
   assert.match(html, /id="uniform-member-add"[^>]*>＋ 新しいユニフォームを登録/);
-  assert.match(html, /id="uniform-member-edit-actions"/);
+  assert.doesNotMatch(members, /id="uniform-check-filter"/);
   assert.match(ui, /addButton\.onclick = \(\) => \{/);
   assert.match(ui, /openEditForMember\(item\.id\)/);
   assert.match(html, /function openAddForMember\(id\)[\s\S]*?document\.getElementById\("u-member-id"\)\.value=member\.id/);
@@ -43,6 +44,25 @@ test("名簿から新規登録・個別編集・貸出変更ができ、戻る�
   assert.doesNotMatch(html, /id="uniform-member-back"/);
   assert.match(ui, /\$\("uniform-page-back"\)\.href = "members\.html\?member="/);
   assert.match(html, /body\.uniform-member-page #uniform-global\{display:none\}/);
+});
+test("貸出先変更は他の団員から選べ、返却は選んだ一着だけ倉庫へ戻す", () => {
+  const items = fixtures();
+  const transfer = planMemberUniformAction(items, a, roster, "white", "claim");
+  assert.deepEqual(transfer.changes.map(({item,kind}) => [item.id,kind]), [["white","claim"]]);
+  const moved = applyMemberUniformCheck(items, a, roster, transfer, "2026-12-31T02:00:00.000Z");
+  assert.equal(moved.items[0].memberId, a.id);
+  assert.equal(moved.items[1].memberId, a.id);
+  assert.equal(moved.items[1].plannedMemberId, undefined);
+  assert.equal(moved.history.length, 1);
+  const returned = applyMemberUniformCheck(moved.items, a, roster,
+    planMemberUniformAction(moved.items, a, roster, "red", "return"), "2026-12-31T02:05:00.000Z");
+  assert.equal(returned.items[0].storageLocation, "warehouse");
+  assert.equal(returned.items[0].memberId, undefined);
+  assert.equal(returned.items[1].memberId, a.id);
+  assert.equal(returned.history[0].type, "返却");
+  assert.throws(() => planMemberUniformAction(items, a, roster, "white", "return"), /持っている/);
+  assert.throws(() => planMemberUniformAction([...items, {...items[1]}], a, roster, "white", "claim"), /特定/);
+  assert.equal(applyMemberUniformCheck([{...items[0]}, {...items[1],memberId:"c"},items[2]],a,roster,transfer,"now"), undefined);
 });
 test("貸出予定の候補は一意な倉庫在庫に限定する", () => {
   const items = fixtures().concat([
