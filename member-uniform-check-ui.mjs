@@ -16,6 +16,8 @@ const missing = $("uniform-check-missing");
 const memberId = new URLSearchParams(location.search).get("member");
 const focusPanel = $("uniform-member-focus");
 const changeButton = $("uniform-member-change");
+const actionsToggle = $("uniform-member-actions-toggle");
+const actions = $("uniform-member-actions");
 const planButton = $("uniform-member-plan");
 const planPicker = $("uniform-member-plan-picker");
 const planSearch = $("uniform-member-plan-search");
@@ -109,6 +111,7 @@ function renderMemberFocus() {
   const list = $("uniform-member-items");
   changeButton.disabled = !ready || !record;
   planButton.disabled = !ready || !record;
+  actionsToggle.disabled = !ready || !record;
   $("uniform-member-back").href = "members.html?member=" + encodeURIComponent(memberId);
   $("uniform-member-title").textContent = record ? record.name + "さんのユニフォーム" : "団員のユニフォーム";
   list.replaceChildren();
@@ -120,24 +123,27 @@ function renderMemberFocus() {
   const holdings = memberHoldings(_uniformPersistedSnapshot, record, _memberRecords);
   const planned = _uniformPersistedSnapshot.filter(item => String(item.plannedMemberId || "") === memberId);
   const check = confirmationStatus(holdings, record.uniformCheck);
-  message.textContent = {unconfirmed:"未確認", confirmed:"確認済み", review:"要確認"}[check];
+  message.textContent = "貸出の確認：" + {unconfirmed:"未確認", confirmed:"確認済み", review:"要確認"}[check];
   for (const item of new Set([...holdings, ...planned])) {
     const row = element("li");
     const labels = [];
     if (holdings.includes(item)) labels.push(item.whereaboutsUnconfirmed ? "所在要確認" : "貸出中");
     if (planned.includes(item)) labels.push("貸出予定");
     row.append(element("span", inventoryLabel(item) + " ・ " + labels.join("・")));
-    if (item.id) {
-      const button = element("button", "貸出状況を変更");
-      button.type = "button";
-      button.className = "btn btn-outline";
-      button.setAttribute("aria-label", inventoryLabel(item) + "の貸出状況を変更");
-      button.onclick = () => openUniformStatus(item.id);
-      row.append(button);
-    }
     list.append(row);
   }
   if (!list.children.length) list.append(element("li", "貸出中・貸出予定の登録はありません。"));
+  const plannedActions = $("uniform-member-planned-actions");
+  plannedActions.replaceChildren();
+  $("uniform-member-planned-heading").hidden = !planned.length;
+  for (const item of planned) {
+    if (!item.id) continue;
+    const button = element("button", inventoryLabel(item) + "の予定を変更・解除");
+    button.type = "button";
+    button.className = "btn btn-outline";
+    button.onclick = () => openUniformStatus(item.id);
+    plannedActions.append(button);
+  }
   if (!planPicker.hidden) renderPlanCatalog();
 }
 
@@ -310,6 +316,15 @@ async function save() {
 }
 
 changeButton.onclick = open;
+actionsToggle.onclick = () => {
+  if (actionsToggle.disabled) return;
+  actions.hidden = !actions.hidden;
+  actionsToggle.setAttribute("aria-expanded", String(!actions.hidden));
+  if (actions.hidden) {
+    planPicker.hidden = true;
+    planButton.setAttribute("aria-expanded", "false");
+  } else changeButton.focus();
+};
 planButton.onclick = () => {
   if (planButton.disabled) return;
   planPicker.hidden = !planPicker.hidden;
