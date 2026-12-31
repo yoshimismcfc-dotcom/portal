@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
+import {readFileSync} from "node:fs";
 import {
   applyMemberUniformCheck, confirmationStatus, holdingSignature, memberHoldings,
   planMemberUniformCheck, availableForPlan
@@ -13,6 +14,16 @@ const fixtures = () => [
   {id:"white", num:"9", size:"150", cname:"白", lentTo:b.name, memberId:b.id, plannedMemberId:a.id},
   {id:"blue", num:"8", cname:"青", player:"", plannedMemberId:b.id}
 ];
+test("団員画面は最初の変更ボタンを一つにまとめ、用途は開いてから選ぶ", () => {
+  const html = readFileSync(new URL("../uniform.html", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../member-uniform-check-ui.mjs", import.meta.url), "utf8");
+  assert.match(html, /id="uniform-member-actions-toggle"[^>]*aria-expanded="false"/);
+  assert.match(html, /id="uniform-member-actions" hidden/);
+  assert.match(html, /今持っている服を確認・変更/);
+  assert.match(html, /これから貸す服を予約/);
+  assert.doesNotMatch(ui, /element\("button", "貸出状況を変更"\)/);
+  assert.match(ui, /actions\.hidden = !actions\.hidden/);
+});
 test("貸出予定の候補は一意な倉庫在庫に限定する", () => {
   const items = fixtures().concat([
     {id:"free", num:"11", cname:"白", player:""},
