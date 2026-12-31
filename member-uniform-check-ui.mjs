@@ -6,7 +6,6 @@ import {
 const $ = id => document.getElementById(id);
 const memberId = new URLSearchParams(location.search).get("member");
 const focusPanel = $("uniform-member-focus");
-const addButton = $("uniform-member-add");
 const lendButton = $("uniform-member-change");
 const returnButton = $("uniform-member-return");
 const dialog = $("uniform-action-dialog");
@@ -27,7 +26,7 @@ function renderMemberFocus() {
   focusPanel.hidden = false;
   const record = memberById(memberId);
   const ready = _uniformCloudReady && _uniformMemberRosterReady;
-  addButton.disabled = lendButton.disabled = !ready || !record;
+  lendButton.disabled = !ready || !record;
   $("uniform-member-title").textContent = record ? record.name + "さんのユニフォーム" : "団員のユニフォーム";
   const items = $("uniform-member-items");
   items.replaceChildren();
@@ -199,7 +198,6 @@ async function saveAction() {
   }
 }
 
-addButton.onclick = () => { if (!addButton.disabled) openAddForMember(memberId); };
 lendButton.onclick = () => openAction("claim");
 returnButton.onclick = () => openAction("return");
 search.addEventListener("input", renderCandidates);
@@ -220,9 +218,18 @@ if (memberId) {
   document.body.classList.add("uniform-member-page");
   $("uniform-page-back").href = "members.html?member=" + encodeURIComponent(memberId);
   $("uniform-page-back").textContent = "← 団員名簿に戻る";
+  $("uniform-member-inventory-link").href = "uniform.html?from-member=" + encodeURIComponent(memberId);
   window.renderUniformMemberFocus = renderMemberFocus;
   onFirebaseReady(db => {
     db.ref(".info/connected").on("value", snapshot => { uniformOnline = snapshot.val() === true; });
   });
   renderMemberFocus();
+} else {
+  const fromMember = new URLSearchParams(location.search).get("from-member");
+  if (fromMember) {
+    document.body.classList.add("uniform-inventory-from-member");
+    $("uniform-inventory-context").hidden = false;
+    $("uniform-page-back").href = "uniform.html?member=" + encodeURIComponent(fromMember);
+    $("uniform-page-back").textContent = "← 団員のユニフォームに戻る";
+  }
 }
