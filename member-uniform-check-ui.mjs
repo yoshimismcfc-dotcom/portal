@@ -1,107 +1,25 @@
 import {
-  applyMemberUniformCheck, confirmationStatus, holdingSignature, inventoryLabel,
-  memberHoldings, planMemberUniformCheck, uniformHolder, availableForPlan
-} from "./member-uniform-check.mjs?v=20261231-4";
+  belongsToMember, inventoryLabel, memberHoldings, planMemberUniformAction,
+  applyMemberUniformCheck, uniformHolder
+} from "./member-uniform-check.mjs?v=20261231-8";
 
 const $ = id => document.getElementById(id);
-const dialog = $("uniform-check-dialog");
-const form = $("uniform-check-form");
-const summary = $("uniform-check-summary");
-const fields = $("uniform-check-fields");
-const status = $("uniform-check-status");
-const actionButtons = $("uniform-check-actions");
-const search = $("uniform-check-search");
-const unlisted = $("uniform-check-unlisted");
-const missing = $("uniform-check-missing");
 const memberId = new URLSearchParams(location.search).get("member");
 const focusPanel = $("uniform-member-focus");
-const changeButton = $("uniform-member-change");
 const addButton = $("uniform-member-add");
-const actionsToggle = $("uniform-member-actions-toggle");
-const actions = $("uniform-member-actions");
-const planButton = $("uniform-member-plan");
-const planPicker = $("uniform-member-plan-picker");
-const planSearch = $("uniform-member-plan-search");
-const planList = $("uniform-member-plan-list");
-const planStatus = $("uniform-member-plan-status");
-const selected = new Set();
-const returned = new Set();
-let member, inventory, roster, previousCheck, proposal, saving = false, uniformOnline = false;
+const lendButton = $("uniform-member-change");
+const returnButton = $("uniform-member-return");
+const dialog = $("uniform-action-dialog");
+const search = $("uniform-action-search");
+const list = $("uniform-action-list");
+const preview = $("uniform-action-preview");
+const status = $("uniform-action-status");
+let member, roster, inventory, action, proposal, saving = false, uniformOnline = false;
 
 function element(tag, value) {
-  const el = document.createElement(tag);
-  if (value !== undefined) el.textContent = value;
-  return el;
-}
-
-function listInto(target, lines, empty) {
-  const list = element("ul");
-  for (const line of lines) list.append(element("li", line));
-  target.replaceChildren(lines.length ? list : element("p", empty));
-}
-
-const current = () => memberHoldings(inventory, member, roster);
-const nameFor = (id, fallback) => roster[id]?.name || fallback || "氏名未設定";
-const norm = value => value.normalize("NFKC").toLowerCase();
-const itemId = item => String(item.id ?? "");
-const describe = item => [
-  inventoryLabel(item),
-  item.whereaboutsUnconfirmed ? "所在要確認" : uniformHolder(item) ? "貸出中 " + nameFor(item.memberId, uniformHolder(item)) : "倉庫保管",
-  item.plannedMemberId ? "貸出予定 " + nameFor(item.plannedMemberId, item.plannedMemberName) : ""
-].filter(Boolean).join(" ・ ");
-
-function checkLabel(text, checked, onChange) {
-  const label = element("label");
-  const input = element("input");
-  input.type = "checkbox";
-  input.checked = checked;
-  input.addEventListener("change", () => onChange(input.checked));
-  label.append(input, element("span", text));
-  return label;
-}
-
-function renderMissing() {
-  const omitted = current().filter(item => !selected.has(itemId(item)));
-  missing.hidden = !omitted.length;
-  missing.replaceChildren(element("legend", "手元にないユニフォーム"));
-  if (!omitted.length) return;
-  missing.append(element("p", "団の倉庫へ返却したものにだけチェックしてください。"));
-  for (const item of omitted) {
-    const id = itemId(item);
-    missing.append(checkLabel(inventoryLabel(item) + "　倉庫へ返却済み", returned.has(id), checked => {
-      if (checked) returned.add(id);
-      else returned.delete(id);
-    }));
-  }
-}
-
-function renderSelected() {
-  listInto($("uniform-check-selection"), inventory.filter(item => selected.has(itemId(item))).map(inventoryLabel), "選択なし");
-  renderMissing();
-}
-
-function renderCatalog() {
-  const target = $("uniform-check-inventory");
-  const terms = norm(search.value).split(/\s+/).filter(Boolean);
-  const matched = inventory.filter(item => terms.every(term => norm(describe(item)).includes(term)));
-  const visualCounts = new Map();
-  for (const item of inventory) {
-    const label = norm(inventoryLabel(item));
-    visualCounts.set(label, (visualCounts.get(label) || 0) + 1);
-  }
-  target.replaceChildren();
-  if (!matched.length) target.append(element("p", "一致する在庫がありません。"));
-  for (const item of matched) {
-    const id = itemId(item);
-    const ambiguous = visualCounts.get(norm(inventoryLabel(item))) > 1;
-    const label = checkLabel(describe(item) + (ambiguous ? " ・ 同じ表記の在庫あり" : ""), selected.has(id), checked => {
-      if (checked) { selected.add(id); returned.delete(id); }
-      else selected.delete(id);
-      renderSelected();
-    });
-    label.firstChild.disabled = !id || (ambiguous && !current().includes(item));
-    target.append(label);
-  }
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  return node;
 }
 
 function renderMemberFocus() {
@@ -109,260 +27,194 @@ function renderMemberFocus() {
   focusPanel.hidden = false;
   const record = memberById(memberId);
   const ready = _uniformCloudReady && _uniformMemberRosterReady;
-  const list = $("uniform-member-items");
-  changeButton.disabled = !ready || !record;
-  addButton.disabled = !ready || !record;
-  planButton.disabled = !ready || !record;
-  actionsToggle.disabled = !ready || !record;
+  addButton.disabled = lendButton.disabled = !ready || !record;
   $("uniform-member-title").textContent = record ? record.name + "さんのユニフォーム" : "団員のユニフォーム";
-  list.replaceChildren();
-  const message = $("uniform-member-status");
+  const items = $("uniform-member-items");
+  items.replaceChildren();
   if (!ready || !record) {
-    message.textContent = ready ? "団員が見つかりません。団員名簿から選び直してください。" : "貸出状況を確認しています…";
+    returnButton.disabled = true;
+    $("uniform-member-status").textContent = ready ? "団員が見つかりません。名簿から選び直してください。" : "貸出状況を確認しています…";
     return;
   }
   const holdings = memberHoldings(_uniformPersistedSnapshot, record, _memberRecords);
-  const planned = _uniformPersistedSnapshot.filter(item => String(item.plannedMemberId || "") === memberId);
+  const planned = _uniformPersistedSnapshot.filter(item => item && String(item.plannedMemberId || "") === memberId);
   const assigned = [...new Set([...holdings, ...planned])];
-  const check = confirmationStatus(holdings, record.uniformCheck);
-  message.textContent = "貸出の確認：" + {unconfirmed:"未確認", confirmed:"確認済み", review:"要確認"}[check];
+  returnButton.disabled = !holdings.length;
+  $("uniform-member-status").textContent = "貸出中 " + holdings.length + "着" + (planned.length ? " ・ 貸出予定 " + planned.length + "着" : "");
   for (const item of assigned) {
     const row = element("li");
-    const labels = [];
-    if (holdings.includes(item)) labels.push(item.whereaboutsUnconfirmed ? "所在要確認" : "貸出中");
-    if (planned.includes(item)) labels.push("貸出予定");
-    row.append(element("span", inventoryLabel(item) + " ・ " + labels.join("・")));
-    list.append(row);
+    const label = [inventoryLabel(item), holdings.includes(item) ? item.whereaboutsUnconfirmed ? "所在要確認" : "貸出中" : "", planned.includes(item) ? "貸出予定" : ""].filter(Boolean).join(" ・ ");
+    row.append(element("span", label));
+    if (item.id) {
+      const edit = element("button", "編集");
+      edit.type = "button";
+      edit.className = "btn btn-outline";
+      edit.setAttribute("aria-label", inventoryLabel(item) + "を編集");
+      edit.onclick = () => openEditForMember(item.id);
+      row.append(edit);
+    }
+    items.append(row);
   }
-  if (!list.children.length) list.append(element("li", "貸出中・貸出予定の登録はありません。"));
-  const editActions = $("uniform-member-edit-actions");
-  editActions.replaceChildren();
-  $("uniform-member-edit-heading").hidden = !assigned.length;
-  for (const item of assigned) {
-    if (!item.id) continue;
-    const button = element("button", inventoryLabel(item) + "を編集");
+  if (!assigned.length) items.append(element("li", "貸出中・貸出予定のユニフォームはありません。"));
+}
+
+function describe(item) {
+  const holder = uniformHolder(item);
+  return inventoryLabel(item) + " ・ " + (holder ? "現在：" + holder + "さん" : "倉庫保管") +
+    (item.plannedMemberId ? " ・ 貸出予定あり" : "");
+}
+
+function renderCandidates() {
+  list.replaceChildren();
+  const terms = search.value.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
+  if (action === "claim" && !terms.length) {
+    list.append(element("p", "色や背番号を入力すると、倉庫保管・他の団員に貸出中の両方から探せます。"));
+    return;
+  }
+  const source = action === "return" ? memberHoldings(inventory, member, roster)
+    : inventory.filter(item => item && !belongsToMember(item, member, roster));
+  const matched = source.filter(item => terms.every(term => describe(item).normalize("NFKC").toLowerCase().includes(term)));
+  const ids = new Map(), names = new Map();
+  for (const item of inventory) if (item?.id != null) ids.set(String(item.id), (ids.get(String(item.id)) || 0) + 1);
+  for (const item of matched) {
+    const key = describe(item);
+    names.set(key, (names.get(key) || 0) + 1);
+  }
+  for (const item of matched.slice(0, 40)) {
+    const label = describe(item);
+    const button = element("button", label);
     button.type = "button";
     button.className = "btn btn-outline";
-    button.onclick = () => openEditForMember(item.id);
-    editActions.append(button);
+    button.disabled = !item.id || ids.get(String(item.id)) !== 1 || names.get(label) > 1 ||
+      (action === "claim" && item.whereaboutsUnconfirmed);
+    if (button.disabled) button.textContent += " ・ 在庫一覧で現物を確認してください";
+    else button.onclick = () => choose(item);
+    list.append(button);
   }
-  if (!planPicker.hidden) renderPlanCatalog();
+  if (!matched.length) list.append(element("p", action === "return" ? "返却できるユニフォームはありません。" : "一致するユニフォームはありません。"));
+  if (matched.length > 40) list.append(element("p", "候補が多いため、色やサイズを追加して絞り込んでください。"));
+  if (matched.some(item => !item.id || ids.get(String(item.id)) !== 1 || names.get(describe(item)) > 1 || item.whereaboutsUnconfirmed)) {
+    const link = element("a", "在庫一覧で確認する");
+    link.href = "uniform.html";
+    list.append(link);
+  }
 }
 
-function renderPlanCatalog() {
-  const terms = norm(planSearch.value).split(/\s+/).filter(Boolean);
-  const available = availableForPlan(_uniformPersistedSnapshot)
-    .filter(item => terms.every(term => norm(inventoryLabel(item)).includes(term)));
-  planList.replaceChildren();
-  for (const item of available) {
-    const row = element("li");
-    const button = element("button", inventoryLabel(item) + " ・ 倉庫保管");
-    button.type = "button";
-    button.className = "btn btn-outline";
-    button.onclick = async () => {
-      const record = memberById(memberId);
-      if (!record || !_uniformCloudReady || !uniformOnline) {
-        planStatus.textContent = "クラウドに接続してからもう一度お試しください。"; return;
-      }
-      if (!confirm(inventoryLabel(item) + "を" + record.name + "さんの貸出予定にしますか？\n現物は倉庫保管のままです。")) return;
-      planButton.disabled = true;
-      planStatus.textContent = "クラウドに保存中…";
-      try {
-        const result = await atomicUniformOperations([{
-          type:"plan", id:item.id, memberId:memberId, memberName:record.name,
-          date:new Date().toISOString(), source:"member_roster", expectedPlannedMemberId:"", requireWarehouse:true
-        }], "uniform_plan");
-        if (result?.ok) {
-          planPicker.hidden = true;
-          planButton.setAttribute("aria-expanded", "false");
-          renderMemberFocus();
-          $("uniform-member-feedback").textContent = "貸出予定を保存しました。";
-        } else planStatus.textContent = "保存できませんでした。最新の状況を確認してください。";
-      } finally { planButton.disabled = false; }
-    };
-    row.append(button);planList.append(row);
-  }
-  if (!planList.children.length) planList.append(element("li", "選べる倉庫保管のユニフォームがありません。"));
-}
-
-function open() {
-  if (dialog.open) return;
-  roster = _memberRecords;
-  const record = memberById(memberId);
-  if (!record?.name || !_uniformCloudReady || !_uniformMemberRosterReady) return;
-  member = record;
-  previousCheck = record.uniformCheck;
-  inventory = _uniformPersistedSnapshot;
-  proposal = null;
-  form.reset();
-  search.value = "";
-  unlisted.value = record.uniformCheck?.unlistedItem === "未特定" ? "" : record.uniformCheck?.unlistedItem || "";
-  $("uniform-check-unlisted-toggle").checked = Boolean(record.uniformCheck?.unlistedItem);
-  unlisted.hidden = !$("uniform-check-unlisted-toggle").checked;
-  selected.clear();
-  returned.clear();
-  current().filter(item => !item.whereaboutsUnconfirmed).forEach(item => selected.add(itemId(item)));
-  $("uniform-check-title").textContent = member.name + "さんのユニフォーム";
-  const scheduled = inventory.filter(item => String(item.plannedMemberId || "") === memberId);
-  listInto($("uniform-check-current"), [
-    ...current().map(describe),
-    ...scheduled.map(item => inventoryLabel(item) + " ・ 貸出予定")
-  ], "貸出の登録はありません。");
-  $("uniform-check-last").textContent = previousCheck?.at
-    ? "前回の確認 " + new Date(previousCheck.at).toLocaleString("ja-JP", {timeZone:"Asia/Tokyo"}) : "";
-  status.textContent = "";
-  fields.hidden = summary.hidden = true;
-  actionButtons.hidden = false;
-  $("uniform-check-start").hidden = false;
-  dialog.showModal();
-}
-
-function preview(mode) {
-  if (mode === "same") {
-    selected.clear();
-    returned.clear();
-    current().filter(item => !item.whereaboutsUnconfirmed).forEach(item => selected.add(itemId(item)));
-  }
-  if (mode === "none") selected.clear();
+function choose(item) {
   try {
-    proposal = planMemberUniformCheck(inventory, member, roster, selected, returned);
+    proposal = planMemberUniformAction(inventory, member, roster, item.id, action);
   } catch (error) {
     status.textContent = error.message;
     return;
   }
-  const lines = proposal.changes.map(({item, kind}) => {
-    const before = uniformHolder(item) ? nameFor(item.memberId, uniformHolder(item)) + "さん" : "倉庫保管";
-    const after = {claim:member.name + "さん", return:"倉庫保管", review:"所在要確認"}[kind];
-    const plan = !item.plannedMemberId ? "" : kind === "claim" && String(item.plannedMemberId) === member.id
-      ? "（本人への貸出予定を実施済みにします）" : "（貸出予定は " + nameFor(item.plannedMemberId, item.plannedMemberName) + "さんのまま）";
-    return inventoryLabel(item) + "　" + before + " → " + after + plan;
-  });
-  if ($("uniform-check-unlisted-toggle").checked) lines.push("在庫一覧で特定できないユニフォームを要確認として記録します。");
-  listInto($("uniform-check-confirmed-selection"), inventory.filter(item => selected.has(itemId(item))).map(inventoryLabel), "手元にあるユニフォームなし");
-  listInto($("uniform-check-preview"), lines, "貸出状況は変えず、確認日時を記録します。");
-  fields.hidden = actionButtons.hidden = $("uniform-check-start").hidden = true;
-  summary.hidden = false;
+  const before = uniformHolder(item) ? uniformHolder(item) + "さん" : "倉庫保管";
+  const after = action === "return" ? "倉庫保管" : member.name + "さん";
+  $("uniform-action-summary").textContent = inventoryLabel(item) + "\n" + before + " → " + after +
+    (item.plannedMemberId && String(item.plannedMemberId) !== member.id ? "\n登録済みの貸出予定は残ります。" : "");
+  $("uniform-action-search-wrap").hidden = list.hidden = true;
+  preview.hidden = false;
   status.textContent = "";
-  $("uniform-check-save").focus();
+  $("uniform-action-save").focus();
 }
 
-async function save() {
+function openAction(kind) {
+  if (dialog.open || !_uniformCloudReady || !_uniformMemberRosterReady) return;
+  const record = memberById(memberId);
+  if (!record) return;
+  action = kind;
+  member = record;
+  roster = _memberRecords;
+  inventory = _uniformPersistedSnapshot;
+  proposal = null;
+  search.value = "";
+  status.textContent = "";
+  preview.hidden = list.hidden = false;
+  $("uniform-action-search-wrap").hidden = kind === "return";
+  $("uniform-action-title").textContent = kind === "return" ? "ユニフォームを返却" : "ユニフォームを貸す・変更";
+  $("uniform-action-hint").textContent = kind === "return" ? "倉庫へ返したユニフォームを選んでください。" :
+    member.name + "さんへ渡すユニフォームを選んでください。別の団員が持っているものも選べます。";
+  renderCandidates();
+  dialog.showModal();
+  if (kind === "claim") search.focus();
+}
+
+async function saveAction() {
   if (!proposal || saving || !_uniformCloudReady || !FIREBASE_DB) return;
   if (!uniformOnline) {
-    status.textContent = "クラウドに接続できません。通信が戻ってからもう一度お試しください。";
+    status.textContent = "クラウドに接続できません。通信が戻ってから保存してください。";
     return;
   }
   saving = true;
-  for (const button of dialog.querySelectorAll("button")) button.disabled = true;
+  dialog.querySelectorAll("button").forEach(button => { button.disabled = true; });
   status.textContent = "クラウドに保存中…";
-  const timestamp = new Date().toISOString();
-  const db = FIREBASE_DB;
-  const ref = db.ref("uniform");
-  let inventorySaved = false;
-  let conflict = false;
+  let inventorySaved = false, conflict = false, historySaved = true;
   try {
-    const latest = (await ref.once("value")).val() || [];
-    if (!Array.isArray(latest)) throw new Error("在庫データを確認できません。");
-    const initial = applyMemberUniformCheck(latest, member, roster, proposal, timestamp);
-    if (!initial) { conflict = true; throw new Error("別の端末から貸出状況が更新されました。開き直して確認してください。"); }
-    let confirmedItems = latest;
-    let historySaved = true;
-    if (proposal.changes.length) {
-      await db.ref("uniform_backups").push().set({
-        createdAt:timestamp, reason:"member_uniform_check", schemaVersion:2,
-        itemCount:latest.filter(Boolean).length, items:latest
-      });
-      let applied;
-      const result = await ref.transaction(value => {
-        if (!Array.isArray(value)) return;
-        applied = applyMemberUniformCheck(value, member, roster, proposal, timestamp);
-        return applied?.items;
-      }, undefined, false);
-      if (!result.committed) { conflict = true; throw new Error("保存中に貸出状況が変わりました。開き直して確認してください。"); }
-      inventorySaved = true;
-      confirmedItems = result.snapshot.val();
-      const historyRef = db.ref("uniform_hist");
-      try {
-        await historyRef.once("value");
-        const history = await historyRef.transaction(value => {
-          const entries = Array.isArray(value) ? value.slice() : [];
-          const ids = new Set(entries.filter(Boolean).map(row => row.operationId));
-          return entries.concat(applied.history.filter(row => !ids.has(row.operationId)));
-        }, undefined, false);
-        historySaved = history.committed;
-      } catch { historySaved = false; }
+    const db = FIREBASE_DB;
+    const ref = db.ref("uniform");
+    const latest = (await ref.once("value")).val();
+    if (!Array.isArray(latest)) throw new Error("在庫を確認できませんでした。");
+    const timestamp = new Date().toISOString();
+    if (!applyMemberUniformCheck(latest, member, roster, proposal, timestamp)) {
+      conflict = true;
+      throw new Error("別の端末で変更されました。閉じて最新の状態から選び直してください。");
     }
-
-    const recordRef = db.ref("members_v2/" + member.id);
-    await recordRef.once("value");
-    const confirmation = {
-      at:timestamp, signature:holdingSignature(memberHoldings(confirmedItems, member, roster)),
-      unlistedItem:$("uniform-check-unlisted-toggle").checked ? unlisted.value.trim() || "未特定" : ""
-    };
-    const result = await recordRef.transaction(record => {
-      if (!record?.name || (record.uniformCheck?.at || "") !== (previousCheck?.at || "")) return;
-      return {...record, uniformCheck:confirmation};
+    await db.ref("uniform_backups").push().set({
+      createdAt:timestamp, reason:action === "return" ? "member_uniform_return" : "member_uniform_transfer",
+      schemaVersion:2, itemCount:latest.filter(Boolean).length, items:latest
+    });
+    let applied;
+    const result = await ref.transaction(value => {
+      if (!Array.isArray(value)) return;
+      applied = applyMemberUniformCheck(value, member, roster, proposal, timestamp);
+      return applied?.items;
     }, undefined, false);
-    if (!result.committed) { conflict = true; throw new Error("確認状況が変わりました。開き直して確認してください。"); }
-    status.textContent = historySaved ? "確認内容を保存しました。" : "確認内容と貸出先を保存しました。貸出履歴への記録はできませんでした。";
-    summary.hidden = true;
+    if (!result.committed) {
+      conflict = true;
+      throw new Error("保存中に貸出状況が変わりました。閉じて選び直してください。");
+    }
+    inventorySaved = true;
+    _uniformPersistedSnapshot = result.snapshot.val();
+    _unifData = _uniformPersistedSnapshot;
+    try {
+      const historyRef = db.ref("uniform_hist");
+      await historyRef.once("value");
+      const history = await historyRef.transaction(value => {
+        const entries = Array.isArray(value) ? value.slice() : [];
+        const ids = new Set(entries.filter(Boolean).map(row => row.operationId));
+        return entries.concat(applied.history.filter(row => !ids.has(row.operationId)));
+      }, undefined, false);
+      historySaved = history.committed;
+    } catch { historySaved = false; }
+    dialog.close();
+    renderMemberFocus();
+    $("uniform-member-feedback").textContent = (action === "return" ? "倉庫への返却を保存しました。" : "貸出先を保存しました。") +
+      (historySaved ? "" : " 貸出履歴には記録できませんでした。");
   } catch (error) {
-    status.textContent = inventorySaved ? "貸出状況は更新されました。確認日時を保存できなかったため、開き直して確認してください。"
-      : conflict ? error.message : "確認内容を保存できませんでした。通信と編集権限を確認してください。";
-    if (inventorySaved || conflict) summary.hidden = true;
+    status.textContent = inventorySaved ? "貸出状況は保存されましたが、履歴を確認できませんでした。" :
+      conflict ? error.message : "保存できませんでした。通信状況を確認してください。";
+    if (conflict) preview.hidden = true;
   } finally {
     saving = false;
-    for (const button of dialog.querySelectorAll("button")) button.disabled = false;
-    if (summary.hidden) $("uniform-check-close").focus();
+    dialog.querySelectorAll("button").forEach(button => { button.disabled = false; });
   }
 }
 
-changeButton.onclick = open;
-addButton.onclick = () => {
-  if (addButton.disabled) return;
-  openAddForMember(memberId);
+addButton.onclick = () => { if (!addButton.disabled) openAddForMember(memberId); };
+lendButton.onclick = () => openAction("claim");
+returnButton.onclick = () => openAction("return");
+search.addEventListener("input", renderCandidates);
+$("uniform-action-back").onclick = () => {
+  proposal = null;
+  preview.hidden = true;
+  list.hidden = false;
+  $("uniform-action-search-wrap").hidden = action === "return";
+  status.textContent = "";
+  renderCandidates();
 };
-actionsToggle.onclick = () => {
-  if (actionsToggle.disabled) return;
-  actions.hidden = !actions.hidden;
-  actionsToggle.setAttribute("aria-expanded", String(!actions.hidden));
-  if (actions.hidden) {
-    planPicker.hidden = true;
-    planButton.setAttribute("aria-expanded", "false");
-  } else changeButton.focus();
-};
-planButton.onclick = () => {
-  if (planButton.disabled) return;
-  planPicker.hidden = !planPicker.hidden;
-  planButton.setAttribute("aria-expanded", String(!planPicker.hidden));
-  if (!planPicker.hidden) { planSearch.value = ""; planStatus.textContent = ""; $("uniform-member-feedback").textContent = ""; renderPlanCatalog(); planSearch.focus(); }
-};
-planSearch.addEventListener("input", renderPlanCatalog);
+$("uniform-action-save").onclick = saveAction;
+$("uniform-action-close").onclick = () => { if (!saving) dialog.close(); };
 dialog.addEventListener("cancel", event => { if (saving) event.preventDefault(); });
-dialog.addEventListener("close", () => changeButton.focus());
-$("uniform-check-close").onclick = () => dialog.close();
-$("uniform-check-same").onclick = () => preview("same");
-$("uniform-check-change").onclick = () => {
-  actionButtons.hidden = true;
-  fields.hidden = false;
-  renderSelected();
-  renderCatalog();
-  search.focus();
-};
-$("uniform-check-none").onclick = () => {
-  selected.clear();
-  $("uniform-check-change").click();
-};
-$("uniform-check-review").onclick = () => preview();
-$("uniform-check-back").onclick = () => {
-  summary.hidden = true;
-  $("uniform-check-change").click();
-  $("uniform-check-start").hidden = false;
-};
-$("uniform-check-save").onclick = save;
-search.addEventListener("input", renderCatalog);
-$("uniform-check-unlisted-toggle").onchange = event => { unlisted.hidden = !event.target.checked; };
-form.addEventListener("submit", event => event.preventDefault());
+dialog.addEventListener("close", () => (action === "return" ? returnButton : lendButton).focus());
 
 if (memberId) {
   document.body.classList.add("uniform-member-page");

@@ -35,7 +35,6 @@
     .member-uniform-trigger{display:block;width:100%;min-height:44px;text-align:left;color:var(--ink);font:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
     .member-uniform-trigger .member-uniform-badges{margin-top:3px}
     .member-uniform-check-label{display:inline-flex;align-items:center;min-height:36px;box-sizing:border-box;padding:6px 10px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface-lt);font-size:.75rem;font-weight:800;color:var(--cyan);margin-top:5px}
-    .member-uniform-check-label[data-state="review"]{color:var(--orange)}
     .legend-bar{display:flex;gap:12px;align-items:center;font-size:.78rem;color:var(--ink-3);padding:6px 0 8px;flex-wrap:wrap}
     .legend-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:3px}
     .save-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:6px}
@@ -152,9 +151,6 @@
   <div class="legend-bar">
     <span><span class="legend-dot" style="background:#6aaccc"></span>男子</span>
     <span><span class="legend-dot" style="background:#ff8888"></span>女子（赤字）</span>
-    <label>ユニフォーム確認 <select id="uniform-check-filter" class="form-control" onchange="uniformCheckFilter=this.value;render()">
-      <option value="">すべて</option><option value="unconfirmed">未確認</option><option value="confirmed">確認済み</option><option value="review">要確認</option>
-    </select></label>
   </div>
 
   <!-- グリッドビュー -->
@@ -251,8 +247,6 @@ var memberRecords = {};
 var memberListenerStarted = false;
 var migrationAttempted = false;
 var uniformInventory = [];
-var uniformInventoryReady = false;
-var uniformCheckFilter = "";
 var uniformColorTemplates = [];
 var uniformFolderOrder = [];
 var DEFAULT_UNIFORM_COLORS = [
@@ -298,7 +292,7 @@ function compareMemberNames(a,b){
 /* ===== 描画 ===== */
 function render(){
   window.memberAwardsView?.refreshCounts();
-  if(currentSort === "none"&&!uniformCheckFilter&&!window.memberAwardsView?.filterActive()){
+  if(currentSort === "none"&&!window.memberAwardsView?.filterActive()){
     document.getElementById("grid-view").style.display = "";
     document.getElementById("list-view").style.display = "none";
     renderGrid();
@@ -330,7 +324,7 @@ function memberAwardBadge(member){
 }
 
 function matchesMemberAwardFilter(member){
-  return (window.memberAwardsView?.accepts(member)??true)&&(!uniformCheckFilter||uniformConfirmationOf(member)===uniformCheckFilter);
+  return window.memberAwardsView?.accepts(member)??true;
 }
 
 function renderMemberSchool(member){
@@ -594,11 +588,6 @@ function memberUniformText(item){
   var number=String(item&&item.num||"").trim();
   return color+(number?" #"+number:"")+(item.size?" サイズ"+item.size:"");
 }
-function uniformConfirmationOf(member){
-  if(!uniformInventoryReady)return "unconfirmed";
-  var ids=new Set(uniformAssignmentsForMember(member).filter(function(item){return item.state==="lent"||item.state==="review";}).map(function(item){return item.id;}));
-  return window.memberUniformConfirmation?.(member,uniformInventory.filter(function(item){return ids.has(item.id);}))||"unconfirmed";
-}
 function renderMemberUniformBadges(member){
   var uniforms=uniformAssignmentsForMember(member);
   var badges=uniforms.length?"<span class='member-uniform-badges'>"+uniforms.map(function(item){
@@ -606,8 +595,7 @@ function renderMemberUniformBadges(member){
     return '<span class="member-uniform-badge '+(item.state==="planned"?'planned':'')+'" style="'+memberUniformStyle(item.color)+'"><span class="member-uniform-state">'+state+'</span><span>'+escapeHtml(memberUniformText(item))+'</span></span>';
   }).join("")+"</span>":"";
   if(!member.id)return badges;
-  var check=uniformConfirmationOf(member),label={unconfirmed:"未確認",confirmed:"確認済み",review:"要確認"}[check];
-  return '<a class="member-uniform-trigger" data-uniform-member="'+escapeHtml(member.id)+'" href="uniform.html?member='+encodeURIComponent(member.id)+'" aria-label="'+escapeHtml(member.name+'さんのユニフォーム管理（'+label+'）')+'">'+badges+'<span class="member-uniform-check-label" data-state="'+check+'">ユニフォーム管理 ・ '+label+'</span></a>';
+  return '<a class="member-uniform-trigger" data-uniform-member="'+escapeHtml(member.id)+'" href="uniform.html?member='+encodeURIComponent(member.id)+'" aria-label="'+escapeHtml(member.name+'さんのユニフォーム管理')+'">'+badges+'<span class="member-uniform-check-label">ユニフォーム管理</span></a>';
 }
 function saveEdit(){
   var name = document.getElementById("edit-name").value.trim();
@@ -754,7 +742,6 @@ function startMemberSync(){
 }
 function startMemberUniformColorSync(){
   dbListen("uniform",function(value,meta){
-    uniformInventoryReady=Boolean(meta&&meta.authoritative&&(value===null||Array.isArray(value)));
     uniformInventory=Array.isArray(value)?value.filter(function(item){return item&&typeof item==="object";}):[];
     render();
   },null,[]);
@@ -773,12 +760,6 @@ window.addEventListener("DOMContentLoaded", function(){
   render();
   startMemberSync();
   startMemberUniformColorSync();
-  import("./member-uniform-check.mjs?v=20261231-4").then(function(model){
-    window.memberUniformConfirmation = function(member,holdings){
-      return model.confirmationStatus(holdings,memberRecords[member.id]?.uniformCheck);
-    };
-    render();
-  }).catch(function(error){console.error("ユニフォーム確認状況を読み込めませんでした。",error);});
 });
 
 function copyMemberList(){
