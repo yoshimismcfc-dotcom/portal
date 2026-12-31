@@ -11,7 +11,7 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <script src="common.js"></script>
-  <script type="module" src="member-uniform-check-ui.mjs?v=20261231-8"></script>
+  <script type="module" src="member-uniform-check-ui.mjs?v=20261231-9"></script>
   <style>
     .uniform-member-focus{margin:12px 0;padding:14px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface-lt);color:var(--ink)}
     .uniform-member-focus h2{font-size:1.1rem}
@@ -21,7 +21,10 @@
     .uniform-member-focus-actions{display:grid;gap:8px;margin-top:12px}
     .uniform-member-focus-actions .btn{width:100%;justify-content:center;white-space:normal;text-align:center}
     .uniform-member-focus li .btn{width:auto;flex-shrink:0;padding:7px 14px}
-    body.uniform-member-page .smc-page-nav .smc-smart-back{display:none}
+    .uniform-inventory-link{display:flex;align-items:center;min-height:44px;margin-top:10px;color:var(--cyan);font-size:.82rem;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+    #uniform-inventory-context[hidden]{display:none!important}
+    body.uniform-member-page .smc-page-nav .smc-smart-back,
+    body.uniform-inventory-from-member .smc-page-nav .smc-smart-back{display:none}
     body.uniform-member-page .hero-band{display:none}
     body.uniform-member-page #uniform-global{display:none}
     #modal-add.member-mode .template-guide,#modal-add.member-mode .template-selection-note,#modal-add.member-mode #template-reorder-status,#modal-add.member-mode #template-color-add-open,#modal-add.member-mode #template-reorder-done,#modal-add.member-mode #uniform-number-guide,#modal-add.member-mode #u-next-plan-group,#modal-add.member-mode #u-del-btn{display:none!important}
@@ -416,15 +419,16 @@
       <div class="hero-sub">ユニフォームが倉庫にあるか、どの選手が持っているかを分かりやすく管理します。</div>
     </div>
   </div>
+  <p id="uniform-inventory-context" class="notice-bar" hidden>色別のカードで「この色に追加」を選んでください。保存後、団員の画面に戻ります。</p>
   <section class="uniform-member-focus" id="uniform-member-focus" aria-labelledby="uniform-member-title" hidden>
     <h2 id="uniform-member-title">団員のユニフォーム</h2>
     <p id="uniform-member-status" role="status">貸出状況を確認しています…</p>
     <ul id="uniform-member-items"></ul>
     <div class="uniform-member-focus-actions" id="uniform-member-actions">
-      <button type="button" class="btn btn-outline" id="uniform-member-add" disabled>＋ 新しいユニフォームを登録</button>
       <button type="button" class="btn btn-outline" id="uniform-member-change" disabled>ユニフォームを貸す・変更</button>
       <button type="button" class="btn btn-outline" id="uniform-member-return" disabled>ユニフォームを返却</button>
     </div>
+    <a id="uniform-member-inventory-link" class="uniform-inventory-link" href="uniform.html">新しい服の登録は、色別のユニフォーム管理へ →</a>
     <p id="uniform-member-feedback" role="status"></p>
   </section>
   <div id="uniform-global">
@@ -2176,6 +2180,7 @@ function openAddForColor(colorLabel,mainName,mainCode,subName,subCode){
   buildColorOptions();buildPairTemplates();
   setUniformDetailsReady(true,colorLabel);
   updateDuplicateNumberWarning();
+  prefillOriginMemberForAdd();
 }
 
 function availableSingleColors(){
@@ -2324,6 +2329,23 @@ function toggleTemplateColorEditor(forceOpen){
 function openAddWithColorPicker(){
   openAdd();
   toggleTemplateColorEditor(true);
+  prefillOriginMemberForAdd();
+}
+function prefillOriginMemberForAdd(){
+  var id=new URLSearchParams(location.search).get("from-member");
+  if(!id)return;
+  var member=_uniformMemberRosterReady?memberById(id):null;
+  if(!member){closeM("modal-add");alert(_uniformMemberRosterReady?"団員が見つかりません。名簿から選び直してください。":"団員名簿を読み込んでからもう一度お試しください。");return;}
+  document.getElementById("modal-add").classList.add("member-mode");
+  document.getElementById("add-title").textContent=member.name+"さんへユニフォームを登録";
+  document.getElementById("u-loan-state").value="lent";
+  document.getElementById("u-loan-state").dataset.previous="lent";
+  document.getElementById("u-member-id").value=member.id;
+  document.getElementById("u-player").value=member.name;
+  document.getElementById("u-member-choice").textContent=member.name;
+  document.getElementById("u-member-warning").textContent="";
+  document.getElementById("u-save-close-btn").textContent="確認して保存";
+  updateUniformLoanStateFields(false);
 }
 function useCurrentColorsForUniform(){
   var mainName=document.getElementById("u-main-cname").value.trim();
@@ -2457,21 +2479,6 @@ function openEdit(id){
   updateDuplicateNumberWarning();
   document.getElementById("modal-add").classList.add("open");
 }
-function openAddForMember(id){
-  var member=memberById(id);
-  if(!member||!_uniformCloudReady||!_uniformMemberRosterReady){alert("団員名簿と在庫を読み込んでから操作してください。");return;}
-  openAdd();
-  document.getElementById("modal-add").classList.add("member-mode");
-  document.getElementById("add-title").textContent=member.name+"さんのユニフォームを登録";
-  document.getElementById("u-loan-state").value="lent";
-  document.getElementById("u-loan-state").dataset.previous="lent";
-  document.getElementById("u-member-id").value=member.id;
-  document.getElementById("u-player").value=member.name;
-  document.getElementById("u-member-choice").textContent=member.name;
-  document.getElementById("u-member-warning").textContent="";
-  updateUniformLoanStateFields(false);
-  document.getElementById("u-save-close-btn").textContent="確認して保存";
-}
 function openEditForMember(id){
   if(!_uniformCloudReady||!_uniformMemberRosterReady){alert("在庫を読み込んでから操作してください。");return;}
   openEdit(id);
@@ -2549,7 +2556,13 @@ function saveUni(closeAfter){
       });
     }
     render();
-    if(closeAfter||editing){closeM("modal-add");return;}
+    if(closeAfter||editing){
+      var originMember=!editing&&document.getElementById("modal-add").classList.contains("member-mode")
+        ?new URLSearchParams(location.search).get("from-member"):"";
+      closeM("modal-add");
+      if(originMember)location.href="uniform.html?member="+encodeURIComponent(originMember);
+      return;
+    }
     prepareNextUniformEntry(colorName,num,duplicateItems.length);
   });
 }

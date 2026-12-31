@@ -14,27 +14,31 @@ const fixtures = () => [
   {id:"white", num:"9", size:"150", cname:"白", lentTo:b.name, memberId:b.id, plannedMemberId:a.id},
   {id:"blue", num:"8", cname:"青", player:"", plannedMemberId:b.id}
 ];
-test("団員画面に三つの操作を直接表示し、重複した入口と貸出予約を置かない", () => {
+test("団員画面では貸出変更と返却を直接表示し、新しい服は色別の管理画面へ進む", () => {
   const html = readFileSync(new URL("../uniform.html", import.meta.url), "utf8");
   const ui = readFileSync(new URL("../member-uniform-check-ui.mjs", import.meta.url), "utf8");
   assert.match(html, /id="uniform-member-actions">/);
   assert.match(html, /id="uniform-member-change"[^>]*>ユニフォームを貸す・変更/);
   assert.match(html, /id="uniform-member-return"[^>]*>ユニフォームを返却/);
-  assert.doesNotMatch(html, /id="uniform-member-actions-toggle"|id="uniform-member-plan"/);
+  assert.match(html, /id="uniform-member-inventory-link"[^>]*>新しい服の登録は、色別のユニフォーム管理へ/);
+  assert.doesNotMatch(html, /id="uniform-member-add"|id="uniform-member-actions-toggle"|id="uniform-member-plan"/);
   assert.match(ui, /returnButton\.onclick = \(\) => openAction\("return"\)/);
   assert.match(ui, /inventory\.filter\(item => item && !belongsToMember\(item, member, roster\)\)/);
-  assert.match(html, /body\.uniform-member-page \.smc-page-nav \.smc-smart-back\{display:none\}/);
+  assert.match(html, /body\.uniform-inventory-from-member \.smc-page-nav \.smc-smart-back\{display:none\}/);
 });
-test("名簿から新規登録・個別編集・貸出変更ができ、戻る形式を統一する", () => {
+test("色別管理画面で団員を引き継ぎ、新規登録後は元の団員へ戻れる", () => {
   const html = readFileSync(new URL("../uniform.html", import.meta.url), "utf8");
   const members = readFileSync(new URL("../members.html", import.meta.url), "utf8");
   const ui = readFileSync(new URL("../member-uniform-check-ui.mjs", import.meta.url), "utf8");
   assert.match(members, /ユニフォーム管理<\/span>/);
-  assert.match(html, /id="uniform-member-add"[^>]*>＋ 新しいユニフォームを登録/);
   assert.doesNotMatch(members, /id="uniform-check-filter"/);
-  assert.match(ui, /addButton\.onclick = \(\) => \{/);
+  assert.match(ui, /\$\("uniform-member-inventory-link"\)\.href = "uniform\.html\?from-member="/);
+  assert.match(ui, /\$\("uniform-page-back"\)\.href = "uniform\.html\?member="/);
+  assert.match(html, /id="uniform-inventory-context"[^>]*hidden>色別のカードで「この色に追加」/);
   assert.match(ui, /openEditForMember\(item\.id\)/);
-  assert.match(html, /function openAddForMember\(id\)[\s\S]*?document\.getElementById\("u-member-id"\)\.value=member\.id/);
+  assert.match(html, /function prefillOriginMemberForAdd\(\)[\s\S]*?document\.getElementById\("u-member-id"\)\.value=member\.id/);
+  assert.match(html, /function openAddForColor\([\s\S]*?prefillOriginMemberForAdd\(\)/);
+  assert.match(html, /if\(originMember\)location\.href="uniform\.html\?member="/);
   assert.match(html, /function openEditForMember\(id\)/);
   assert.match(html, /#modal-add\.member-mode #u-save-close-btn\.ready\{display:inline-flex/);
   assert.match(html, /function openEditForMember\(id\)[\s\S]*?getElementById\("u-save-close-btn"\)\.classList\.add\("ready"\)/);
