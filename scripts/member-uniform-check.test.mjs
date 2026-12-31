@@ -24,6 +24,24 @@ test("団員画面は最初の変更ボタンを一つにまとめ、用途は�
   assert.doesNotMatch(ui, /element\("button", "貸出状況を変更"\)/);
   assert.match(ui, /actions\.hidden = !actions\.hidden/);
 });
+test("名簿から新規登録・個別編集・貸出変更ができ、戻る形式を統一する", () => {
+  const html = readFileSync(new URL("../uniform.html", import.meta.url), "utf8");
+  const members = readFileSync(new URL("../members.html", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../member-uniform-check-ui.mjs", import.meta.url), "utf8");
+  assert.match(members, /ユニフォーム管理 ・ /);
+  assert.match(html, /id="uniform-member-add"[^>]*>＋ 新しいユニフォームを登録/);
+  assert.match(html, /id="uniform-member-edit-actions"/);
+  assert.match(ui, /addButton\.onclick = \(\) => \{/);
+  assert.match(ui, /openEditForMember\(item\.id\)/);
+  assert.match(html, /function openAddForMember\(id\)[\s\S]*?document\.getElementById\("u-member-id"\)\.value=member\.id/);
+  assert.match(html, /function openEditForMember\(id\)/);
+  assert.match(html, /var cloudExisting=editId\?_uniformPersistedSnapshot\.find/);
+  assert.match(html, /if\(document\.getElementById\("modal-add"\)\.classList\.contains\("member-mode"\)\)[\s\S]*?confirm\(/);
+  assert.match(html, /id="uniform-page-back"/);
+  assert.doesNotMatch(html, /id="uniform-member-back"/);
+  assert.match(ui, /\$\("uniform-page-back"\)\.href = "members\.html\?member="/);
+  assert.match(html, /body\.uniform-member-page #uniform-global\{display:none\}/);
+});
 test("貸出予定の候補は一意な倉庫在庫に限定する", () => {
   const items = fixtures().concat([
     {id:"free", num:"11", cname:"白", player:""},
