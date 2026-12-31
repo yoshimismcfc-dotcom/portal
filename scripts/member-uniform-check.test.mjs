@@ -20,7 +20,7 @@ test("団員画面では貸出変更と返却を直接表示し、新しい服�
   assert.match(html, /id="uniform-member-actions">/);
   assert.match(html, /id="uniform-member-change"[^>]*>ユニフォームを貸す・変更/);
   assert.match(html, /id="uniform-member-return"[^>]*>ユニフォームを返却/);
-  assert.match(html, /id="uniform-member-inventory-link" class="btn btn-outline uniform-inventory-link"[^>]*>色別のユニフォーム管理へ/);
+  assert.match(html, /id="uniform-member-inventory-link" class="btn btn-outline uniform-inventory-link"[^>]*>＋ ユニフォームを登録/);
   assert.doesNotMatch(html, /id="uniform-member-add"|id="uniform-member-actions-toggle"|id="uniform-member-plan"/);
   assert.match(ui, /returnButton\.onclick = \(\) => openAction\("return"\)/);
   assert.match(ui, /inventory\.filter\(item => item && !belongsToMember\(item, member, roster\)\)/);
@@ -33,6 +33,8 @@ test("色別管理画面で団員を引き継ぎ、新規登録後は元の団�
   assert.match(members, /ユニフォーム管理<\/span>/);
   assert.doesNotMatch(members, /id="uniform-check-filter"/);
   assert.match(ui, /\$\("uniform-member-inventory-link"\)\.href = "uniform\.html\?from-member="/);
+  assert.match(ui, /encodeURIComponent\(memberId\) \+ "#color-folders"/);
+  assert.match(html, /#color-folders\{scroll-margin-top:100px\}/);
   assert.match(ui, /\$\("uniform-page-back"\)\.href = "uniform\.html\?member="/);
   assert.match(html, /id="uniform-inventory-context"[^>]*hidden>色別のカードで「この色に追加」/);
   assert.match(ui, /openEditForMember\(item\.id\)/);

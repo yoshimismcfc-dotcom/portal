@@ -218,7 +218,7 @@ if (memberId) {
   document.body.classList.add("uniform-member-page");
   $("uniform-page-back").href = "members.html?member=" + encodeURIComponent(memberId);
   $("uniform-page-back").textContent = "← 団員名簿に戻る";
-  $("uniform-member-inventory-link").href = "uniform.html?from-member=" + encodeURIComponent(memberId);
+  $("uniform-member-inventory-link").href = "uniform.html?from-member=" + encodeURIComponent(memberId) + "#color-folders";
   window.renderUniformMemberFocus = renderMemberFocus;
   onFirebaseReady(db => {
     db.ref(".info/connected").on("value", snapshot => { uniformOnline = snapshot.val() === true; });
