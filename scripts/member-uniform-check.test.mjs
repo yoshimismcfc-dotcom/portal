@@ -35,6 +35,8 @@ test("名簿から新規登録・個別編集・貸出変更ができ、戻る�
   assert.match(ui, /openEditForMember\(item\.id\)/);
   assert.match(html, /function openAddForMember\(id\)[\s\S]*?document\.getElementById\("u-member-id"\)\.value=member\.id/);
   assert.match(html, /function openEditForMember\(id\)/);
+  assert.match(html, /#modal-add\.member-mode #u-save-close-btn\.ready\{display:inline-flex/);
+  assert.match(html, /function openEditForMember\(id\)[\s\S]*?getElementById\("u-save-close-btn"\)\.classList\.add\("ready"\)/);
   assert.match(html, /var cloudExisting=editId\?_uniformPersistedSnapshot\.find/);
   assert.match(html, /if\(document\.getElementById\("modal-add"\)\.classList\.contains\("member-mode"\)\)[\s\S]*?confirm\(/);
   assert.match(html, /id="uniform-page-back"/);
