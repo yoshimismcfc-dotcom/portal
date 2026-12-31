@@ -11,7 +11,7 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <script src="common.js"></script>
-  <script type="module" src="member-uniform-check-ui.mjs?v=20261231-6"></script>
+  <script type="module" src="member-uniform-check-ui.mjs?v=20261231-7"></script>
   <style>
     #uniform-check-dialog{color:var(--ink);background:var(--surface-lt);border:1px solid var(--line-2);border-radius:16px;width:min(540px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:16px;box-sizing:border-box}
     #uniform-check-dialog::backdrop{background:rgba(0,0,0,.7)}
@@ -40,7 +40,7 @@
     body.uniform-member-page #uniform-global{display:none}
     #modal-add.member-mode .template-guide,#modal-add.member-mode .template-selection-note,#modal-add.member-mode #template-reorder-status,#modal-add.member-mode #template-color-add-open,#modal-add.member-mode #template-reorder-done,#modal-add.member-mode #uniform-number-guide,#modal-add.member-mode #u-next-plan-group,#modal-add.member-mode #u-del-btn{display:none!important}
     #modal-add.member-mode #u-save-btn.ready{display:none}
-    #modal-add.member-mode #u-save-close-btn{display:inline-flex;min-height:44px}
+    #modal-add.member-mode #u-save-close-btn.ready{display:inline-flex;min-height:44px}
     #modal-add.member-mode .uniform-save-actions .btn{min-height:44px}
     #modal-add.member-mode .uniform-entry-row{grid-template-columns:1fr}
     .uniform-member-focus [hidden]{display:none!important}
@@ -2512,6 +2512,7 @@ function openEditForMember(id){
   if(!_uniformCloudReady||!_uniformMemberRosterReady){alert("在庫を読み込んでから操作してください。");return;}
   openEdit(id);
   document.getElementById("modal-add").classList.add("member-mode");
+  document.getElementById("u-save-close-btn").classList.add("ready");
   document.getElementById("u-save-close-btn").textContent="確認して保存";
 }
 function saveUni(closeAfter){
