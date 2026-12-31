@@ -11,7 +11,7 @@
   <script src="firebase-config.js"></script>
   <link rel="stylesheet" href="common.css">
   <script src="common.js"></script>
-  <script type="module" src="member-uniform-check-ui.mjs?v=20261231-10"></script>
+  <script type="module" src="member-uniform-check-ui.mjs?v=20261231-11"></script>
   <style>
     .uniform-member-focus{margin:12px 0;padding:14px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface-lt);color:var(--ink)}
     .uniform-member-focus h2{font-size:1.1rem}
@@ -23,6 +23,7 @@
     .uniform-member-focus-actions .btn{width:100%;justify-content:center;white-space:normal;text-align:center}
     .uniform-member-focus li .btn{width:auto;flex-shrink:0;padding:7px 14px}
     .uniform-inventory-link{width:100%;min-height:44px;justify-content:center;white-space:normal;text-align:center}
+    #color-folders{scroll-margin-top:100px}
     #uniform-inventory-context[hidden]{display:none!important}
     body.uniform-member-page .smc-page-nav .smc-smart-back,
     body.uniform-inventory-from-member .smc-page-nav .smc-smart-back{display:none}
@@ -431,7 +432,7 @@
     <div class="uniform-member-focus-actions" id="uniform-member-actions">
       <button type="button" class="btn btn-outline" id="uniform-member-change" disabled>ユニフォームを貸す・変更</button>
       <button type="button" class="btn btn-outline" id="uniform-member-return" disabled>ユニフォームを返却</button>
-      <a id="uniform-member-inventory-link" class="btn btn-outline uniform-inventory-link" href="uniform.html">色別のユニフォーム管理へ</a>
+      <a id="uniform-member-inventory-link" class="btn btn-outline uniform-inventory-link" href="uniform.html">＋ ユニフォームを登録</a>
     </div>
     <p id="uniform-member-feedback" role="status"></p>
   </section>
