@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const code=fs.readFileSync(new URL('../calendar-gas/Code.gs',import.meta.url),'utf8');
+const html=fs.readFileSync(new URL('../calendar-gas/Admin.html',import.meta.url),'utf8');
+const start=code.indexOf('function withoutUploadedMaterial_(');
+const end=code.indexOf('\nfunction removeUploadedMaterial(',start);
+assert.ok(start>0&&end>start);
+const remove=vm.runInNewContext(code.slice(start,end)+'\nwithoutUploadedMaterial_');
+const a='a'.repeat(32),b='b'.repeat(32);
+const urlA='https://drive.google.com/file/d/first/view';
+const urlB='https://drive.google.com/file/d/second/view';
+const original=`【会場】吉見\n【要綱】\n${a}_同じ要項.pdf\n${urlA}\n【要綱】\n${b}_同じ要項.pdf\n${urlB}\n【対戦表】\n日程`; 
+const after=remove(original,'要綱',urlB);
+assert.ok(after.includes(urlA));
+assert.ok(!after.includes(urlB));
+assert.ok(after.includes('【会場】吉見'));
+assert.ok(after.includes('【対戦表】\n日程'));
+assert.equal(remove(original,'要綱',urlA).includes(urlB),true);
+assert.throws(()=>remove(original,'要綱','https://drive.google.com/file/d/missing/view'));
+assert.throws(()=>remove(original,'要綱','https://example.com/foreign'));
+assert.throws(()=>remove(original+'\n【要綱】\n'+b+'_再掲.pdf\n'+urlB,'要綱',urlB));
+assert.match(html,/id="savedMaterials"/);
+assert.match(html,/call\('removeUploadedMaterial'/);
+assert.match(code,/backup_\('remove-material'/);
+console.log('Calendar uploaded material removal: OK');
