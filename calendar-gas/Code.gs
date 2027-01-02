@@ -6,7 +6,7 @@ function props_(){return PropertiesService.getScriptProperties()}
 function owner_(){if(Session.getEffectiveUser().getEmail()!==OWNER)throw Error('SMCアカウントで設定してください')}
 function hash_(s){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s,Utilities.Charset.UTF_8).map(b=>('0'+(b&255).toString(16)).slice(-2)).join('')}
 function equal_(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let v=0;for(let i=0;i<a.length;i++)v|=a.charCodeAt(i)^b.charCodeAt(i);return v===0}
-function doGet(){return HtmlService.createHtmlOutputFromFile('Admin').setTitle('吉見SMC 予定・資料管理｜公開編集 v3.8.9').addMetaTag('viewport','width=device-width, initial-scale=1')}
+function doGet(){return HtmlService.createHtmlOutputFromFile('Admin').setTitle('吉見SMC 予定・資料管理｜公開編集 v3.8.10').addMetaTag('viewport','width=device-width, initial-scale=1')}
 const SESSION_IDLE_MS=30*60*1000,SESSION_MAX_MS=2*60*60*1000;
 function sessionScope_(p){return hash_(JSON.stringify([mode_(),p.getProperty('TEST_CALENDAR_ID'),p.getProperty('WOMEN_CALENDAR_ID'),p.getProperty('DRIVE_FOLDER_ID')]))}
 function newSession_(passwordHash,scope,now){return {passwordHash,scope,created:now,last:now}}
@@ -385,5 +385,31 @@ function testOcrAnnouncement(token,x){
  }finally{lock.releaseLock()}
 }
 function uploadMaterial(token,x){auth_(token);writeAllowed_();const folderId=props_().getProperty('DRIVE_FOLDER_ID');if(!folderId)throw Error('資料フォルダ未設定');if(x.publicConfirmed!==true)throw Error('公開用資料の確認が必要です');if(!/^[a-f0-9]{32}$/.test(x.requestId))throw Error('再送識別子不正');const name=clean_(x.name,180);if(!/\.(pdf|png|jpe?g|webp|xlsx|docx)$/i.test(name))throw Error('対応外ファイル');if(typeof x.base64!=='string'||x.base64.length>7000000)throw Error('上限5MB');const bytes=Utilities.base64Decode(x.base64);if(bytes.length>5000000||!bytes.length)throw Error('上限5MB');const ext=name.split('.').pop().toLowerCase();const signatures={pdf:[37,80,68,70],png:[137,80,78,71,13,10,26,10],jpg:[255,216,255],jpeg:[255,216,255],webp:[82,73,70,70],xlsx:[80,75,3,4],docx:[80,75,3,4]};if(!signatures[ext].every((b,i)=>(bytes[i]&255)===b))throw Error('ファイル形式不一致');const mime={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}[ext];const lock=LockService.getScriptLock();lock.waitLock(10000);try{writeAllowed_();const folder=DriveApp.getFolderById(folderId);checkFolder_(folder);if(!['要綱','対戦表','駐車場・会場図','その他'].includes(x.kind))throw Error('資料区分不正');const event=api_('get',path_(x.category,x.eventId));if(!publicEventAllowed_(event))throw Error('対象予定を確認');const filename=x.requestId+'_'+name;const found=folder.getFilesByName(filename);reserveWrite_(true,bytes.length);backup_('upload',x.category,x.eventId,event,{kind:x.kind,filename,requestId:x.requestId});const file=found.hasNext()?found.next():folder.createFile(Utilities.newBlob(bytes,mime,filename));if(file.getOwner()?.getEmail()!==OWNER)throw Error('ファイル所有者不一致');if(!equal_(Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, file.getBlob().getBytes())),Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes))))throw Error('同じ再送IDのファイル内容が異なります');writeAllowed_();file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);if(file.getSharingAccess()!==DriveApp.Access.ANYONE_WITH_LINK||file.getSharingPermission()!==DriveApp.Permission.VIEW)throw Error('共有設定を確認できません');const url=file.getUrl();const description=event.description||'';if(!description.includes(url))api_('patch',path_(x.category,x.eventId)+'?supportsAttachments=true',{description:description+'\n【'+x.kind+'】\n'+name+'\n'+url},event.etag);const verified=api_('get',path_(x.category,x.eventId));if(!verified?.description?.includes(url))throw Error('資料リンク反映未確認。同じ操作を再試行してください');return {url,name,id:file.getId()}}finally{lock.releaseLock()}}
+
+// Remove exactly one uploadMaterial block. Never rewrite an unrelated section or a Calendar attachment.
+function withoutUploadedMaterial_(description,kind,url){
+ if(!['要綱','対戦表','駐車場・会場図','その他'].includes(kind)||!/^https:\/\/drive\.google\.com\/[^\s<>"']+$/.test(url))throw Error('資料を確認してください');
+ const raw=String(description||''),re=/(^|\n)【(要綱|対戦表|駐車場・会場図|その他)】\r?\n([a-f0-9]{32}_[^\r\n]{1,180})\r?\n(https:\/\/drive\.google\.com\/[^\s<>"']+)/g;
+ const matches=[...raw.matchAll(re)].filter(m=>m[2]===kind&&m[4]===url);
+ if(matches.length!==1)throw Error('この資料は個別削除できません。予定を再取得して確認してください');
+ const match=matches[0],start=match.index,end=start+match[0].length;
+ return raw.slice(0,start)+raw.slice(end);
+}
+function removeUploadedMaterial(token,category,id,etag,kind,url){
+ auth_(token);writeAllowed_();
+ if(typeof id!=='string'||!id||id.length>1024||/[\x00-\x1f/]/.test(id)||typeof etag!=='string'||!etag||etag.length>256)throw Error('予定を再取得してください');
+ const lock=LockService.getScriptLock();lock.waitLock(10000);
+ try{
+  writeAllowed_();const old=api_('get',path_(category,id));
+  if(!publicEventAllowed_(old)||old.etag!==etag)throw Error('別の端末で予定が変更されました。再取得してください');
+  if((old.attachments||[]).some(a=>a.fileUrl===url))throw Error('Googleカレンダーの添付資料はカレンダーから変更してください');
+  const description=withoutUploadedMaterial_(old.description,kind,url);
+  reserveWrite_(false,0);backup_('remove-material',category,id,old,{kind,url,description});
+  api_('patch',path_(category,id)+'?supportsAttachments=true',{description},etag);
+  const verified=api_('get',path_(category,id));
+  if(verified?.description!==description||!publicEventAllowed_(verified))throw Error('削除結果を確認できません。予定を再取得してください');
+  return publicEvent_(verified);
+ }finally{lock.releaseLock()}
+}
 
 
